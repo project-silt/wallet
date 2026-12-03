@@ -180,6 +180,7 @@ try {
   await page.getByTestId("silt-save-account").click()
   page = await finish(page, first)
   const address = await readAddress(page)
+  await expect(page.getByText("Signed with quantum-resistant ML-DSA-65.", { exact: true })).toBeVisible()
   result.creation = {
     default: "ML-DSA-65",
     words: words.length,
@@ -231,11 +232,12 @@ try {
   await importPage.getByTestId("silt-save-account").click()
   const imported = await finish(importPage, legacy),
     srAddress = await readAddress(imported)
+  await expect(imported.getByText("Signed with classical Bittensor sr25519.", { exact: true })).toBeVisible()
   await imported.getByText("Linked Bittensor identity", { exact: true }).click()
   const linked = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
   await expect(imported.getByText(linked, { exact: true })).toBeVisible()
   assert.notEqual(srAddress, linked)
-  result.bittensorImport = { linkedDevelopmentAddress: linked, siltAddress: srAddress }
+  result.bittensorImport = { linkedDevelopmentAddress: linked, siltAddress: srAddress, classicalSigningLabel: true }
 
   if (process.env.SILT_WALLET_BIN) {
     fixture = await startFixture(process.env.SILT_WALLET_BIN)
