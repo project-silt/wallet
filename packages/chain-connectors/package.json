@@ -1,0 +1,65 @@
+{
+  "name": "@talismn/chain-connectors",
+  "version": "0.1.0",
+  "author": "Talisman",
+  "homepage": "https://talisman.xyz",
+  "license": "GPL-3.0-or-later",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "directory": "packages/chain-connectors",
+    "type": "git",
+    "url": "https://github.com/TalismanSociety/talisman.git"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "clean": "rm -rf dist .turbo node_modules",
+    "build": "tsup --silent",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.98.2",
+    "@talismn/chaindata-provider": "workspace:*",
+    "@talismn/connection-meta": "workspace:*",
+    "@talismn/util": "workspace:*",
+    "anylogger": "^1.0.11",
+    "eventemitter3": "^5.0.0",
+    "lodash-es": "4.18.1",
+    "viem": "2.52.2"
+  },
+  "devDependencies": {
+    "@polkadot/rpc-provider": "16.1.2",
+    "@polkadot/x-global": "13.5.3",
+    "@polkadot/x-ws": "13.5.3",
+    "@talismn/tsconfig": "workspace:*",
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "@polkadot/rpc-provider": "*",
+    "@polkadot/x-global": "*",
+    "@polkadot/x-ws": "*"
+  },
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "@talismn/source": "./src/index.ts",
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  }
+}

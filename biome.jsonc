@@ -1,0 +1,164 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true,
+    "defaultBranch": "dev"
+  },
+  "files": {
+    // biome 2.5's scanner picks up .svg files and fails to parse them as code; exclude them.
+    "includes": ["**", "!**/*.svg"]
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100,
+    "lineEnding": "lf"
+  },
+  "javascript": {
+    "formatter": {
+      "semicolons": "asNeeded",
+      "quoteStyle": "double",
+      "quoteProperties": "preserve",
+      "trailingCommas": "es5",
+      "arrowParentheses": "always"
+    }
+  },
+  "json": {
+    "formatter": {
+      "enabled": true,
+      "indentWidth": 2
+    }
+  },
+  "css": {
+    "formatter": {
+      "enabled": true
+    },
+    "linter": {
+      "enabled": true
+    },
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noUnusedVariables": "warn",
+        "noUnusedImports": "warn",
+        "useExhaustiveDependencies": "warn"
+      },
+      "suspicious": {
+        "noConsole": "warn",
+        "noDebugger": "warn",
+        "noEmptyBlockStatements": "off"
+      },
+      "style": {
+        "noNonNullAssertion": "off",
+        "useImportType": "warn",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@sentry/browser": "Import { sentry } from \"@core/config/sentry\" instead: the global Sentry API must not be used in a browser extension (#2418) and is a silent no-op without Sentry.init().",
+              "@sentry/react": "Import { sentry } from \"@core/config/sentry\" instead: the global Sentry API must not be used in a browser extension (#2418) and is a silent no-op without Sentry.init()."
+            }
+          }
+        }
+      },
+      "nursery": {
+        "useSortedClasses": {
+          "level": "warn",
+          "options": {
+            "attributes": ["class", "className", "classList"],
+            "functions": ["clsx", "cva", "cn", "classNames"]
+          },
+          "fix": "safe"
+        }
+      },
+      "a11y": {
+        "useMediaCaption": "off",
+        "noSvgWithoutTitle": "off"
+      },
+      "complexity": {
+        "noForEach": "off"
+      }
+    }
+  },
+  "overrides": [
+    {
+      // the manual Sentry client wrapper (and its spec) are the only allowed importers of the Sentry SDK
+      "includes": [
+        "apps/extension/src/core/config/sentry.ts",
+        "apps/extension/src/core/config/sentry.spec.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["*.test.ts", "*.test.tsx", "*.spec.ts", "*.spec.tsx", "tests/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      // CLI scripts intentionally write to stdout/stderr.
+      "includes": ["scripts/**/*.mjs", "scripts/**/*.js", "scripts/**/*.cjs"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      // workaround Tailwind CSS false positives
+      "includes": ["**/*.css"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noUnknownAtRules": "off"
+          },
+          "correctness": {
+            "noUnknownFunction": "off"
+          }
+        }
+      }
+    },
+    {
+      // Auto-generated API client - skip linting and formatting
+      "includes": [
+        "apps/extension/src/core/domains/bittensor/sn45/Sn45Api.ts",
+        "apps/extension/src/core/domains/bittensor/tao-data/TaoDataApi.ts",
+        "apps/extension/src/core/domains/app/remote-config/RemoteConfigApi.ts"
+      ],
+      "linter": {
+        "enabled": false
+      },
+      "formatter": {
+        "enabled": false
+      }
+    }
+  ]
+}

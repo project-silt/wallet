@@ -1,0 +1,99 @@
+import { log } from "@common/log"
+import { serializeTransactionRequest } from "@core/domains/ethereum/helpers"
+import { isAccountPlatformEthereum } from "@core/domains/keyring/exports"
+import { api } from "@ui/api"
+import { notify } from "@ui/components/Notifications"
+import { useAccountByAddress } from "@ui/state/accounts"
+import { cn } from "@ui/util/cn"
+import { type FC, useCallback, useState } from "react"
+import { useTranslation } from "react-i18next"
+import type { BaseError } from "viem"
+
+import { SignApproveButton } from "../SignApproveButton"
+import { SignLedgerEthereum } from "../SignLedgerEthereum"
+import { TxSubmitButtonFallback } from "./TxSignButtonFallback"
+import type { TxSubmitButtonProps } from "./types"
+
+export const TxSubmitButtonEth: FC<TxSubmitButtonProps<"ethereum">> = ({
+  tx,
+  containerId,
+  label,
+  className,
+  onSubmit,
+}) => {
+  const { t } = useTranslation()
+  const account = useAccountByAddress(tx.payload.from)
+
+  const handleLedgerSignature = useCallback(
+    async ({ signature }: { signature: `0x${string}` }) => {
+      try {
+        const serialized = serializeTransactionRequest(tx.payload)
+        if (!serialized) throw new Error("Failed to serialize transaction request")
+
+        const hash = await api.ethSendSigned(tx.networkId, serialized, signature, tx.txInfo)
+
+        onSubmit(hash)
+      } catch (cause) {
+        log.error("Failed to submit tx", { cause, tx })
+        notify({
+          title: `Failed to submit`,
+          type: "error",
+          subtitle: (cause as BaseError).shortMessage ?? (cause as Error)?.message,
+        })
+      }
+    },
+    [onSubmit, tx]
+  )
+
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const handleSubmitClick = useCallback(async () => {
+    setIsSubmitting(true)
+    try {
+      const serialized = serializeTransactionRequest(tx.payload)
+      if (!serialized) throw new Error("Failed to serialize transaction request")
+
+      const hash = await api.ethSignAndSend(tx.networkId, serialized, tx.txInfo)
+
+      onSubmit(hash)
+    } catch (cause) {
+      log.error("Failed to submit tx", { cause, tx })
+      notify({
+        title: `Failed to submit`,
+        type: "error",
+        subtitle: (cause as BaseError).shortMessage ?? (cause as Error)?.message,
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }, [onSubmit, tx])
+
+  if (!isAccountPlatformEthereum(account))
+    return <TxSubmitButtonFallback label={label} className={className} />
+
+  switch (account.type) {
+    case "ledger-ethereum":
+      return (
+        <SignLedgerEthereum
+          account={account}
+          method="eth_sendTransaction"
+          payload={tx.payload}
+          className={className}
+          containerId={containerId}
+          evmNetworkId={tx.networkId}
+          onSigned={handleLedgerSignature}
+        />
+      )
+  }
+
+  return (
+    <SignApproveButton
+      processing={isSubmitting}
+      onClick={handleSubmitClick}
+      className={cn("w-full", className)}
+      primary
+    >
+      {label ?? t("Approve")}
+    </SignApproveButton>
+  )
+}

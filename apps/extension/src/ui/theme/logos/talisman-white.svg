@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 111 38" role="img" aria-label="Silt Wallet">
+  <rect x="1" y="1" width="36" height="36" rx="6" fill="#d9e6a4"/>
+  <g fill="#273123" transform="translate(1 1) scale(.0703125)"><path d="M88 149h107l70-42h159v57H265l-70 42H88z M88 249h107l70-42h159v57H265l-70 42H88z M88 349h107l70-42h159v57H265l-70 42H88z"/></g>
+  <text x="47" y="31" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="650" letter-spacing="-1" fill="white">Silt</text>
+</svg>

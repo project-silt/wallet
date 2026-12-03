@@ -1,0 +1,74 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+node_modules
+
+# testing
+coverage
+
+# next.js
+.next/
+out/
+build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# local env files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# turbo
+.turbo
+
+# typescript
+*.tsbuildinfo
+
+# tsup temp files
+tsup.config.bundled_*
+
+# extension
+dist
+review
+.wxt
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+.playwright-mcp
+
+# tmp folder for translations extraction
+.i18next-parser/
+
+/.verify-build/
+/.firefox-build-temp/
+
+# for ai temp scripts
+.tmp
+
+# do not track .claude folder as it would double the context bloat when using copilot
+.claude
+
+# Upstream ships this UI source even on case-insensitive filesystems.
+!/apps/extension/src/ui/domains/Build/
+
+# Local wallet credentials and Rust build outputs
+*.key
+*.key.*
+*.p12
+*.pfx
+.env.*
+!.env.sample
+/crypto/target/

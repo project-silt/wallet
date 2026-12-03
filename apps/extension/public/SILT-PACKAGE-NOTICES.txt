@@ -1,0 +1,235 @@
+Silt Wallet supplemental package notices
+
+These packages declare licenses without including a standalone license file in their npm distribution. THIRD-PARTY-LICENSES.json lists the bundled packages.
+
+@ethersproject/logger@5.7.0
+Source package: https://registry.npmjs.org/@ethersproject/logger/-/logger-5.7.0.tgz
+https://raw.githubusercontent.com/ethers-io/ethers.js/ec1b9583039a14a0e0fa15d0a2a6082a2f41cf5b/LICENSE.md
+
+MIT License
+
+Copyright (c) 2019 Richard Moore
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+@metamask/abi-utils@3.0.0
+Source package: https://registry.npmjs.org/@metamask/abi-utils/-/abi-utils-3.0.0.tgz
+https://raw.githubusercontent.com/MetaMask/abi-utils/d11b27b985ded0725bd18df86309cd97e2c3d6d5/LICENSE-MIT
+
+MIT License
+
+Copyright (c) 2022 ConsenSys Software Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Additional license: https://github.com/MetaMask/abi-utils/blob/d11b27b985ded0725bd18df86309cd97e2c3d6d5/LICENSE-APACHE2
+A complete copy is included in SILT-APACHE-2.0.
+
+@metaplex-foundation/mpl-token-metadata@3.4.0
+Source package: https://registry.npmjs.org/@metaplex-foundation/mpl-token-metadata/-/mpl-token-metadata-3.4.0.tgz
+Source declaration: https://github.com/metaplex-foundation/mpl-token-metadata/blob/23aee718e723578ee5df411f045184e0ac9a9e63/clients/js/package.json
+The published JavaScript client declares Apache-2.0. A complete copy is included in SILT-APACHE-2.0.
+
+@metaplex-foundation/mpl-toolbox@0.10.0
+Source package: https://registry.npmjs.org/@metaplex-foundation/mpl-toolbox/-/mpl-toolbox-0.10.0.tgz
+Source declaration: https://github.com/metaplex-foundation/mpl-toolbox/blob/6da82fb30f9ac3b21496186d73aeb8148848a9f8/clients/js/package.json
+The published JavaScript client declares Apache-2.0. A complete copy is included in SILT-APACHE-2.0.
+
+@react-rxjs/core@0.10.8
+Source package: https://registry.npmjs.org/@react-rxjs/core/-/core-0.10.8.tgz
+https://raw.githubusercontent.com/re-rxjs/react-rxjs/330f4c329f635c577e39655bd46c0d80a13f3a41/LICENSE
+
+MIT License
+
+Copyright (c) 2020 Josep M Sobrepere
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+@wxt-dev/browser@0.1.43
+Source package: https://registry.npmjs.org/@wxt-dev/browser/-/browser-0.1.43.tgz
+https://raw.githubusercontent.com/wxt-dev/wxt/22b7aba035c59f347e56ffc1b8ca26b6d9fb3808/LICENSE
+
+MIT License
+
+Copyright (c) 2023 Aaron
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+@yieldxyz/sdk@0.0.6
+Source package: https://registry.npmjs.org/@yieldxyz/sdk/-/sdk-0.0.6.tgz
+The published README and package.json declare ISC.
+Source declaration: https://github.com/stakekit/sdk/blob/3e1a61dbef7de240b7e244139b9c3d2de143d6e2/package.json
+Standard license text: https://spdx.org/licenses/ISC.html
+
+bs58@4.0.1
+Source package: https://registry.npmjs.org/bs58/-/bs58-4.0.1.tgz
+The published package declares MIT.
+Source declaration: https://github.com/cryptocoinjs/bs58/blob/ba80a23f74efc055577d7040ef32e1ae765d6702/package.json
+Standard license text: https://spdx.org/licenses/MIT.html
+
+fancy-canvas@2.1.0
+Source package: https://registry.npmjs.org/fancy-canvas/-/fancy-canvas-2.1.0.tgz
+https://raw.githubusercontent.com/tradingview/fancy-canvas/7ece7601f05b624496f485cee65789ad691427df/LICENSE
+
+Copyright (c) 2019 TradingView, Inc
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+html-parse-stringify@3.0.1
+Source package: https://registry.npmjs.org/html-parse-stringify/-/html-parse-stringify-3.0.1.tgz
+The published package declares MIT.
+Source declaration: https://github.com/henrikjoreteg/html-parse-stringify/blob/ce46022f537ef9b050fac592f9fcc30bf838e5ba/package.json
+Standard license text: https://spdx.org/licenses/MIT.html
+
+react-property@2.0.2
+Source package: https://registry.npmjs.org/react-property/-/react-property-2.0.2.tgz
+The published README attributes its underlying sources to React and points to the React license.
+https://raw.githubusercontent.com/facebook/react/v19.2.0/LICENSE
+
+MIT License
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+scale-ts@1.6.1
+Source package: https://registry.npmjs.org/scale-ts/-/scale-ts-1.6.1.tgz
+https://raw.githubusercontent.com/unstoppablejs/unstoppablejs/dfd9e2abcd1eb239068f9f897640979b63dac600/LICENSE
+
+MIT License
+
+Copyright (c) 2021 Josep M Sobrepere
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+tiny-case@1.0.3
+Source package: https://registry.npmjs.org/tiny-case/-/tiny-case-1.0.3.tgz
+The published package declares MIT.
+Source declaration: https://github.com/jquense/tiny-case/blob/5685dec5b69ced78766d12561a4e7a0ae6d4b75d/package.json
+Standard license text: https://spdx.org/licenses/MIT.html
+
+wxt@0.20.26
+Source package: https://registry.npmjs.org/wxt/-/wxt-0.20.26.tgz
+https://raw.githubusercontent.com/wxt-dev/wxt/6f14aa1c71b2142ff064d867d365ceba778a0afd/LICENSE
+
+MIT License
+
+Copyright (c) 2023 Aaron
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

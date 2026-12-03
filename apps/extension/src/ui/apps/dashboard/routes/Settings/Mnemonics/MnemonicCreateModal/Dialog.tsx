@@ -1,0 +1,20 @@
+import { ModalDialog } from "@ui/components/ModalDialog"
+import type { ReactNode } from "react"
+
+import { useMnemonicCreateModal } from "./context"
+
+export const MnemonicCreateModalDialog = ({
+  children,
+  title,
+}: {
+  children: ReactNode
+  title: string
+}) => {
+  const { cancel } = useMnemonicCreateModal()
+
+  return (
+    <ModalDialog title={title} className="w-160" onClose={cancel}>
+      {children}
+    </ModalDialog>
+  )
+}

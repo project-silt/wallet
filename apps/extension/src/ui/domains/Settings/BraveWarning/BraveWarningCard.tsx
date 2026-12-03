@@ -1,0 +1,35 @@
+import { BraveIcon } from "@talismn/icons"
+import { Button } from "@ui/components/Button"
+import { Card } from "@ui/components/Card"
+import { cn } from "@ui/util/cn"
+import { useTranslation } from "react-i18next"
+
+type Props = {
+  className?: string
+  onLearnMoreClick?: () => void
+}
+
+export const BraveWarningCard = ({ className, onLearnMoreClick }: Props) => {
+  const { t } = useTranslation()
+  return (
+    <Card
+      className={cn("mt-10", className)}
+      title={
+        <div className="flex w-full items-center gap-5">
+          <BraveIcon className="inline" />
+          <span>{t("Attention Brave users")}</span>
+        </div>
+      }
+      description={
+        <span className="text-body-secondary text-sm">
+          {t("By default, Brave prevents Talisman from loading all your balances.")}
+        </span>
+      }
+      cta={
+        <Button className="w-full" onClick={onLearnMoreClick}>
+          {t("Learn how to fix")}
+        </Button>
+      }
+    />
+  )
+}
