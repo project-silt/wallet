@@ -255,7 +255,7 @@ try {
     await rm(installation,{recursive:true})
     await cp(extension,installation,{recursive:true})
     session = await installed("historical-upgrade",installation)
-    const upgraded = await session.open("dashboard.html#/portfolio")
+    const upgraded = await session.open(manifest.action.default_popup, 400)
     const unlock = upgraded.getByRole("button",{name:"Unlock",exact:true})
     await unlock.or(upgraded.locator("#silt-watch-only")).first().waitFor({state:"visible",timeout})
     if (await unlock.isVisible()) {

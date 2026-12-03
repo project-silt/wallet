@@ -112,9 +112,11 @@ it("restores and signs after password rotation and Silt JSON import", async () =
 it("rejects classical account import and preserves an encrypted historical account", async () => {
   const vault = JSON.parse(await readFile(resolve(__dirname, "../../../../../../../playwright/historical-dev-alice.json"), "utf8"))
   const { exportWalletKey } = await import("../silt-wallet")
-  const { encryptData } = await import("../../../../../../../packages/keyring/src/keyring/encryption")
   const key = await exportWalletKey(vault, "disposable test password")
-  const secretKey = await encryptData(key, state.session)
+  await keyring.addAccountKeypair({ name:"Archive fixture", curve:"sr25519", secretKey:key }, state.session)
+  const stored = keyring.toJson().accounts[0]
+  if (stored.type !== "keypair") throw new Error("Expected an encrypted keyring fixture")
+  const secretKey = stored.secretKey
   key.fill(0)
   const record = { type: "keypair" as const, name: "Historical fixture", curve: "silt-sr25519" as const,
     address: vault.address, siltLinkedAddress: vault.bittensorAddress, secretKey,
