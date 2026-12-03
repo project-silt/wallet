@@ -273,7 +273,12 @@ try {
 
   if (process.env.SILT_WALLET_BIN) {
     fixture = await startFixture(process.env.SILT_WALLET_BIN)
-    const { genesis, recipient } = fixture.config
+    const { genesis, recipient, specVersion, specName } = fixture.config
+    if (!process.env.SILT_WALLET_TEST_IMAGE || specVersion === 32) {
+      assert.equal(specName, "silt-pq")
+      assert.equal(specVersion, 32)
+    }
+    result.runtime = { specName, specVersion }
     page = await connect(first, fixture.config)
     await fixture.request("fund", address)
     await page.reload()
