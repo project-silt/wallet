@@ -128,14 +128,14 @@ export async function forgetPending(genesis, address, expected) {
   )
 }
 
-async function resolveRecipient(raw, knownLinked) {
+async function resolveRecipient(raw, classicalAddresses) {
   const text = raw.trim()
-  if (text.startsWith("bittensor:") || knownLinked.includes(text))
+  if (text.startsWith("bittensor:") || classicalAddresses.has(text))
     throw new Error("This is a historical classical address. Ask the recipient for their ML-DSA-65 Silt address.")
   return { to: idFor(text), address: text }
 }
 
-export async function prepare(view, address, input, knownLinked) {
+export async function prepare(view, address, input, classicalAddresses) {
   const { snap } = view,
     account = idFor(address)
   const {
@@ -159,7 +159,7 @@ export async function prepare(view, address, input, knownLinked) {
   const base = { genesis: snap.genesis, account, ticker, operation, feeChoice }
   let review, request, rows
   if (kind === "transfer") {
-    const target = await resolveRecipient(to, knownLinked)
+    const target = await resolveRecipient(to, classicalAddresses)
     review = await reviewTransfer(snap.call, { ...base, to: target.to, amountInput: amount })
     rows = [
       ["To · Silt receiving address", target.address],
@@ -182,7 +182,7 @@ export async function prepare(view, address, input, knownLinked) {
       rows.push(["Maximum order value", formatUnits(review.maxTotal) + " SILT"])
     if (operation === "cancelOrder") rows.push(["Order ID", orderId])
   } else if (kind === "stake") {
-    if (validator && ["nominate", "delegate"].includes(operation) && knownLinked.includes(encodeAddress("0x" + validator, 42)))
+    if (validator && ["nominate", "delegate"].includes(operation) && classicalAddresses.has(encodeAddress("0x" + validator, 42)))
       throw new Error("Choose a validator using an ML-DSA-65 Silt account.")
     review = await reviewStake(snap.call, {
       ...base,

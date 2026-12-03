@@ -3,15 +3,9 @@ import type { SiltSignatureRequest, SiltTransaction } from "./types"
 type SiltIdentity = { account: string; address: string; bittensorAddress?: string }
 export function exportWalletKey(vault: object, password: string): Promise<Uint8Array>
 export function identityFromSeed(seed: Uint8Array, scheme: string): Promise<SiltIdentity>
-export function withBittensorSecret<T>(
-  phrase: string,
-  path: string,
-  phrasePassword: string,
-  consume: (key: Uint8Array) => Promise<T>
-): Promise<T>
 export function signFromKeyring(
   secret: Uint8Array,
-  scheme: string,
+  scheme: "ml-dsa-65",
   address: string,
   kind: SiltSignatureRequest["kind"],
   request: SiltSignatureRequest["request"]

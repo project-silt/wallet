@@ -269,7 +269,7 @@ function OpenOrderPicker({ book, ticker, value, onChange }) {
   </>
 }
 
-function SiltAccountView({ account, available, area, go, setAccount }) {
+function SiltAccountView({ account, available, classicalAddresses, area, go, setAccount }) {
   const [ticker, setTicker] = useState(""),
     [subnetCursors, setSubnetCursors] = useState([null]),
     [validatorCursors, setValidatorCursors] = useState([null])
@@ -286,9 +286,7 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
     gate = useRef(false)
   const [receiptTracking, setReceiptTracking] = useState(false),
     [readError, setReadError] = useState("")
-  const historical = account.curve === "silt-sr25519" || available.some(
-    (a) => a.curve === "silt-sr25519" && a.siltLinkedAddress === account.address
-  )
+  const historical = classicalAddresses.has(account.address)
   const watchOnly = account.type === "watch-only" || historical
   const address = account.address,
     kind = { send: "transfer", markets: "trade", stake: "stake", plans: "plan" }[area]
@@ -394,7 +392,7 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
           validator: ["nominate", "delegate", "undelegate"].includes(operation) ? validator : null,
           after: validatorCursor,
         },
-        available.flatMap((a) => a.curve === "silt-sr25519" ? [a.address, a.siltLinkedAddress].filter(Boolean) : [])
+        classicalAddresses
       )
       if (active.current) setReview(checked)
     } catch (error) {
@@ -569,9 +567,12 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
           {!historical && <CopyToClipboardLinkButton data={address} />}
           {historical && (
             <p className="text-sm text-body-secondary">
-              This historical sr25519 address is read only. Keep its backup for the original network.
+              This classical address is read only. Keep its backup for the original network.
               Use an ML-DSA-65 account for new deposits.
             </p>
+          )}
+          {account.type === "watch-only" && !historical && (
+            <p className="text-sm text-body-secondary">This watched address does not identify its signing method. Confirm the owner uses ML-DSA-65 before sending funds.</p>
           )}
           {account.curve === "silt-ml-dsa-65" && (
             <p className="text-sm text-body-secondary">Signed with quantum-resistant ML-DSA-65.</p>
@@ -972,7 +973,7 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
 }
 
 export function SiltPortfolio() {
-  const { selected, available } = useSiltSelection()
+  const { selected, available, classicalAddresses } = useSiltSelection()
   const [params, setParams] = useSearchParams()
   const [networkRevision, setNetworkRevision] = useState(0)
   useLayoutEffect(() => {
@@ -1006,6 +1007,7 @@ export function SiltPortfolio() {
       key={selected.address + "/" + area + "/" + networkRevision}
       account={selected}
       available={available}
+      classicalAddresses={classicalAddresses}
       area={area}
       go={go}
       setAccount={setAccount}

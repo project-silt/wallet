@@ -9,6 +9,7 @@ import {
   identityFromSeed,
   signFromKeyring,
 } from "./silt-wallet"
+import { classicalSiltDestinations } from "./silt-addresses"
 import type { SiltAccountRequest, SiltSignatureRequest, SiltTransaction } from "./types"
 
 // Public sites and their content scripts cannot invoke the Silt custody API.
@@ -85,8 +86,7 @@ export async function signSilt(request: SiltSignatureRequest): Promise<SiltTrans
   if (typeof target === "string" && /^[0-9a-f]{64}$/.test(target)) {
     const destination = encodeAddress("0x" + target, 42)
     const saved = await keyringStore.getAccounts()
-    if (saved.some(a => a.type === "keypair" && a.curve === "silt-sr25519" &&
-      (a.address === destination || a.siltLinkedAddress === destination)))
+    if (classicalSiltDestinations(saved).has(destination))
       throw new Error("This is a historical classical address. Choose an ML-DSA-65 Silt account.")
   }
   await checkNetwork(request.request.genesis)

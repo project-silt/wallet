@@ -1,3 +1,4 @@
+import { classicalSiltDestinations } from "@core/domains/accounts/silt-addresses"
 import type { Account } from "@core/domains/keyring/exports"
 import { useAccounts } from "@ui/state/accounts"
 import { useSearchParams } from "react-router-dom"
@@ -23,7 +24,7 @@ export function useSiltSelection() {
     : params.has("folder")
       ? undefined
       : available[0]
-  return { available, selected }
+  return { available, selected, classicalAddresses: classicalSiltDestinations(all) }
 }
 
 export const siltSection = (area: string, params: URLSearchParams) => {

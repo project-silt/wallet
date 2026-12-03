@@ -257,7 +257,8 @@ try {
     session = await installed("historical-upgrade",installation)
     const upgraded = await session.open("dashboard.html#/portfolio")
     const unlock = upgraded.getByRole("button",{name:"Unlock",exact:true})
-    if (await unlock.isVisible({timeout:2000}) || await upgraded.locator('input[type=password]').count()) {
+    await unlock.or(upgraded.locator("#silt-watch-only")).first().waitFor({state:"visible",timeout})
+    if (await unlock.isVisible()) {
       await upgraded.locator('input[type=password]').fill(pin)
       await unlock.click()
     }
