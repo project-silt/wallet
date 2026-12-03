@@ -1,0 +1,18 @@
+{
+  "type": "silt-wallet",
+  "version": 2,
+  "scheme": "sr25519",
+  "account": "313614abea84089172fa415b7457207069f8a9df7f38eed195071c6659afc8ea",
+  "address": "5DBEGYfHit6EMPizf43PPYNZoFCmdCnbQ9VwkeQvcvnVxy81",
+  "bittensorAddress": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+  "kdf": {
+    "name": "PBKDF2-SHA256",
+    "iterations": 600000,
+    "salt": "4LY7UvX2VhEkGXrjJqif2g=="
+  },
+  "cipher": {
+    "name": "AES-256-GCM",
+    "iv": "JoKPHRIchGfESnTk",
+    "data": "DgCAr3Y89jl57gutwUFbcMDxEh8+CDEF8Ynwrn0FLmZ/L5bAncIQv/m3A2C3XX0bZcYvzP1EiRxgTwazGa64zQdyC+9j5xkYi1gmQ1GUy4E="
+  }
+}

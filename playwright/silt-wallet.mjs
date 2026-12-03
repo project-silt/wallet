@@ -3,7 +3,7 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
-import { mkdtemp, mkdir, rm, writeFile, readFile } from "node:fs/promises"
+import { cp, mkdtemp, mkdir, rm, writeFile, readFile } from "node:fs/promises"
 import { createHash, randomBytes } from "node:crypto"
 import { join, resolve, dirname } from "node:path"
 import { tmpdir } from "node:os"
@@ -35,14 +35,14 @@ const pass = () => randomBytes(24).toString("base64url")
 const profiles = await mkdtemp(join(tmpdir(), "silt-wxt-wallet-browser-"))
 const timeout = 30_000
 
-async function installed(profile) {
+async function installed(profile, installation=extension) {
   const ctx = await chromium.launchPersistentContext(join(profiles, profile), {
     executablePath: browser,
     headless: true,
     ignoreDefaultArgs: ["--disable-extensions"],
     args: [
-      "--disable-extensions-except=" + extension,
-      "--load-extension=" + extension,
+      "--disable-extensions-except=" + installation,
+      "--load-extension=" + installation,
       "--disable-background-networking",
       "--disable-sync",
       "--headless=new",
@@ -165,7 +165,7 @@ try {
   const first = await installed("create"),
     password = pass()
   let page = await passwordStep(first, password, true)
-  await expect(page.getByText("We recommend a new Silt account.", { exact: false })).toBeVisible()
+  await expect(page.getByText("Silt accounts use quantum-resistant ML-DSA-65 signatures.", { exact: false })).toBeVisible()
   await page.getByTestId("silt-create-account").click()
   await expect(page.getByTestId("silt-verify-backup")).toBeDisabled()
   const reveal = page.getByTestId("silt-recovery-words")
@@ -221,25 +221,54 @@ try {
   result.lock = { wrongPasswordDenied: true, correctPasswordOpenedPortfolio: true }
   console.log("Recovery matched the original address. Lock and unlock passed.")
 
-  const legacy = await installed("existing-substrate"),
-    legacyPassword = pass()
+  const legacy = await installed("compatibility"), legacyPassword = pass()
   const importPage = await passwordStep(legacy, legacyPassword)
-  await importPage.getByTestId("silt-restore-sr25519").click()
-  await expect(importPage.getByText("Importing keeps your classical Bittensor signing key", { exact: false })).toBeVisible()
-  // The public Substrate development phrase and its Alice test derivation.
-  await importPage
-    .getByTestId("silt-import-phrase")
-    .fill("bottom drive obey lake curtain smoke basket hold race lonely fit walk")
-  await importPage.getByPlaceholder("//Account").fill("//Alice")
+  await expect(importPage.getByTestId("silt-restore-sr25519")).toHaveCount(0)
+  await importPage.getByTestId("silt-restore-file").click()
+  await importPage.locator('input[type=file]').setInputFiles(join(walletRoot,"playwright/historical-dev-alice.json"))
+  await importPage.locator('input[type=password]').fill("disposable test password")
   await importPage.getByTestId("silt-save-account").click()
-  const imported = await finish(importPage, legacy),
-    srAddress = await readAddress(imported)
-  await expect(imported.getByText("Signed with classical Bittensor sr25519. For new deposits", { exact: false })).toBeVisible()
-  await imported.getByText("Linked Bittensor identity", { exact: true }).click()
-  const linked = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
-  await expect(imported.getByText(linked, { exact: true })).toBeVisible()
-  assert.notEqual(srAddress, linked)
-  result.bittensorImport = { linkedDevelopmentAddress: linked, siltAddress: srAddress, classicalSigningLabel: true }
+  await expect(importPage.getByRole("alert")).toContainText("Historical sr25519 backup")
+  await importPage.getByRole("button",{name:"Back",exact:true}).click()
+  await importPage.getByTestId("silt-create-account").click()
+  await importPage.getByTestId("silt-recovery-words").locator("button").first().click()
+  const fresh = await importPage.getByTestId("silt-recovery-words").locator("span.notranslate").allTextContents()
+  await importPage.getByTestId("silt-verify-backup").click()
+  const challenge = Number(await importPage.getByTestId("silt-verify-index").innerText()) - 1
+  await importPage.getByTestId("silt-verify-word").fill(fresh[challenge])
+  await importPage.getByTestId("silt-save-account").click()
+  const compatibilityAccount = await readAddress(await finish(importPage,legacy))
+  result.accountPolicy = { classicalImportAbsent:true, historicalBackupRefused:true, signingScheme:"ML-DSA-65" }
+
+  if (process.env.SILT_PREVIOUS_EXTENSION) {
+    // Use one installation path and profile so the extension ID and ciphertext survive the update.
+    const installation = join(profiles,"upgrade-installation")
+    await cp(resolve(process.env.SILT_PREVIOUS_EXTENSION),installation,{recursive:true})
+    let session = await installed("historical-upgrade",installation)
+    const pin = pass(), old = await passwordStep(session,pin)
+    await old.getByTestId("silt-restore-sr25519").click()
+    await old.getByTestId("silt-import-phrase").fill("bottom drive obey lake curtain smoke basket hold race lonely fit walk")
+    await old.getByPlaceholder("//Account").fill("//Alice")
+    await old.getByTestId("silt-save-account").click()
+    const original = await readAddress(await finish(old,session))
+    await session.ctx.close()
+    await rm(installation,{recursive:true})
+    await cp(extension,installation,{recursive:true})
+    session = await installed("historical-upgrade",installation)
+    const upgraded = await session.open("dashboard.html#/portfolio")
+    const unlock = upgraded.getByRole("button",{name:"Unlock",exact:true})
+    if (await unlock.isVisible({timeout:2000}) || await upgraded.locator('input[type=password]').count()) {
+      await upgraded.locator('input[type=password]').fill(pin)
+      await unlock.click()
+    }
+    await expect(upgraded.locator("#silt-watch-only")).toHaveText("Historical · read only",{timeout})
+    await expect(upgraded.locator("#silt-send")).toBeDisabled()
+    await upgraded.locator("#silt-receive").click()
+    await expect(upgraded.getByText("Historical address",{exact:true})).toBeVisible()
+    await expect(upgraded.locator("#silt-address")).toHaveText(original)
+    result.historicalUpgrade = {addressPreserved:true,signingDisabled:true,depositGuidanceRemoved:true}
+    await session.ctx.close()
+  }
 
   if (process.env.SILT_WALLET_BIN) {
     fixture = await startFixture(process.env.SILT_WALLET_BIN)
@@ -294,18 +323,6 @@ try {
       "The wallet declined an empty book, then a funded bid covered the fee for a one-grain transfer."
     )
 
-    const legacyPage = await connect(legacy, fixture.config)
-    await fixture.request("fund", srAddress)
-    await legacyPage.reload()
-    await transfer(legacyPage, recipient, "0.099")
-    await sign(legacyPage, legacyPassword)
-    await expect
-      .poll(async () => (await fixture.request("balance", recipient)).free, { timeout: 60000 })
-      .toBe(198000000)
-    const legacyAfter = await fixture.request("balance", srAddress)
-    assert.equal(legacyAfter.free, 0)
-    assert.equal(legacyAfter.nonce, 1)
-    result.bittensorImport.afterSignedTransfer = legacyAfter
 
   }
   const privateNetwork = process.env.SILT_OBSERVER_MANIFEST
@@ -356,7 +373,7 @@ try {
       await expect(watched.locator("#silt-connect")).toHaveCount(0)
     }
     result.networkSwitchInFlight = await checkNetworkRace({
-      session: legacy, network: privateNetwork, account: srAddress, recipient: watchAddress, changeNetwork,
+      session: legacy, network: privateNetwork, account: compatibilityAccount, recipient: watchAddress, changeNetwork,
     })
     await changeNetwork("Private testnet")
     await expect(watched.getByText(/Silt Private Testnet · Finalized/)).toBeVisible()

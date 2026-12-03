@@ -9,7 +9,7 @@ import { OnboardDialog } from "../components/OnboardDialog"
 import { useOnboard } from "../context"
 import { OnboardLayout } from "../OnboardLayout"
 
-type Mode = "choose" | "create" | "verify" | "restore" | "bittensor" | "backup"
+type Mode = "choose" | "create" | "verify" | "restore" | "backup"
 
 function AccountForm() {
   const [params] = useSearchParams()
@@ -17,8 +17,6 @@ function AccountForm() {
   const [mode, setMode] = useState<Mode>("choose")
   const [name, setName] = useState("Silt account")
   const [words, setWords] = useState("")
-  const [path, setPath] = useState("")
-  const [passphrase, setPassphrase] = useState("")
   const [file, setFile] = useState<File>()
   const [backupPassword, setBackupPassword] = useState("")
   const [revealed, setRevealed] = useState(false)
@@ -44,8 +42,8 @@ function AccountForm() {
     setWords(next === "create" ? generateMnemonic(24) : "")
     setIndex(crypto.getRandomValues(new Uint32Array(1))[0] % 24)
     setAnswer("")
-    setPath("")
-    setPassphrase("")
+
+
     setFile(undefined)
     setBackupPassword("")
     setError("")
@@ -71,7 +69,7 @@ function AccountForm() {
         await api.siltAddAccount({
           source: "backup",
           name,
-          scheme: vault.version === 2 ? "sr25519" : "ml-dsa-65",
+          scheme: "ml-dsa-65",
           vault,
           backupPassword,
         })
@@ -79,14 +77,14 @@ function AccountForm() {
         await api.siltAddAccount({
           source: "mnemonic",
           name,
-          scheme: mode === "bittensor" ? "sr25519" : "ml-dsa-65",
+          scheme: "ml-dsa-65",
           mnemonic: words,
-          ...(mode === "bittensor" ? { path, phrasePassword: passphrase } : {}),
+
         })
       }
       setWords("")
       setAnswer("")
-      setPassphrase("")
+
       setBackupPassword("")
       complete()
     } catch (e) {
@@ -100,22 +98,18 @@ function AccountForm() {
     create: "Back up your recovery phrase",
     verify: "Verify your backup",
     restore: "Restore a Silt account",
-    bittensor: "Use a Bittensor account",
     backup: "Import an encrypted Silt backup",
   }[mode]
   return (
     <OnboardDialog title={title}>
       {mode === "choose" ? (
         <div className="flex flex-col gap-8">
-          <p>We recommend a new Silt account. It uses quantum-resistant ML-DSA-65 signatures.</p>
+          <p>Silt accounts use quantum-resistant ML-DSA-65 signatures.</p>
           <Button primary data-testid="silt-create-account" onClick={() => enter("create")}>
             Create a new account
           </Button>
           <Button data-testid="silt-restore-pq" onClick={() => enter("restore")}>
             Restore Silt recovery phrase
-          </Button>
-          <Button data-testid="silt-restore-sr25519" onClick={() => enter("bittensor")}>
-            Use my Bittensor account (classical sr25519)
           </Button>
           <Button data-testid="silt-restore-file" onClick={() => enter("backup")}>
             Import encrypted Silt backup
@@ -164,12 +158,6 @@ function AccountForm() {
               maxLength={80}
             />
           </label>
-          {mode === "bittensor" && (
-            <p>
-              Importing keeps your classical Bittensor signing key (sr25519). For quantum-resistant
-              signing, choose <strong>Create a new account</strong>.
-            </p>
-          )}
           {mode === "verify" && (
             <label>
               Enter word <strong data-testid="silt-verify-index">{index + 1}</strong> from your
@@ -184,9 +172,9 @@ function AccountForm() {
               />
             </label>
           )}
-          {(mode === "restore" || mode === "bittensor") && (
+          {mode === "restore" && (
             <label>
-              {mode === "restore" ? "24-word Silt recovery phrase" : "Bittensor recovery phrase"}
+              24-word Silt ML-DSA-65 recovery phrase
               <textarea
                 className="w-full rounded bg-field p-8 text-body"
                 data-testid="silt-import-phrase"
@@ -198,35 +186,9 @@ function AccountForm() {
               />
             </label>
           )}
-          {mode === "bittensor" && (
-            <>
-              <p>
-                Your Silt receiving address and linked Bittensor
-                address will be shown separately. Keep any derivation path and phrase passphrase
-                with your recovery instructions.
-              </p>
-              <label>
-                Derivation path (optional)
-                <FormFieldInputText
-                  value={path}
-                  onChange={(e) => setPath(e.target.value)}
-                  spellCheck={false}
-                  placeholder="//Account"
-                />
-              </label>
-              <label>
-                Recovery phrase passphrase (optional)
-                <FormFieldInputText
-                  type="password"
-                  value={passphrase}
-                  onChange={(e) => setPassphrase(e.target.value)}
-                />
-              </label>
-            </>
-          )}
           {mode === "backup" && (
             <>
-              <p>Restoring a backup preserves its address and signing method.</p>
+              <p>Use an encrypted ML-DSA-65 Silt wallet backup.</p>
               <label>
                 Encrypted Silt wallet file
                 <input

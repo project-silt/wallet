@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { encodeAddress } from "@polkadot/util-crypto"
 import { mnemonicToEntropy } from "@talismn/crypto"
 import { passwordStore } from "../app/store.password"
 import { keyringStore } from "../keyring/store"
@@ -7,7 +8,6 @@ import {
   exportWalletKey,
   identityFromSeed,
   signFromKeyring,
-  withBittensorSecret,
 } from "./silt-wallet"
 import type { SiltAccountRequest, SiltSignatureRequest, SiltTransaction } from "./types"
 
@@ -23,26 +23,27 @@ export function requireSiltExtensionDocument(port: chrome.runtime.Port) {
 export async function addSiltAccount(request: SiltAccountRequest): Promise<string> {
   if (!(await passwordStore.getPassword())) throw new Error("Unlock your wallet first.")
   const { name, scheme } = request
-  if (!["ml-dsa-65", "sr25519"].includes(scheme) || !name?.trim() || name.length > 80)
-    throw new Error("Choose an account type and a name.")
-  const save = async (secretKey: Uint8Array, mnemonic?: string, derivationPath = "") => {
-    if (secretKey.length !== (scheme === "sr25519" ? 64 : 32))
-      throw new Error("Invalid signing key.")
+  if (scheme !== "ml-dsa-65")
+    throw new Error("Silt requires a quantum-resistant ML-DSA-65 account.")
+  if (!name?.trim() || name.length > 80) throw new Error("Choose an account name.")
+  const save = async (secretKey: Uint8Array, mnemonic?: string) => {
+    if (secretKey.length !== 32) throw new Error("Expected a 32-byte Silt ML-DSA-65 key.")
     const identity = await identityFromSeed(secretKey, scheme)
     const account = await keyringStore.addSiltAccount({
       name: name.trim(),
       secretKey,
       address: identity.address,
       mnemonic,
-      derivationPath,
-      curve: scheme === "sr25519" ? "silt-sr25519" : "silt-ml-dsa-65",
-      ...(identity.bittensorAddress ? { siltLinkedAddress: identity.bittensorAddress } : {}),
+      derivationPath: "",
+      curve: "silt-ml-dsa-65",
     })
     return account.address
   }
   if (request.source === "backup") {
     const v = request.vault
-    if (v?.type !== "silt-wallet" || (v.version === 2 ? "sr25519" : "ml-dsa-65") !== scheme)
+    if (v?.type === "silt-wallet" && v.version === 2)
+      throw new Error("Historical sr25519 backup. Keep this file for its original network. Create a new Silt account for ML-DSA-65 signing.")
+    if (v?.type !== "silt-wallet" || v.version !== 1)
       throw new Error("Select a valid encrypted Silt wallet backup.")
     const key = await exportWalletKey(v, request.backupPassword)
     try {
@@ -53,14 +54,6 @@ export async function addSiltAccount(request: SiltAccountRequest): Promise<strin
   }
   const words = request.mnemonic?.trim().toLowerCase().split(/\s+/u).join(" ")
   if (!words || words.length > 256) throw new Error("Enter a valid recovery phrase.")
-  if (scheme === "sr25519") {
-    return await withBittensorSecret(
-      words,
-      request.path ?? "",
-      request.phrasePassword ?? "",
-      (key: Uint8Array) => save(key, words, request.path ?? "")
-    )
-  }
   // A quantum wallet recovery phrase encodes exactly the 32-byte Silt ML-DSA seed
   // as 24 English BIP39 words with checksum. A CLI key therefore round-trips exactly.
   if (request.path || request.phrasePassword)
@@ -84,15 +77,25 @@ export async function signSilt(request: SiltSignatureRequest): Promise<SiltTrans
   const password = await passwordStore.getPassword()
   if (!password) throw new Error("Unlock your wallet first.")
   const account = await keyringStore.getAccount(request.address)
-  if (account?.type !== "keypair" || !["silt-ml-dsa-65", "silt-sr25519"].includes(account.curve))
-    throw new Error("Select a Silt signing account.")
+  if (account?.type !== "keypair" || account.curve !== "silt-ml-dsa-65")
+    throw new Error("Select an ML-DSA-65 Silt signing account. Historical accounts are read only.")
+  const call = request.request
+  const target = request.kind === "transfer" ? call.to :
+    request.kind === "stake" && (call.operation === "nominate" || call.operation === "delegate") ? call.validator : undefined
+  if (typeof target === "string" && /^[0-9a-f]{64}$/.test(target)) {
+    const destination = encodeAddress("0x" + target, 42)
+    const saved = await keyringStore.getAccounts()
+    if (saved.some(a => a.type === "keypair" && a.curve === "silt-sr25519" &&
+      (a.address === destination || a.siltLinkedAddress === destination)))
+      throw new Error("This is a historical classical address. Choose an ML-DSA-65 Silt account.")
+  }
   await checkNetwork(request.request.genesis)
   const secret = await keyringStore.getAccountSecretKey(account.address, password)
   try {
     if ((await passwordStore.getPassword()) !== password) throw new Error("Wallet was locked.")
     const signed = await signFromKeyring(
       secret,
-      account.curve === "silt-sr25519" ? "sr25519" : "ml-dsa-65",
+      "ml-dsa-65",
       account.address,
       request.kind,
       request.request

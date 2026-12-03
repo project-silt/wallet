@@ -1,6 +1,6 @@
 # Silt Wallet
 
-Silt Wallet starts from the complete Talisman v3.7.1 source tree. The extension uses Talisman’s onboarding, password vault, account drawer, popup, and full-page dashboard. Silt adds account recovery, ML-DSA-65 and sr25519 signing, balances, staking, markets, miner rewards and purchase plans. [Pinned upstream release](https://github.com/TalismanSociety/talisman/tree/125ff52b45a3be8d57707cf7980b4ac8f08866f5) · [Fork attribution](SILT-NOTICE)
+Silt Wallet starts from the complete Talisman v3.7.1 source tree. The extension uses Talisman’s onboarding, password vault, account drawer, popup, and full-page dashboard. Silt adds account recovery, ML-DSA-65 signing, balances, staking, markets, miner rewards and purchase plans. [Pinned upstream release](https://github.com/TalismanSociety/talisman/tree/125ff52b45a3be8d57707cf7980b4ac8f08866f5) · [Fork attribution](SILT-NOTICE)
 
 ## Open the installed build
 
@@ -22,7 +22,7 @@ Select a subnet token to unstake alpha. The wallet returns that token to its fre
 
 - **A Silt recovery phrase** restores the same quantum-resistant account. Choose a password for the new installation.
 - **An encrypted Silt wallet backup** can move a supported account from the earlier wallet. Enter the backup’s password to open the file and the new wallet’s password to protect the imported account.
-- **A Bittensor recovery phrase** imports an sr25519 signing key. Supply the original derivation path and optional phrase passphrase if you used them. **Receive on Silt** shows the address that owns funds on Silt. Expand **Linked Bittensor identity** to see the original Substrate address. Importing preserves the classical signing key. For future deposits, you can create a separate quantum-resistant Silt account.
+- **Historical sr25519 accounts** remain visible after an extension update. Their original encrypted backup can be exported for the original network. Use a newly generated Silt account for new deposits. The same Bittensor recovery words do not recreate a quantum-resistant version of an existing identity.
 - **Watch a Silt address** in Add Account lets you follow a CLI wallet’s public address without transferring a key. Your existing CLI wallet continues to sign for it.
 
 For a Silt signing account, export its encrypted backup from the individual account menu. Talisman’s bulk JSON export covers its polkadot.js-compatible accounts. A raw CLI `wallet.key` and an encrypted Silt wallet JSON are different file formats.
@@ -56,7 +56,7 @@ The popup and dashboard discard the previous network’s balances, drafts and un
 
 The upstream archive supplied 2,617 files. The standalone wallet retains the upstream application sources and omits the upstream organization’s workflow files. The unpacked build records a SHA-256 hash for each distributed file. A fresh Brave profile starts the extension’s own onboarding tab. The account tests cover password changes, encrypted backup recovery, incorrect passwords, damaged backups, both Silt signing schemes and signing-key access.
 
-On a disposable NPoS localnet, the browser sent 0.099 SILT from a newly created quantum-resistant account funded with 0.100 SILT. The recipient received 0.099 and the sender spent 0.001 on the fee. An imported sr25519 development account completed the same transfer. A zero-SILT sender then reviewed a one-grain GAMMA transfer. With an empty bid book, the wallet stopped before signing and the sender’s balances and nonce held steady. With a funded bid the transfer finalized, using 0.01 GAMMA to cover the fee. The watched recipient’s Send button was disabled. The separate native client read these balances at finalized blocks. [Localnet receipt](https://github.com/project-silt/silt/blob/main/substrate/localnet/verified-browser-full-talisman-v20.json)
+On a disposable NPoS localnet, the browser sent 0.099 SILT from a newly created quantum-resistant account funded with 0.100 SILT. The recipient received 0.099 and the sender spent 0.001 on the fee. That archived v20 test also exercised its former classical account format. A zero-SILT sender then reviewed a one-grain GAMMA transfer. With an empty bid book, the wallet stopped before signing and the sender’s balances and nonce held steady. With a funded bid the transfer finalized, using 0.01 GAMMA to cover the fee. The watched recipient’s Send button was disabled. The separate native client read these balances at finalized blocks. [Localnet receipt](https://github.com/project-silt/silt/blob/main/substrate/localnet/verified-browser-full-talisman-v20.json)
 
 ## Dependency and release verification
 

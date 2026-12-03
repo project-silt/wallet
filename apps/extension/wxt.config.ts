@@ -452,7 +452,7 @@ export default defineConfig({
       // Set version_name for Chrome (helps distinguish builds in extensions list)
       if (isChrome) {
         if (BUILD_TYPE === "silt-local") {
-          manifest.version_name = `${pkg.version} Silt localnet · SDK v24`
+          manifest.version_name = `${pkg.version} Silt · ML-DSA-65 · SDK v32`
         } else if (BUILD_TYPE === "production") {
           manifest.version_name = pkg.version
         } else if (BUILD_TYPE === "canary") {

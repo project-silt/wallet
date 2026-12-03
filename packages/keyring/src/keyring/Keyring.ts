@@ -354,8 +354,7 @@ export class Keyring {
     options: {
       name: string
       address: string
-      curve: "silt-ml-dsa-65" | "silt-sr25519"
-      siltLinkedAddress?: string
+      curve: "silt-ml-dsa-65"
       derivationPath: string
       mnemonic?: string
       secretKey: Uint8Array
@@ -364,6 +363,8 @@ export class Keyring {
   ): Promise<Account> {
     await this.checkPassword(password)
     const { curve, derivationPath, name, mnemonic, secretKey } = options
+    if (curve !== "silt-ml-dsa-65" || secretKey.length !== 32)
+      throw new Error("Silt requires a 32-byte ML-DSA-65 seed")
     if (!name.trim() || name.length > 80)
       throw new Error("Enter an account name of up to 80 characters")
     const address = normalizeAddress(options.address)
@@ -389,7 +390,6 @@ export class Keyring {
       curve,
       derivationPath,
       mnemonicId,
-      ...(options.siltLinkedAddress ? { siltLinkedAddress: options.siltLinkedAddress } : {}),
       secretKey: await encryptData(secretKey, password),
       createdAt: Date.now(),
     }

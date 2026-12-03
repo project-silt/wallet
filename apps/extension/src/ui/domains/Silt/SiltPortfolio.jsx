@@ -286,7 +286,10 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
     gate = useRef(false)
   const [receiptTracking, setReceiptTracking] = useState(false),
     [readError, setReadError] = useState("")
-  const watchOnly = account.type === "watch-only"
+  const historical = account.curve === "silt-sr25519" || available.some(
+    (a) => a.curve === "silt-sr25519" && a.siltLinkedAddress === account.address
+  )
+  const watchOnly = account.type === "watch-only" || historical
   const address = account.address,
     kind = { send: "transfer", markets: "trade", stake: "stake", plans: "plan" }[area]
   const symbol = ticker || (area === "send" || area === "stake" ? "SILT" : view?.asset || "")
@@ -391,7 +394,7 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
           validator: ["nominate", "delegate", "undelegate"].includes(operation) ? validator : null,
           after: validatorCursor,
         },
-        available.flatMap((a) => (a.siltLinkedAddress ? [a.siltLinkedAddress] : []))
+        available.flatMap((a) => a.curve === "silt-sr25519" ? [a.address, a.siltLinkedAddress].filter(Boolean) : [])
       )
       if (active.current) setReview(checked)
     } catch (error) {
@@ -476,7 +479,7 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
               </select>
               {watchOnly && (
                 <span id="silt-watch-only" className="shrink-0 text-sm text-body-secondary">
-                  Watch only
+                  {historical ? "Historical · read only" : "Watch only"}
                 </span>
               )}
             </div>
@@ -520,7 +523,7 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
             id="silt-receive"
             analyticsPage={analyticsPage}
             analyticsName="Goto"
-            label="Receive"
+            label={historical ? "Address" : "Receive"}
             icon={CopyIcon}
             disabled={busy}
             onClick={() => setArea("receive")}
@@ -556,18 +559,18 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
         <Network onConnected={() => setArea("overview")} />
       ) : area === "receive" ? (
         <section className="flex flex-col items-center gap-6 rounded bg-grey-900 p-8">
-          <h2 className="font-bold text-lg">Receive on Silt</h2>
-          <div className="size-80 overflow-hidden rounded bg-white p-3">
+          <h2 className="font-bold text-lg">{historical ? "Historical address" : "Receive on Silt"}</h2>
+          {!historical && <div className="size-80 overflow-hidden rounded bg-white p-3">
             <TextQrCode data={address} image="" imageOptions={qrOptions} />
-          </div>
+          </div>}
           <div id="silt-address" className="max-w-full break-all text-center font-mono text-sm">
             {address}
           </div>
-          <CopyToClipboardLinkButton data={address} />
-          {account.curve === "silt-sr25519" && (
+          {!historical && <CopyToClipboardLinkButton data={address} />}
+          {historical && (
             <p className="text-sm text-body-secondary">
-              Signed with classical Bittensor sr25519. For new deposits, we recommend a
-              quantum-resistant Silt account.
+              This historical sr25519 address is read only. Keep its backup for the original network.
+              Use an ML-DSA-65 account for new deposits.
             </p>
           )}
           {account.curve === "silt-ml-dsa-65" && (

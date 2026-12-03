@@ -1,6 +1,6 @@
 # Silt Wallet
 
-[Silt](https://project-silt.github.io/) is a universal incentive layer for work. This Chromium extension connects to its [chain](https://github.com/project-silt/silt). Create a quantum-resistant account, link an existing Bittensor key, or watch a public address. Use the popup or open the full-page wallet to view balances, stake SILT and subnet alpha, and trade on the Alpha Market.
+[Silt](https://project-silt.github.io/) is a universal incentive layer for work. This Chromium extension connects to its [chain](https://github.com/project-silt/silt). Create or restore an ML-DSA-65 account, or watch a public address. Use the popup or open the full-page wallet to view balances, stake SILT and subnet alpha, and trade on the Alpha Market.
 
 ## Build and install
 

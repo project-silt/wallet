@@ -130,22 +130,9 @@ export async function forgetPending(genesis, address, expected) {
 
 async function resolveRecipient(raw, knownLinked) {
   const text = raw.trim()
-  if (!text.startsWith("bittensor:")) {
-    if (knownLinked.includes(text))
-      throw new Error(
-        "This is a linked Bittensor address. Use the Silt receiving address, or specify bittensor: before the address."
-      )
-    return { to: idFor(text), address: text }
-  }
-  const publicKey = decodeAddress(text.slice(10), false, 42)
-  if (publicKey.length !== 32 || encodeAddress(publicKey, 42) !== text.slice(10))
-    throw new Error("Invalid linked Bittensor address.")
-  const prefix = new TextEncoder().encode("silt-sr25519-account-v16\0")
-  const source = new Uint8Array(prefix.length + publicKey.length)
-  source.set(prefix)
-  source.set(publicKey, prefix.length)
-  const target = new Uint8Array(await crypto.subtle.digest("SHA-384", source)).slice(0, 32)
-  return { to: u8aToHex(target).slice(2), address: encodeAddress(target, 42) }
+  if (text.startsWith("bittensor:") || knownLinked.includes(text))
+    throw new Error("This is a historical classical address. Ask the recipient for their ML-DSA-65 Silt address.")
+  return { to: idFor(text), address: text }
 }
 
 export async function prepare(view, address, input, knownLinked) {
@@ -195,6 +182,8 @@ export async function prepare(view, address, input, knownLinked) {
       rows.push(["Maximum order value", formatUnits(review.maxTotal) + " SILT"])
     if (operation === "cancelOrder") rows.push(["Order ID", orderId])
   } else if (kind === "stake") {
+    if (validator && ["nominate", "delegate"].includes(operation) && knownLinked.includes(encodeAddress("0x" + validator, 42)))
+      throw new Error("Choose a validator using an ML-DSA-65 Silt account.")
     review = await reviewStake(snap.call, {
       ...base,
       validator: validator || null,
