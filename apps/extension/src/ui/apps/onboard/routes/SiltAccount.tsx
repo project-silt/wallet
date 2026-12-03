@@ -107,7 +107,7 @@ function AccountForm() {
     <OnboardDialog title={title}>
       {mode === "choose" ? (
         <div className="flex flex-col gap-8">
-          <p>Create a quantum-resistant account to receive SILT and subnet tokens.</p>
+          <p>New Silt accounts use quantum-resistant ML-DSA-65 signatures.</p>
           <Button primary data-testid="silt-create-account" onClick={() => enter("create")}>
             Create a new account
           </Button>
@@ -115,7 +115,7 @@ function AccountForm() {
             Restore Silt recovery phrase
           </Button>
           <Button data-testid="silt-restore-sr25519" onClick={() => enter("bittensor")}>
-            Use my Bittensor account
+            Use my Bittensor account (classical sr25519)
           </Button>
           <Button data-testid="silt-restore-file" onClick={() => enter("backup")}>
             Import encrypted Silt backup
@@ -164,6 +164,9 @@ function AccountForm() {
               maxLength={80}
             />
           </label>
+          {mode === "bittensor" && (
+            <p>This account uses the same classical sr25519 key as your Bittensor wallet.</p>
+          )}
           {mode === "verify" && (
             <label>
               Enter word <strong data-testid="silt-verify-index">{index + 1}</strong> from your

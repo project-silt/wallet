@@ -564,6 +564,12 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
             {address}
           </div>
           <CopyToClipboardLinkButton data={address} />
+          {account.curve === "silt-sr25519" && (
+            <p className="text-sm text-body-secondary">Signed with classical Bittensor sr25519.</p>
+          )}
+          {account.curve === "silt-ml-dsa-65" && (
+            <p className="text-sm text-body-secondary">Signed with quantum-resistant ML-DSA-65.</p>
+          )}
           {account.siltLinkedAddress && (
             <details className="w-full">
               <summary className="text-sm text-body-secondary">Linked Bittensor identity</summary>
