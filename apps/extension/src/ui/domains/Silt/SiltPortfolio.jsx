@@ -565,7 +565,10 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
           </div>
           <CopyToClipboardLinkButton data={address} />
           {account.curve === "silt-sr25519" && (
-            <p className="text-sm text-body-secondary">Signed with classical Bittensor sr25519.</p>
+            <p className="text-sm text-body-secondary">
+              Signed with classical Bittensor sr25519. For new deposits, we recommend a
+              quantum-resistant Silt account.
+            </p>
           )}
           {account.curve === "silt-ml-dsa-65" && (
             <p className="text-sm text-body-secondary">Signed with quantum-resistant ML-DSA-65.</p>

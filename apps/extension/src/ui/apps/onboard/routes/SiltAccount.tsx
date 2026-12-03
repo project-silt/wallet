@@ -107,7 +107,7 @@ function AccountForm() {
     <OnboardDialog title={title}>
       {mode === "choose" ? (
         <div className="flex flex-col gap-8">
-          <p>New Silt accounts use quantum-resistant ML-DSA-65 signatures.</p>
+          <p>We recommend a new Silt account. It uses quantum-resistant ML-DSA-65 signatures.</p>
           <Button primary data-testid="silt-create-account" onClick={() => enter("create")}>
             Create a new account
           </Button>
@@ -165,7 +165,10 @@ function AccountForm() {
             />
           </label>
           {mode === "bittensor" && (
-            <p>This account uses the same classical sr25519 key as your Bittensor wallet.</p>
+            <p>
+              Importing keeps your classical Bittensor signing key (sr25519). For quantum-resistant
+              signing, choose <strong>Create a new account</strong>.
+            </p>
           )}
           {mode === "verify" && (
             <label>
@@ -198,7 +201,7 @@ function AccountForm() {
           {mode === "bittensor" && (
             <>
               <p>
-                Use your existing sr25519 key. Your Silt receiving address and linked Bittensor
+                Your Silt receiving address and linked Bittensor
                 address will be shown separately. Keep any derivation path and phrase passphrase
                 with your recovery instructions.
               </p>
@@ -223,6 +226,7 @@ function AccountForm() {
           )}
           {mode === "backup" && (
             <>
+              <p>Restoring a backup preserves its address and signing method.</p>
               <label>
                 Encrypted Silt wallet file
                 <input

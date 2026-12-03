@@ -165,6 +165,7 @@ try {
   const first = await installed("create"),
     password = pass()
   let page = await passwordStep(first, password, true)
+  await expect(page.getByText("We recommend a new Silt account.", { exact: false })).toBeVisible()
   await page.getByTestId("silt-create-account").click()
   await expect(page.getByTestId("silt-verify-backup")).toBeDisabled()
   const reveal = page.getByTestId("silt-recovery-words")
@@ -224,6 +225,7 @@ try {
     legacyPassword = pass()
   const importPage = await passwordStep(legacy, legacyPassword)
   await importPage.getByTestId("silt-restore-sr25519").click()
+  await expect(importPage.getByText("Importing keeps your classical Bittensor signing key", { exact: false })).toBeVisible()
   // The public Substrate development phrase and its Alice test derivation.
   await importPage
     .getByTestId("silt-import-phrase")
@@ -232,7 +234,7 @@ try {
   await importPage.getByTestId("silt-save-account").click()
   const imported = await finish(importPage, legacy),
     srAddress = await readAddress(imported)
-  await expect(imported.getByText("Signed with classical Bittensor sr25519.", { exact: true })).toBeVisible()
+  await expect(imported.getByText("Signed with classical Bittensor sr25519. For new deposits", { exact: false })).toBeVisible()
   await imported.getByText("Linked Bittensor identity", { exact: true }).click()
   const linked = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
   await expect(imported.getByText(linked, { exact: true })).toBeVisible()
