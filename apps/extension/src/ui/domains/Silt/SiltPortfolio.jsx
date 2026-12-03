@@ -50,11 +50,11 @@ const options = {
   plans: { configure: "Set purchase plan", cancel: "Cancel purchase plan" },
   native: {
     nominate: "Nominate validator",
-    unbond: "Unbond nomination",
+    unbond: "Unstake nominated SILT",
     withdraw: "Collect unlocked SILT",
-    unbondSelf: "Unbond validator stake",
+    unbondSelf: "Unstake validator self-bond",
   },
-  alpha: { delegate: "Stake subnet alpha", undelegate: "Withdraw subnet alpha" },
+  alpha: { delegate: "Stake subnet alpha", undelegate: "Unstake subnet alpha" },
 }
 const empty = {
   amount: "",
@@ -291,7 +291,10 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
     kind = { send: "transfer", markets: "trade", stake: "stake", plans: "plan" }[area]
   const symbol = ticker || (area === "send" || area === "stake" ? "SILT" : view?.asset || "")
   const modes = area === "stake" ? options[symbol === "SILT" ? "native" : "alpha"] : options[area]
-  const operation = modes?.[selectedOp] ? selectedOp : Object.keys(modes || {})[0] || "transfer"
+  const availableModes = Object.entries(modes || {}).filter(([action]) =>
+    action !== "withdraw" || !view?.stake?.instantExit || BigInt(view.stake.withdrawable) > 0n)
+  const operation = availableModes.some(([action]) => action === selectedOp)
+    ? selectedOp : availableModes[0]?.[0] || "transfer"
   const validators = view?.stake?.validators || []
   const validator = validators.some((v) => v.account === form.validator)
     ? form.validator
@@ -723,8 +726,8 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
                     )}
                     {!view.snap.pos && (
                       <p className="text-body-secondary">
-                        Transactions and subnet rewards open after the localnet finalizes its first
-                        NPoS block.
+                        The wallet opens signing after the first finalized NPoS block. During mining,
+                        use siltcli to manage SILT.
                       </p>
                     )}
                     {area === "rewards" && view.rewards && (
@@ -752,7 +755,9 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
                       <Rows
                         entries={[
                           ["Active backing", formatUnits(view.stake.active) + " SILT"],
-                          ["Available to collect", formatUnits(view.stake.withdrawable) + " SILT"],
+                          ...(!view.stake.instantExit || BigInt(view.stake.withdrawable) > 0n
+                            ? [["Available to collect", formatUnits(view.stake.withdrawable) + " SILT"]]
+                            : []),
                         ]}
                       />
                     )}
@@ -766,7 +771,7 @@ function SiltAccountView({ account, available, area, go, setAccount }) {
                             id="silt-operation"
                             label="Action"
                             value={operation}
-                            choices={Object.entries(modes)}
+                            choices={availableModes}
                             onChange={(value) => {
                               setOp(value)
                               setError("")

@@ -12,6 +12,12 @@ Silt Wallet starts from the complete Talisman v3.7.1 source tree. The extension 
 
 If the old wallet is already open, **Load unpacked** installs the full fork alongside it. Choose the folder ending in `apps/extension/dist/chrome-mv3`. Reloading the older preview leaves you in its existing interface. After a rebuild to the same folder, use **Reload** on the full fork’s extension card.
 
+## Unstake to your wallet
+
+Under **Staking**, select SILT to unstake a nomination or a validator self-bond. On a v29 chain with instant exits activated, the signed transaction returns the amount to your spendable SILT. A validator exit must leave enough self-funded validators available. A chain running the earlier rules queues the exit and offers **Collect unlocked SILT** when its requirements are met.
+
+Select a subnet token to unstake alpha. The wallet returns that token to its free balance. You can hold or transfer the alpha there, or sell it separately on the Alpha Market. The unstake can complete with an empty book when its fee is paid in SILT.
+
 ## Bring an existing account
 
 - **A Silt recovery phrase** restores the same quantum-resistant account. Choose a password for the new installation.

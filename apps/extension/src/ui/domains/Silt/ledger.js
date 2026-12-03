@@ -208,6 +208,15 @@ export async function prepare(view, address, input, knownLinked) {
     if (validator) rows.push(["Validator", encodeAddress("0x" + validator, 42)])
     if (review.commission != null)
       rows.push(["Validator commission", ((review.commission * 100) / 65535).toFixed(2) + "%"])
+    if (operation === "unbond" || operation === "unbondSelf") {
+      rows.push(["Spendable SILT", review.instantExit
+        ? "Returned in this transaction."
+        : "Collect after 32 blocks and release by the election."])
+      if (review.instantExit && review.selfExit)
+        rows.push(["Network requirement", "Enough validator self-bonds must remain for the next committee. A rejected request can incur the network fee."])
+    } else if (operation === "undelegate") {
+      rows.push(["Destination", "Spendable " + ticker + " in this account."])
+    }
     if (review.selfExit)
       rows.push(["Remaining self-bond", formatUnits(review.selfExit.remaining) + " SILT"])
     if (review.currentCommission != null && review.currentCommission !== review.commission)
@@ -218,7 +227,7 @@ export async function prepare(view, address, input, knownLinked) {
     if (review.selfExit?.elected)
       rows.push([
         "Signing duties",
-        review.selfExit.sole
+        review.selfExit.sole && !review.instantExit
           ? "You are the only elected validator. Keep signing until a replacement is elected. Stopping can halt finality and delay your withdrawal."
           : "Keep signing while you are elected.",
       ])
