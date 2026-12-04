@@ -496,8 +496,9 @@ export default defineConfig({
 
     return {
       name: `Silt Wallet${nameSuffix}`,
-      description:
-        "Manage Silt accounts and use SILT and subnet tokens on your local network.",
+      description: publicNetwork
+        ? "Manage Silt accounts, send and stake SILT, and trade subnet tokens."
+        : "Manage Silt accounts and use SILT and subnet tokens on your local network.",
       author: "Silt contributors",
 
       permissions: ["storage", "alarms"],
