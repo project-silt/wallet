@@ -21,18 +21,17 @@ import { finishTracking } from "./chain/tracking.js"
 
 export { formatUnits }
 export const networkKey = "silt:network"
-export const localEndpoint = "http://127.0.0.1:9944"
-const publicTestnet = typeof __SILT_PUBLIC_TESTNET__ === "undefined" ? null : __SILT_PUBLIC_TESTNET__
+const publicNetwork = typeof __SILT_PUBLIC_NETWORK__ === "undefined" ? null : __SILT_PUBLIC_NETWORK__
 export const networkPresets = [
-  { name: "Personal localnet", endpoint: localEndpoint + "/" },
+  ...(publicNetwork ? [publicNetwork] : []),
+  { name: "Personal localnet", endpoint: "http://127.0.0.1:9944/" },
   { name: "Private testnet", endpoint: "http://127.0.0.1:19945/" },
-  ...(publicTestnet ? [{ name: "Public testnet", ...publicTestnet }] : []),
 ]
 const db = chrome.storage.local
 
 function checkEndpoint(endpoint, pin) {
   const config = endpointConfig(endpoint, pin)
-  if (!config.loopback && (config.endpoint !== publicTestnet?.endpoint || config.genesis !== publicTestnet.genesis))
+  if (!config.loopback && (config.endpoint !== publicNetwork?.endpoint || config.genesis !== publicNetwork.genesis))
     throw new Error("Select a configured Silt network or enter an HTTP loopback endpoint.")
   return config
 }

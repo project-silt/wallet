@@ -1,7 +1,7 @@
 {
-  "reviewDateUtc": "2026-12-02",
+  "reviewDateUtc": "2026-12-04",
   "upstream": "125ff52b45a3be8d57707cf7980b4ac8f08866f5",
-  "lockfileSha256": "e4f77902a1634c9721517320623f558d5ba37a7bf21a43cf9d142268ab57b57d",
+  "lockfileSha256": "9cc222157e8c682023631a053f13b0469bda43d7da9299caf92a8dbd5f27ff34",
   "packageManager": "pnpm 11.6.0",
   "audits": {
     "productionCommand": "pnpm audit --prod --json",
@@ -67,14 +67,14 @@
       ]
     }
   },
-  "profiles": {
+  "bundles": {
     "loopback": {
       "renderedPackages": 292,
       "entrypoints": [
         "background.js",
-        "chunks/dashboard-6d082a62.js",
-        "chunks/onboarding-ad12e85e.js",
-        "chunks/popup-824f2ac9.js",
+        "chunks/dashboard-3b0f8827.js",
+        "chunks/onboarding-31d5fdb8.js",
+        "chunks/popup-43e6cd8c.js",
         "chunks/support-e02cf50d.js"
       ],
       "packageLicenseEntries": 294,
@@ -86,23 +86,17 @@
         "http://127.0.0.1/*",
         "http://localhost/*"
       ],
-      "manifestSha256": "d0a6f541efccf780a85cd5072161a01d9e8b2f6bbe9158041dfba81be89fbecb",
-      "artifactInventorySha256": "58b78d14970b0399bbd678acab6571d145f6b0c722afd7d49d17ed24de80e8b4",
-      "signingWasmSha256": "89713f865fbe3c452ba739fe985d4e8a5fd036af71fbf07a326a316cedb68c36",
-      "canonicalRebuild": {
-        "path": "../../dist/silt-wallet",
-        "version": "3.7.1",
-        "identicalInventoryVerified": true,
-        "hashedFiles": 107
-      }
+      "manifestSha256": "e1d292c06a249b4b8ecbddcdc5d1da16d4334bb6e9d665ac7a5966228ccde2fb",
+      "artifactInventorySha256": "e6d8b21eed124c3ad3c9b4464fd93d2aaf11f79ae33b37d91b7c7ef069f57796",
+      "signingWasmSha256": "0e576a621a119168ee35c0078414554ffe984e6b40211ea9da3ca7ba28622054"
     },
-    "httpsRehearsal": {
+    "pinnedNetworkRehearsal": {
       "renderedPackages": 292,
       "entrypoints": [
         "background.js",
-        "chunks/dashboard-81609665.js",
-        "chunks/onboarding-ad12e85e.js",
-        "chunks/popup-28edf13d.js",
+        "chunks/dashboard-649c9170.js",
+        "chunks/onboarding-31d5fdb8.js",
+        "chunks/popup-ba454a74.js",
         "chunks/support-e02cf50d.js"
       ],
       "packageLicenseEntries": 294,
@@ -113,33 +107,23 @@
       "hosts": [
         "http://127.0.0.1/*",
         "http://localhost/*",
-        "https://rpc.example.invalid/*"
+        "https://rpc.silt.test/*"
       ],
-      "manifestSha256": "0ff29f4dcb88f2bed045aafd03ca77b1c9741807e26f6a783a1a9cc1b00e2c3e",
-      "artifactInventorySha256": "a52303be8acc1f28b6113cf4e3b859fe3741a24df55e1200090738022b3f65ef",
-      "signingWasmSha256": "89713f865fbe3c452ba739fe985d4e8a5fd036af71fbf07a326a316cedb68c36"
+      "manifestSha256": "4f21a823860c724d58c707aca56439a93e67977055dbc299e9910d1ee781c6e1",
+      "artifactInventorySha256": "3cb038f86506d31b4b837b8850b5f813c73569cb829fdeec732abff89989b2ce",
+      "signingWasmSha256": "0e576a621a119168ee35c0078414554ffe984e6b40211ea9da3ca7ba28622054"
     }
   },
-  "compatibility": {
-    "vitestFocused": 23,
-    "rootWalletTests": 10,
-    "extensionTypecheck": true,
-    "frozenOfflineLockcheck": true,
-    "jaysonBrowserRoundtripAndExplicitZeroId": true,
-    "uuidV4FromLedgerConsumer": true,
-    "writePackageDeepmerge": true,
-    "unreviewedAdvisoryRejected": true,
-    "retiredPackageFixturesRejected": 4,
-    "vitestWorkspace": {
-      "files": 149,
-      "passed": 1528,
-      "failed": 0
-    }
-  },
-  "evidence": {
-    "loopback": "../../substrate/localnet/verified-dependency-review-wallet-local.json",
-    "httpsThroughLocalRelay": "../../substrate/localnet/verified-dependency-review-wallet-https.json",
-    "rebuildAndGate": "SILT.md#dependency-and-release-verification"
-  },
-  "scope": "The audited artifacts are Chromium extension builds. The HTTPS profile used a reserved example domain relayed to a local node. A public build must use the deployed RPC origin and verified genesis, and repeat the review on its own artifacts."
+  "scope": "Built distributions from the locked source. The HTTPS profile uses a private Docker test hostname and a disposable genesis. Repeat the checks on the distribution built for the public genesis.",
+  "reproduction": {
+    "nodeVersions": [
+      "24.8.0",
+      "26.5.0"
+    ],
+    "filesPerDistribution": 107,
+    "loopbackInventoriesMatched": true,
+    "pinnedProfileInventoriesMatched": true,
+    "signingModuleFromLockedSource": "0e576a621a119168ee35c0078414554ffe984e6b40211ea9da3ca7ba28622054",
+    "rustc": "1.100.0"
+  }
 }

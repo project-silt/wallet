@@ -1,72 +1,52 @@
-# Silt Wallet
+# Build and verify Silt Wallet
 
-Silt Wallet starts from the complete Talisman v3.7.1 source tree. The extension uses Talisman’s onboarding, password vault, account drawer, popup, and full-page dashboard. Silt adds account recovery, ML-DSA-65 signing, balances, staking, markets, miner rewards and purchase plans. [Pinned upstream release](https://github.com/TalismanSociety/talisman/tree/125ff52b45a3be8d57707cf7980b4ac8f08866f5) · [Fork attribution](SILT-NOTICE)
+The same account holds SILT and subnet alpha. Its 24 recovery words restore the account on another installation. The browser password unlocks the vault on this device. Owners of command-line wallets can add a watch-only address without moving their signing key. [Using the wallet](https://project-silt.github.io/docs/browser-wallet.html)
 
-## Open the installed build
+## Build for a network
 
-1. Open `brave://extensions` or `chrome://extensions`. Turn on **Developer mode**, choose **Load unpacked**, then select **apps/extension/dist/chrome-mv3** in the wallet checkout.
-2. The welcome tab opens automatically on first install. Select **Get Started**, then choose and confirm a password. This password unlocks the vault on this device.
-3. Choose **Create a new account** to hold SILT and subnet alpha. The account signs transactions with quantum-resistant ML-DSA-65. Reveal the 24 recovery words, record them privately in order, and answer the backup check. These words recover the same quantum-resistant Silt account on a new installation.
-4. Open the wallet. **Receive** shows the address where you can receive SILT and subnet alpha. Use the toolbar icon for the popup or open the dashboard for a full browser tab.
-5. In the Silt portfolio, open the network settings. Choose **Personal localnet** (port 9944) or **Private testnet** (port 19945). On the first connection, compare the genesis hash with your node. Use `./silt-testnet status --json` for the private network. Each endpoint remembers its own verified genesis. The same Silt address can have different balances on each chain. [Five-node testnet walkthrough](https://github.com/project-silt/silt/blob/main/packages/silt-testnet/PRIVATE-NETWORK.md)
+Install Node.js 24 and pnpm 11.6.0. Run `pnpm install --frozen-lockfile` from the wallet repository root. To build for a node on this computer, run `node scripts/build-silt.mjs`. The unpacked extension is in `apps/extension/dist/chrome-mv3`.
 
-If the old wallet is already open, **Load unpacked** installs the full fork alongside it. Choose the folder ending in `apps/extension/dist/chrome-mv3`. Reloading the older preview leaves you in its existing interface. After a rebuild to the same folder, use **Reload** on the full fork’s extension card.
-
-## Unstake to your wallet
-
-Under **Staking**, select SILT to unstake a nomination or a validator self-bond. On a v29 chain with instant exits activated, the signed transaction returns the amount to your spendable SILT. A validator exit must leave enough self-funded validators available. A chain running the earlier rules queues the exit and offers **Collect unlocked SILT** when its requirements are met.
-
-Select a subnet token to unstake alpha. The wallet returns that token to its free balance. You can hold or transfer the alpha there, or sell it separately on the Alpha Market. The unstake can complete with an empty book when its fee is paid in SILT.
-
-## Bring an existing account
-
-- **A Silt recovery phrase** restores the same quantum-resistant account. Choose a password for the new installation.
-- **An encrypted Silt wallet backup** can move a supported account from the earlier wallet. Enter the backup’s password to open the file and the new wallet’s password to protect the imported account.
-- **Historical sr25519 accounts** remain visible after an extension update. Their original encrypted backup can be exported for the original network. Use a newly generated Silt account for new deposits. The same Bittensor recovery words do not recreate a quantum-resistant version of an existing identity.
-- **Watch a Silt address** in Add Account lets you follow a CLI wallet’s public address without transferring a key. Your existing CLI wallet continues to sign for it.
-
-For a Silt signing account, export its encrypted backup from the individual account menu. Talisman’s bulk JSON export covers its polkadot.js-compatible accounts. A raw CLI `wallet.key` and an encrypted Silt wallet JSON are different file formats.
-
-## Build from source
-
-From this directory use the repository’s pinned pnpm version. Node 24 or a compatible newer version, the required browser build dependencies, and network access for the first dependency install are needed. The build generates the Polkadot API descriptors, compiles the WXT extension and records SHA-256 hashes for its unpacked files.
+For a mainnet distribution, obtain the HTTPS RPC URL and full genesis hash from the verified chain release. Set `SILT_MAINNET_RPC` and `SILT_MAINNET_GENESIS` to those two values in your shell. The command below stops if either value is missing.
 
 ```sh
-pnpm install --frozen-lockfile
-node scripts/build-silt.mjs
+: "${SILT_MAINNET_RPC:?Set the release HTTPS RPC URL}"
+: "${SILT_MAINNET_GENESIS:?Set the verified 32-byte mainnet genesis}"
+export SILT_MAINNET_RPC SILT_MAINNET_GENESIS
+node scripts/build-silt.mjs --output ./dist/silt-mainnet-wallet
 ```
 
-The default build connects to local nodes. For a future public testnet build, set both `SILT_TESTNET_RPC` to its exact HTTPS RPC URL and `SILT_TESTNET_GENESIS` to its verified 32-byte genesis hash before building. Use a separate output directory for that release. The build adds one HTTPS origin to the extension permissions and pins its endpoint and genesis in the wallet. In a disposable Brave profile, a test relay forwarded reads from a reserved test hostname to the real private observer. The wallet rejected a different genesis and accepted the pinned chain. A public deployment still needs its own DNS, TLS and availability checks. [Optional profile test](https://github.com/project-silt/silt/blob/main/substrate/localnet/verified-private-v20-wallet-public-profile.json)
+The network selector opens on **Silt mainnet** in this build. The wallet grants network permission to that HTTPS origin and the local loopback hosts. Before reading the ledger or asking for a signature it checks the node’s genesis. A redirect, missing pin or different chain prevents the connection. An operator rehearsing with a separate public network can use `SILT_TESTNET_RPC` and `SILT_TESTNET_GENESIS` instead. Each distribution accepts one public network.
 
-## Verify an unpacked installation
+## Install and recover
 
-The current build shows **ML-DSA-65 · SDK v32** in the browser’s extension version name. Runtime v22 reads a funded market in pages. Runtime v20 and v21 keep their original book format. The market guide covers paged browsing, direct cancellation by order ID, and the per-buy execution limits. [Wallet market guide](https://github.com/project-silt/silt/blob/main/docs/browser-wallet.md#read-the-portfolio)
+1. In Chrome or Brave, open **Extensions**, enable **Developer mode** and select **Load unpacked**. Choose the output directory containing the wallet’s `manifest.json`.
+2. Choose **Get Started** and set a browser vault password. Select **Create a new account**, write down the 24 recovery words privately and complete the word check.
+3. Open **Receive** to copy the Silt address. In the portfolio, open the network settings, compare the genesis hash with the verified release and select **Connect network**. A local development build offers loopback nodes.
+4. To verify a backup, install the wallet in a separate browser profile. Choose **Restore Silt recovery phrase** and check that the entire address matches before funding it.
 
-From the wallet repository root, set `SILT_CHROMIUM` to a Chromium executable that supports unpacked extensions. The test uses temporary profiles. For optional chain integration tests set `SILT_CHAIN_ROOT` to the absolute path of a matching Silt chain checkout and `SILT_WALLET_BIN` to a native `silt-wallet` executable to also run finalized transfers on a disposable Docker localnet using the locally built `silt-sdk:subnet-v20` image.
+The individual account menu also exports an encrypted Silt JSON backup. Store its password separately. A CLI key file stays with siltcli. Use **Add Account → Watch a Silt address** to see its balances here. A Bittensor account holder can create a Silt account and register its public address with the subnet they participate in.
+
+Unpacked extensions update manually. Verify the replacement wallet first, rebuild or extract it to the same directory, then select **Reload** on the existing extension card. Back up recovery material before removing the extension or deleting the browser profile.
+
+## Test the release build
+
+The installed-browser test creates a temporary profile, walks through password setup, restores an account and checks that a watch-only account cannot sign. Set `SILT_CHROMIUM` to the executable of a Chromium browser that permits unpacked extensions.
 
 ```sh
+pnpm test
 node playwright/silt-wallet.mjs
 ```
 
-Recovery words and passwords generated during these tests stay out of the receipts and screenshots. [Browser acceptance test](playwright/silt-wallet.mjs) · [Disposable node fixture](https://github.com/project-silt/silt/blob/main/substrate/localnet/sdk_full_wallet.py)
+For finalized transaction tests, also set `SILT_CHAIN_ROOT` to the matching Silt chain checkout and `SILT_WALLET_BIN` to the native `silt-wallet` executable. Have Docker running and build the operator image named in the chain’s Docker guide. Set `SILT_EXTENSION` when testing a nondefault build directory and `SILT_WALLET_RECEIPT` to a new file path to save the results. The fixture runs a temporary node with disposable accounts. [Browser test](playwright/silt-wallet.mjs) · [Operator image](https://github.com/project-silt/silt/blob/main/packages/silt-testnet/docker/README.md) · [Check an HTTPS wallet endpoint](https://github.com/project-silt/silt/blob/main/packages/silt-testnet/TRANSPORT-SECURITY.md)
 
-## Localnet audit
+## Review the release contents
 
-The popup and dashboard discard the previous network’s balances, drafts and unsigned reviews when the active endpoint or genesis changes in another tab. In a three-tab browser test, a delayed private-testnet balance read and a delayed unsigned review both spanned a switch to the personal localnet. Both pages displayed the new chain before the old responses were released. No old review or balance reappeared. The test supplied a funded account read for the unsigned review and sent zero transactions. [Local build evidence](https://github.com/project-silt/silt/blob/main/substrate/localnet/verified-private-v20-wallet-networks.json) · [HTTPS profile evidence](https://github.com/project-silt/silt/blob/main/substrate/localnet/verified-private-v20-wallet-public-profile.json)
+Every build writes `silt-wxt-inventory.json` with the SHA-256 of each packaged file. Publish the distribution’s own hash in the signed release manifest. Ship the license, dependency notices and corresponding source alongside the distribution. The ML-DSA-65 signing module can be rebuilt from its Rust source. [Signing module](crypto/README.md) · [Release verification](https://github.com/project-silt/silt/blob/main/packages/silt-testnet/RELEASE-MANIFEST.md)
 
-The upstream archive supplied 2,617 files. The standalone wallet retains the upstream application sources and omits the upstream organization’s workflow files. The unpacked build records a SHA-256 hash for each distributed file. A fresh Brave profile starts the extension’s own onboarding tab. The account tests cover password changes, encrypted backup recovery, incorrect passwords, damaged backups, classical account refusal, archive export and signing-key access.
-
-On a disposable NPoS localnet, the browser sent 0.099 SILT from a newly created quantum-resistant account funded with 0.100 SILT. The recipient received 0.099 and the sender spent 0.001 on the fee. That archived v20 test also exercised its former classical account format. A zero-SILT sender then reviewed a one-grain GAMMA transfer. With an empty bid book, the wallet stopped before signing and the sender’s balances and nonce held steady. With a funded bid the transfer finalized, using 0.01 GAMMA to cover the fee. The watched recipient’s Send button was disabled. The separate native client read these balances at finalized blocks. [Localnet receipt](https://github.com/project-silt/silt/blob/main/substrate/localnet/verified-browser-full-talisman-v20.json)
-
-## Dependency and release verification
-
-The December 2026 review checked the production lock and the full development and build lock. Each scan reports the same two upstream advisories. The build packages only the plain JavaScript implementation of `bigint-buffer`, and disables compilation of its native addon. It excludes both the `elliptic` package and the private copy in ethers v5. The Ledger transaction decoder uses the maintained ethers v6 public-key functions. Silt account keys continue to sign through the existing wallet WASM. A build guard checks the emitted modules on every build. [Release evidence](SILT-DEPENDENCIES.json) · [Native bigint advisory](https://github.com/advisories/GHSA-3gc7-fjrx-p6mg) · [Elliptic advisory](https://github.com/advisories/GHSA-848j-6mx2-7j84)
-
-For a fresh review, use a new output and inventory directory. The npm audit commands return exit code 1 when they report advisories. The review script checks that the registry returned a complete report and rejects every unreviewed advisory, changed affected version, missing entrypoint and changed packaged file.
+Review both the production and build dependency trees before publication. Execute these commands in order. The registry audit exits with code 1 when it reports advisories. Inspect both JSON reports before proceeding.
 
 ```sh
 review_dir="$(mktemp -d)"
-pnpm install --frozen-lockfile
 pnpm audit --prod --json > "$review_dir/production.json"
 pnpm audit --json > "$review_dir/full.json"
 SILT_BUNDLE_AUDIT_DIR="$review_dir/modules" \
@@ -75,6 +55,4 @@ node scripts/check-silt-dependencies.mjs "$review_dir/production.json" \
   "$review_dir/full.json" "$review_dir/modules" "$review_dir/wallet"
 ```
 
-The full wallet workspace passed 1,528 tests in 149 files. The signer SDK passed its ten interoperability tests. Fresh Brave profiles completed recovery, password checks, both signing schemes, a GAMMA-funded fee, an empty-book refusal, and the HTTPS pinning rehearsal. The historical unpacked release matched every file hash of the tested loopback artifact. [Loopback browser receipt](https://github.com/project-silt/silt/blob/main/substrate/localnet/verified-dependency-review-wallet-local.json) · [HTTPS rehearsal](https://github.com/project-silt/silt/blob/main/substrate/localnet/verified-dependency-review-wallet-https.json)
-
-The installed package includes the GPL license, Silt notices, Rust signing-library notices and a JavaScript package license index. Fourteen npm distributions shipped a declaration without a standalone license file. Their upstream notices and source references accompany the wallet in `SILT-PACKAGE-NOTICES.txt`. Distribute the corresponding wallet fork source, lockfile, build scripts and signer source alongside a released wallet. The public-profile rehearsal uses an example hostname and a local read-only relay. The final testnet build needs the deployed HTTPS endpoint and the independently checked genesis hash.
+The checker compares advisory IDs, affected versions and the modules actually packaged. It also checks the JavaScript license inventory, extension permissions and file hashes. Two entries in the dependency lock have specific reviewed dispositions. The browser uses the JavaScript implementation of `bigint-buffer`. The native addon and affected `elliptic` signing code are absent from the bundle. A changed advisory, version or unexpected bundled module requires a new review. [Dependency review](SILT-DEPENDENCIES.json)

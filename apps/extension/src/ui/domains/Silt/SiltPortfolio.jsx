@@ -17,7 +17,6 @@ import {
   forgetPending,
   formatUnits,
   ledgerView,
-  localEndpoint,
   networkKey,
   networkPresets,
   prepare,
@@ -117,8 +116,8 @@ function Rows({ entries }) {
 }
 
 function Network({ onConnected }) {
-  const [endpoint, setEndpoint] = useState(localEndpoint),
-    [pin, setPin] = useState(""),
+  const [endpoint, setEndpoint] = useState(networkPresets[0].endpoint),
+    [pin, setPin] = useState(networkPresets[0].genesis || ""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false)
   const preset = networkPresets.find((item) => item.endpoint === endpoint || item.endpoint === endpoint + "/")
@@ -590,12 +589,12 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
             <div className="flex flex-col gap-4">
               <p className="text-body-secondary">
                 {reading
-                  ? "Reading localnet…"
-                  : "Connect your Silt node to view balances and transact."}
+                  ? "Reading the network…"
+                  : "Connect to a Silt node to view your balance."}
               </p>
               {!reading && (
                 <Button small onClick={() => setArea("network")}>
-                  Connect localnet
+                  Connect network
                 </Button>
               )}
             </div>

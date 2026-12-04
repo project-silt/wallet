@@ -1,20 +1,22 @@
 # Silt Wallet
 
-[Silt](https://project-silt.github.io/) is a universal incentive layer for work. This Chromium extension connects to its [chain](https://github.com/project-silt/silt). Create or restore an ML-DSA-65 account, or watch a public address. Use the popup or open the full-page wallet to view balances, stake SILT and subnet alpha, and trade on the Alpha Market.
+Silt Wallet is a Chromium extension for receiving SILT and subnet alpha, nominating chain validators, staking alpha and trading on Silt’s order book. The popup and full-page dashboard share an encrypted vault. Accounts use ML-DSA-65 signatures. You can also watch a public address while its signing key stays in siltcli.
 
-## Build and install
+## Install
 
-Use Node.js 24 and pnpm 11.6.0. From the root of this repository run:
+For mainnet, use the wallet named in Silt’s signed release manifest and verify its hash before installing. In Chrome or Brave, open **Extensions**, enable **Developer mode**, and choose **Load unpacked**. Select the directory that directly contains `manifest.json`. The wallet opens its welcome page so you can create a vault and back up your 24 recovery words. [Wallet user guide](https://project-silt.github.io/docs/browser-wallet.html) · [Verify a Silt release](https://github.com/project-silt/silt/blob/main/packages/silt-testnet/RELEASE-MANIFEST.md)
+
+## Build
+
+Use Node.js 24 and pnpm 11.6.0. From the repository root run
 
 ```sh
 pnpm install --frozen-lockfile
 node scripts/build-silt.mjs
 ```
 
-In Chrome or Brave, open Extensions, enable **Developer mode**, choose **Load unpacked**, and select **apps/extension/dist/chrome-mv3**. The default build connects to a local Silt node. Verify the node’s genesis before funding an account. [Build and operator guide](SILT.md) · [Wallet documentation](https://project-silt.github.io/docs/browser-wallet.html) · [Start a Silt node](https://github.com/project-silt/silt/blob/main/docs/launch.md)
+Load `apps/extension/dist/chrome-mv3` into the browser. This build connects to local nodes. To produce a mainnet wallet, pin the public HTTPS endpoint and the genesis hash from the signed chain release before building. [Network configuration and verification](SILT.md)
 
-The bundled signing module can be rebuilt using the Rust source and locked dependencies in this repository. [Signing module](crypto/README.md)
+## Source and license
 
-## Source and licenses
-
-Silt Wallet is based on the Talisman v3.7.1 source tree. It retains the GPL-3.0-or-later license and the notices for the Apache-2.0 Silt components and other dependencies. [License](LICENSE) · [Silt fork and upstream attribution](SILT-NOTICE) · [Upstream project documentation](UPSTREAM.md)
+The wallet uses Talisman’s extension, account vault and dashboard under GPL-3.0-or-later. The source and notices accompany the wallet. [License](LICENSE) · [Upstream attribution](SILT-NOTICE) · [Signing module](crypto/README.md)

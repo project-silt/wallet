@@ -26,7 +26,7 @@ export function endpointConfig(input, genesis = "") {
   check(!url.username && !url.password && !url.hash && !url.search, "Use an RPC endpoint without credentials, a query, or a fragment.");
   const pin = genesis.trim().toLowerCase();
   check(!pin || /^0x[0-9a-f]{64}$/.test(pin), "Enter a 32-byte genesis hash beginning with 0x.");
-  check(loopback || pin, "Enter the genesis hash published by your testnet operator.");
+  check(loopback || pin, "Enter the genesis hash published for this network.");
   return {endpoint: url.href, genesis: pin, loopback};
 }
 

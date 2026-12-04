@@ -14,10 +14,10 @@ import type { Logger, WxtViteConfig } from "wxt"
 import { defineConfig } from "wxt"
 import { log } from "./src/common/log"
 import { siltBundleInventory } from "./scripts/siltBundleInventory"
-import { publicTestnetProfile } from "./scripts/siltTestnetProfile"
+import { siltNetworkProfile } from "./scripts/siltNetworkProfile"
 
 const pkg = require("./package.json")
-const publicTestnet = publicTestnetProfile(process.env.SILT_TESTNET_RPC, process.env.SILT_TESTNET_GENESIS)
+const publicNetwork = siltNetworkProfile(process.env)
 
 // Build type from environment variable (set by build:prod, build:canary, etc.), default to dev
 const BUILD_TYPE = process.env.BUILD_TYPE ?? ("dev" as "production" | "canary" | "dev")
@@ -452,7 +452,7 @@ export default defineConfig({
       // Set version_name for Chrome (helps distinguish builds in extensions list)
       if (isChrome) {
         if (BUILD_TYPE === "silt-local") {
-          manifest.version_name = `${pkg.version} Silt · ML-DSA-65 · SDK v32`
+          manifest.version_name = `${pkg.version} Silt · ML-DSA-65`
         } else if (BUILD_TYPE === "production") {
           manifest.version_name = pkg.version
         } else if (BUILD_TYPE === "canary") {
@@ -501,7 +501,7 @@ export default defineConfig({
       author: "Silt contributors",
 
       permissions: ["storage", "alarms"],
-      host_permissions: ["http://127.0.0.1/*", "http://localhost/*", ...(publicTestnet ? [publicTestnet.origin + "/*"] : [])],
+      host_permissions: ["http://127.0.0.1/*", "http://localhost/*", ...(publicNetwork ? [publicNetwork.origin + "/*"] : [])],
 
       icons: {
         16: `/favicon16x16${iconSuffix}.png`,
@@ -529,7 +529,7 @@ export default defineConfig({
           "default-src 'self'",
           "script-src 'self' 'wasm-unsafe-eval'",
           "object-src 'none'",
-          "connect-src 'self' data: blob: http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*" + (publicTestnet ? " " + publicTestnet.origin : ""),
+          "connect-src 'self' data: blob: http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*" + (publicNetwork ? " " + publicNetwork.origin : ""),
           "img-src 'self' data: blob:",
           "style-src 'self' 'unsafe-inline'",
           "font-src 'self' data:",
@@ -804,7 +804,7 @@ export default defineConfig({
       // Define environment variables
       // Note: @polkadot/extension-base uses bracket notation like process.env['PORT_PREFIX']
       define: {
-        __SILT_PUBLIC_TESTNET__: JSON.stringify(publicTestnet),
+        __SILT_PUBLIC_NETWORK__: JSON.stringify(publicNetwork),
         "process.env.VERSION": JSON.stringify(pkg.version),
         "process.env.EXTENSION_PREFIX": JSON.stringify("talisman"),
         "process.env['EXTENSION_PREFIX']": JSON.stringify("talisman"),

@@ -10,6 +10,7 @@ import { tmpdir } from "node:os"
 import { createInterface } from "node:readline"
 import { fileURLToPath } from "node:url"
 import { chromium, expect } from "@playwright/test"
+import { checkPortfolio } from "./silt-portfolio.mjs"
 import { checkNetworkRace } from "./silt-network-race.mjs"
 
 const walletRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..")
@@ -328,8 +329,7 @@ try {
     console.log(
       "The wallet declined an empty book, then a funded bid covered the fee for a one-grain transfer."
     )
-
-
+    result.portfolio = await checkPortfolio(page, fixture, address, password)
   }
   const privateNetwork = process.env.SILT_OBSERVER_MANIFEST
     ? JSON.parse(await readFile(process.env.SILT_OBSERVER_MANIFEST, "utf8")) : null
