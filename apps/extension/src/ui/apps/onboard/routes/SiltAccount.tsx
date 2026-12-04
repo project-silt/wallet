@@ -3,13 +3,16 @@ import { api } from "@ui/api"
 import { Button } from "@ui/components/Button"
 import { FormFieldInputText } from "@ui/components/FormFieldInputText"
 import { Mnemonic } from "@ui/domains/Mnemonic/Mnemonic"
-import { type FormEvent, useEffect, useState } from "react"
+import { idFor } from "@ui/domains/Silt/ledger.js"
+import { isSiltAccount } from "@ui/domains/Silt/selection"
+import { type FormEvent, useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { OnboardDialog } from "../components/OnboardDialog"
 import { useOnboard } from "../context"
 import { OnboardLayout } from "../OnboardLayout"
 
-type Mode = "choose" | "create" | "verify" | "restore" | "backup"
+type Mode = "choose" | "create" | "verify" | "restore" | "backup" | "watch"
+type Backup = { type: "silt-wallet"; version: number }
 
 function AccountForm() {
   const [params] = useSearchParams()
@@ -17,7 +20,10 @@ function AccountForm() {
   const [mode, setMode] = useState<Mode>("choose")
   const [name, setName] = useState("Silt account")
   const [words, setWords] = useState("")
+  const [address, setAddress] = useState("")
   const [file, setFile] = useState<File>()
+  const [parsed, setParsed] = useState<{ file: File; vault: Backup }>()
+  const fileInput = useRef<HTMLInputElement>(null)
   const [backupPassword, setBackupPassword] = useState("")
   const [revealed, setRevealed] = useState(false)
   const [index, setIndex] = useState(0)
@@ -28,22 +34,42 @@ function AccountForm() {
 
   useEffect(
     () =>
-      api.accountsSubscribe((accounts) =>
-        setExisting(
-          accounts.some(
-            (a) =>
-              a.type === "keypair" && (a.curve === "silt-ml-dsa-65" || a.curve === "silt-sr25519")
-          )
-        )
-      ),
+      api.accountsSubscribe((accounts) => setExisting(accounts.some(isSiltAccount))),
     []
   )
+  useEffect(() => {
+    if (!file) return
+    if (!file.size || file.size > 32768) {
+      setError("Choose an encrypted Silt Wallet JSON backup up to 32 KiB.")
+      return
+    }
+    let current = true
+    void file.text().then((raw) => {
+      const vault = JSON.parse(raw)
+      if (vault?.type !== "silt-wallet" || typeof vault.version !== "number") throw new Error()
+      if (!current) return
+      if (vault.version === 2) {
+        setError("Historical sr25519 backup. Keep this file for its original network.")
+      } else if (vault.version !== 1) {
+        setError("Unsupported Silt Wallet backup version.")
+      } else if (typeof vault.address !== "string" || typeof vault.account !== "string" ||
+        typeof vault.kdf?.salt !== "string" || typeof vault.cipher?.data !== "string") {
+        setError("This file is missing encrypted Silt Wallet backup data.")
+      } else {
+        setParsed({ file, vault })
+      }
+    }).catch(() => {
+      if (current) setError("Choose an encrypted JSON backup exported from Silt Wallet.")
+    })
+    return () => { current = false }
+  }, [file])
   const enter = (next: Mode) => {
     setWords(next === "create" ? generateMnemonic(24) : "")
-    setIndex(crypto.getRandomValues(new Uint32Array(1))[0] % 24)
+    if (next === "create") setIndex(crypto.getRandomValues(new Uint32Array(1))[0] % 24)
     setAnswer("")
-
-
+    setAddress("")
+    setName(next === "watch" ? "Watched account" : "Silt account")
+    setParsed(undefined)
     setFile(undefined)
     setBackupPassword("")
     setError("")
@@ -54,6 +80,11 @@ function AccountForm() {
     if (params.get("add") === "1") location.href = "dashboard.html#/portfolio"
     else setOnboarded()
   }
+  const watchAddress = () => {
+    if (params.get("add") === "1")
+      location.href = "dashboard.html#/accounts/add/watched?platform=polkadot&silt=watch"
+    else enter("watch")
+  }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (busy) return
@@ -62,15 +93,24 @@ function AccountForm() {
     try {
       if (mode === "verify" && answer.trim().toLowerCase() !== words.split(" ")[index])
         throw new Error("That word does not match. Check your written recovery phrase.")
-      if (mode === "backup") {
-        if (!file || file.size > 32768)
-          throw new Error("Choose an encrypted Silt wallet JSON file under 32 KB.")
-        const vault = JSON.parse(await file.text())
+      if (mode === "watch") {
+        const publicAddress = address.trim()
+        try {
+          idFor(publicAddress)
+        } catch {
+          throw new Error("Enter a valid Silt receiving address starting with 5.")
+        }
+        await api.accountAddExternal([
+          { type: "watch-only", silt: true, address: publicAddress, name: name.trim(), isPortfolio: true },
+        ])
+      } else if (mode === "backup") {
+        if (!parsed || file !== parsed.file || !backupPassword)
+          throw new Error("Choose an encrypted backup and enter its backup password.")
         await api.siltAddAccount({
           source: "backup",
           name,
           scheme: "ml-dsa-65",
-          vault,
+          vault: parsed.vault,
           backupPassword,
         })
       } else {
@@ -79,7 +119,6 @@ function AccountForm() {
           name,
           scheme: "ml-dsa-65",
           mnemonic: words,
-
         })
       }
       setWords("")
@@ -99,6 +138,7 @@ function AccountForm() {
     verify: "Verify your backup",
     restore: "Restore a Silt account",
     backup: "Import an encrypted Silt backup",
+    watch: "Watch a Silt address",
   }[mode]
   return (
     <OnboardDialog title={title}>
@@ -114,16 +154,12 @@ function AccountForm() {
           <Button data-testid="silt-restore-file" onClick={() => enter("backup")}>
             Import encrypted Silt backup
           </Button>
-          {params.get("add") === "1" && (
-            <Button
-              data-testid="silt-watch-account"
-              onClick={() => {
-                location.href = "dashboard.html#/accounts/add/watched?platform=polkadot&silt=watch"
-              }}
-            >
-              Watch a Silt address
-            </Button>
-          )}
+          <Button
+            data-testid="silt-watch-account"
+            onClick={watchAddress}
+          >
+            Watch a Silt address
+          </Button>
           {existing && params.get("add") !== "1" && (
             <Button onClick={complete}>Continue with saved account</Button>
           )}
@@ -149,15 +185,32 @@ function AccountForm() {
         </div>
       ) : (
         <form className="flex flex-col gap-8" onSubmit={submit} autoComplete="off">
+          {mode === "watch" && (
+            <p>Use a public address to follow its balance and rewards. Its signing key stays with its owner.</p>
+          )}
           <label>
             Account name
             <FormFieldInputText
+              id={mode === "watch" ? "silt-watch-name" : undefined}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
               maxLength={80}
             />
           </label>
+          {mode === "watch" && (
+            <label>
+              Public receiving address
+              <FormFieldInputText
+                id="silt-watch-address"
+                value={address}
+                placeholder="5…"
+                required
+                autoCapitalize="none"
+                onChange={(e) => { setAddress(e.target.value); setError("") }}
+              />
+            </label>
+          )}
           {mode === "verify" && (
             <label>
               Enter word <strong data-testid="silt-verify-index">{index + 1}</strong> from your
@@ -188,26 +241,53 @@ function AccountForm() {
           )}
           {mode === "backup" && (
             <>
-              <p>Use an encrypted ML-DSA-65 Silt wallet backup.</p>
-              <label>
-                Encrypted Silt wallet file
+              <p id="silt-backup-file-help">
+                Choose the encrypted JSON file you exported from Silt Wallet.
+                {" "}Created your account in siltcli?{" "}
+                <button type="button" disabled={busy} onClick={watchAddress}
+                  className="text-body underline underline-offset-2 focus-visible:outline">
+                  Watch a Silt address
+                </button>{" "}
+                with just its public receiving address.
+              </p>
+              <div className="flex flex-col items-start gap-3">
                 <input
-                  className="block"
+                  hidden
+                  ref={fileInput}
                   type="file"
                   accept=".json,application/json"
-                  required
-                  onChange={(e) => setFile(e.target.files?.[0])}
+                  data-testid="silt-import-file"
+                  onChange={(e) => {
+                    const selected = e.target.files?.[0]
+                    if (!selected) return
+                    setError("")
+                    setParsed(undefined)
+                    setFile(selected)
+                    e.target.value = ""
+                  }}
                 />
-              </label>
+                <Button type="button" disabled={busy} onClick={() => fileInput.current?.click()}
+                  aria-describedby="silt-backup-file-help silt-backup-filename">
+                  {file ? "Change backup file" : "Choose backup file"}
+                </Button>
+                <span id="silt-backup-filename" role="status" className="break-all text-sm text-body-secondary">
+                  {file ? file.name : "No file selected"}
+                </span>
+              </div>
               <label>
-                Original backup password
+                Backup password
                 <FormFieldInputText
+                  data-testid="silt-backup-password"
+                  aria-describedby="silt-backup-password-help"
                   type="password"
                   required
                   value={backupPassword}
                   onChange={(e) => setBackupPassword(e.target.value)}
                 />
               </label>
+              <p id="silt-backup-password-help" className="text-sm text-body-secondary">
+                Enter the password you chose when you exported this backup.
+              </p>
             </>
           )}
           {error && (
@@ -218,11 +298,13 @@ function AccountForm() {
           <Button
             primary
             processing={busy}
-            disabled={busy}
+            disabled={busy || !name.trim() || (mode === "watch" && !address.trim()) ||
+              (mode === "backup" && (!parsed || file !== parsed.file || !backupPassword))}
+            id={mode === "watch" ? "silt-watch-save" : undefined}
             data-testid="silt-save-account"
             type="submit"
           >
-            {mode === "verify" ? "Create account" : "Restore account"}
+            {mode === "watch" ? "Watch address" : mode === "verify" ? "Create account" : "Restore account"}
           </Button>
           <Button type="button" disabled={busy} onClick={() => enter("choose")}>
             Back

@@ -1,5 +1,5 @@
 import { encodeAddress } from "@polkadot/util-crypto"
-import { CopyIcon, PlusIcon, SendIcon, SettingsIcon } from "@talismn/icons"
+import { CopyIcon, InfoIcon, PlusIcon, SendIcon, SettingsIcon } from "@talismn/icons"
 import { PortfolioHeaderCard } from "@ui/domains/Portfolio/DashboardPortfolioHeader"
 import { Action as DashboardAction } from "@ui/apps/dashboard/DashboardTopActions"
 import { Action as PopupAction } from "@ui/apps/popup/components/TopActions"
@@ -8,6 +8,7 @@ import { api } from "@ui/api"
 import { Button } from "@ui/components/Button"
 import { CopyToClipboardLinkButton } from "@ui/components/CopyToClipboardLinkButton"
 import { FormFieldInputText } from "@ui/components/FormFieldInputText"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui/components/Tooltip"
 import { AccountIcon } from "@ui/domains/Account/AccountIcon"
 import { TextQrCode } from "@ui/domains/CopyAddress/TextQrCode"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
@@ -105,9 +106,23 @@ function Select({ label, id, value, onChange, choices, required = false }) {
 function Rows({ entries }) {
   return (
     <dl className="flex flex-col divide-y divide-grey-800">
-      {entries.map(([label, value]) => (
+      {entries.map(([label, value, explanation]) => (
         <div key={label} className="flex items-baseline justify-between gap-8 py-4 text-sm">
-          <dt className="shrink-0 text-body-secondary">{label}</dt>
+          <dt className="flex items-center gap-2 text-body-secondary">
+            {label}
+            {explanation && (
+              <Tooltip>
+                <TooltipTrigger
+                  type="button"
+                  aria-label={`About ${label.toLowerCase()}`}
+                  className="inline-flex size-12 shrink-0 items-center justify-center rounded-sm hover:text-body focus-visible:outline"
+                >
+                  <InfoIcon aria-hidden="true" className="size-7" />
+                </TooltipTrigger>
+                <TooltipContent><span className="block max-w-112">{explanation}</span></TooltipContent>
+              </Tooltip>
+            )}
+          </dt>
           <dd className="min-w-0 break-all text-right">{value}</dd>
         </div>
       ))}
@@ -176,6 +191,9 @@ function Network({ onConnected }) {
       />
       <p className="text-sm text-body-secondary">
         The genesis hash identifies the chain. The wallet remembers it separately for each endpoint.
+      </p>
+      <p className="text-sm text-body-secondary">
+        The node receives the public addresses you look up. A public endpoint can also see your IP address.
       </p>
       <Button primary small type="submit" id="silt-connect" processing={busy}>
         Connect network
@@ -609,12 +627,23 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
                 <>
                   <Rows
                     entries={[
-                      ["Spendable", formatUnits(view.wallet.free) + " SILT"],
-                      ["Bonded", formatUnits(view.wallet.bonded) + " SILT"],
-                      ["Nominated", formatUnits(view.wallet.nominated) + " SILT"],
-                      ["Unbonding", formatUnits(view.wallet.unlocking) + " SILT"],
-                      ...(view.wallet.immature
-                        ? [["Pending mining rewards", formatUnits(view.wallet.immature) + " SILT"]]
+                      ["Free balance", formatUnits(view.wallet.free) + " SILT",
+                        "SILT available to transfer, trade, stake, or pay fees."],
+                      ["Bonded", formatUnits(view.wallet.bonded) + " SILT",
+                        "Your own SILT staked to run a chain validator."],
+                      ["Nominated", formatUnits(view.wallet.nominated) + " SILT",
+                        "Your SILT staked in support of chain validators you selected."],
+                      ...(view.wallet.unlocking > 0n
+                        ? [["Unbonding", formatUnits(view.wallet.unlocking) + " SILT",
+                            "SILT in an existing unstaking queue. Open Staking to check how much you can collect."]]
+                        : []),
+                      ...(!view.snap.pos || view.wallet.immature > 0n
+                        ? [["Pending mining rewards", formatUnits(view.wallet.immature) + " SILT",
+                            "All rewards this address has earned from mining that are still waiting to enter its free balance."]]
+                        : []),
+                      ...(view.wallet.nextMiningReward
+                        ? [["Next unlock", `${formatUnits(view.wallet.nextMiningReward.amount)} SILT at block ${view.wallet.nextMiningReward.height.toLocaleString()}`,
+                            "This mining reward enters your free balance automatically when the chain reaches the indicated block."]]
                         : []),
                     ]}
                   />
@@ -631,8 +660,9 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
                         <Rows
                           entries={[
                             [
-                              "Spendable " + view.asset,
+                              view.asset + " free balance",
                               formatUnits(view.book.balance) + " " + view.asset,
+                              "Tokens available to transfer, trade, or stake in this subnet.",
                             ],
                           ]}
                         />

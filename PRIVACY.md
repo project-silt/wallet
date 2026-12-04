@@ -1,0 +1,25 @@
+# Silt Wallet privacy
+
+Effective December 4, 2026. Project Silt publishes Silt Wallet for Chrome. You can create or restore an account offline, watch a public address, or connect to a Silt node to read balances and submit transactions.
+
+## On your device
+
+The extension stores account names, public addresses, network settings and pending transaction references in your browser profile. When you create or import a signing account, the wallet protects its signing material in a local encrypted vault. Passwords unlock the vault or a backup on your device. Recovery words and signing keys stay on your device. A watch-only account stores the public address you enter and its label.
+
+You can remove accounts in the wallet or clear the extension's local data by uninstalling it. Keep a recovery phrase or encrypted backup and its password before removing a signing account. An exported backup remains wherever you saved it until you delete it.
+
+## When you connect
+
+Connecting lets the wallet send queries to the selected node. Those queries can identify the public addresses you view, including watched addresses, and the balances, staking positions or market activity you request. A lookup alone can associate an address with your connection. The node receives the information it needs to answer your request. Your account label and vault password stay in the browser.
+
+The mainnet option uses an encrypted connection to `rpc.siltnetwork.org`. Project Silt runs the endpoint through a public relay hosted by DigitalOcean. The relay and its network provider can see connection details such as an IP address and connection times. The published relay and wallet gateway configurations omit per-request access logs. Infrastructure providers may keep their own operational or security records. If you choose a node on your computer, the extension sends its requests to that local endpoint. [DigitalOcean privacy policy](https://www.digitalocean.com/legal/privacy-policy)
+
+## Transactions on a public ledger
+
+When you approve a transfer, stake or order, the wallet signs it locally and sends the signed transaction to the node. The network can relay it to other nodes. An included transaction records its public accounts, amounts, action and signature on the chain. Anyone can read and retain those records. Deleting your browser data leaves the public history intact.
+
+## Data use and contact
+
+The extension uses wallet data to provide the wallet features you choose. It contains no advertising, sends no usage analytics or crash reports to a tracking service, and has no permission to read the websites you browse. Project Silt does not sell wallet data or use it for advertising, creditworthiness or lending. Its use of data complies with the Chrome Web Store User Data Policy, including the Limited Use requirements. [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/limited-use/)
+
+For questions about this policy, contact the maintainers through the wallet support page. That page is public. Keep personal details, recovery words, private keys, backup files and passwords out of support reports. [Wallet support](https://github.com/project-silt/wallet/issues)

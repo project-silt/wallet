@@ -36,7 +36,7 @@ export const WelcomePage = () => {
             </h1>
           </div>
           <div className="welcome-subtitle text-[1.25rem] lg:text-[1.75rem]">
-            {t("Create a wallet or restore an account to send SILT, stake and trade subnet tokens.")}
+            {t("Watch a public Silt address, or create or restore an account to send SILT, stake and trade.")}
           </div>
         </div>
         <div className="welcome-button flex w-110 flex-col gap-8">

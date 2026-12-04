@@ -1,35 +1,17 @@
-# Talisman Browser Extension
+# Silt Wallet
 
-## Notes for reviewers
+Silt Wallet is a Chrome extension built from Talisman. Its popup and dashboard let users manage Silt accounts, inspect mining rewards, stake SILT and trade subnet tokens. To review it without funds, choose **Get Started**, set a browser vault password, then choose **Watch a Silt address** and enter a public Silt receiving address. Adding a watched address leaves its signing key with its owner.
 
-Talisman extension uses a library called `@polkadot/wasm-crypto-wasm` to provide cryptographic signing and verification functionality. The library contains compiled web assembly code, which will appear in the build files for this extension as something like:
+## Network and permissions
 
-```js
-{
-  e.exports = { bytes: "eNqkvQ2UXUd153vOuZ99u1t9...." }
-}
-```
+The mainnet build reads chain data from `https://rpc.siltnetwork.org` and checks the genesis hash before displaying balances. Operators can also connect to a node on localhost. The manifest grants `storage` for the wallet's local state and `alarms` for automatic locking. A signed transaction reaches the selected node after the user reviews and confirms it.
 
-You can see the source of this web assembly module here (https://github.com/polkadot-js/wasm/tree/8db05486c0cacb08b4a9cc37864b3dc6dcfd2c1f/packages/wasm-crypto-wasm) and build it to verify its authenticity using the following steps:
+## WebAssembly in this package
 
-1. Install git, clang, nodejs, yarn and rustup
+| Module | Source and purpose |
+| --- | --- |
+| `silt-crypto/wallet-crypto.wasm` | The background worker loads this file from the extension with `chrome.runtime.getURL`. It performs ML-DSA-65 signing and key derivation locally. The Rust source, locked dependencies and build command are in the wallet repository’s [crypto directory](https://github.com/project-silt/wallet/tree/main/crypto). |
+| `assets/raptorq_bg-*.wasm` | The QR encoder uses the local module from `raptorq` 1.7.24 to turn data into QR frames. See [RaptorQ source](https://github.com/cberner/raptorq) and `apps/extension/src/ui/domains/Sign/Qr/Encoders/RaptorQrEncoder.tsx` in the wallet source. |
+| Polkadot crypto in JavaScript chunks | The inherited Polkadot libraries include the packaged bytes from `@polkadot/wasm-crypto-wasm` 7.5.4. The wallet's lockfile pins the dependency. See [Polkadot WASM source](https://github.com/polkadot-js/wasm). |
 
-   - https://git-scm.com/book/en/v2/Getting-Started-Installing-Git
-   - https://clang.llvm.org/get_started.html (unless you're on windows you might already have this one installed by default)
-   - https://nodejs.org/en/download/
-   - https://yarnpkg.com/getting-started/install
-   - https://rustup.rs/
-
-2. In a **new terminal session**, clone the repo:  
-   `git clone https://github.com/polkadot-js/wasm.git && cd wasm`
-
-3. Install the rust build dependencies:  
-   `bash ./scripts/install-build-deps.sh`
-
-4. Install the node package dependencies:  
-   `yarn`
-
-5. Build the wasm:  
-   `yarn build`
-
-This should produce a file `packages/wasm-crypto-wasm/build/cjs/bytes.js` which contains the same string of WASM code as you can see in our extension package.
+The extension’s content security policy allows packaged JavaScript and WebAssembly to run. Its script and worker sources are restricted to the extension origin. The ZIP contains third-party notices and `silt-wxt-inventory.json`, which lists the SHA-256 hashes of the packaged files. [Wallet source and build instructions](https://github.com/project-silt/wallet/blob/main/SILT.md)

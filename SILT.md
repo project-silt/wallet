@@ -4,7 +4,7 @@ The same account holds SILT and subnet alpha. Its 24 recovery words restore the 
 
 ## Build for a network
 
-Install Node.js 24 and pnpm 11.6.0. Run `pnpm install --frozen-lockfile` from the wallet repository root. To build for a node on this computer, run `node scripts/build-silt.mjs`. The unpacked extension is in `apps/extension/dist/chrome-mv3`.
+Install Node.js 24 and pnpm 11.6.0. Run `pnpm install --frozen-lockfile` from the wallet repository root. To build for a node on this computer, run `node scripts/build-silt.mjs`. The unpacked extension is in `apps/extension/dist/chrome-mv3`. In the chain workspace, `node scripts/build-silt.mjs --output ../../dist/silt-wallet` from this wallet directory rebuilds the local extension in `dist/silt-wallet`.
 
 For a mainnet distribution, obtain the HTTPS RPC URL and full genesis hash from the verified chain release. Set `SILT_MAINNET_RPC` and `SILT_MAINNET_GENESIS` to those two values in your shell. The command below stops if either value is missing.
 
@@ -20,13 +20,15 @@ The network selector opens on **Silt mainnet** in this build. The wallet grants 
 ## Install and recover
 
 1. In Chrome or Brave, open **Extensions**, enable **Developer mode** and select **Load unpacked**. Choose the output directory containing the wallet’s `manifest.json`.
-2. Choose **Get Started** and set a browser vault password. Select **Create a new account**, write down the 24 recovery words privately and complete the word check.
+2. Choose **Get Started** and set a browser vault password. To follow a mining wallet, select **Watch a Silt address** and paste its public receiving address. To create a signing account, select **Create a new account**, write down the 24 recovery words privately and complete the word check.
 3. Open **Receive** to copy the Silt address. In the portfolio, open the network settings, compare the genesis hash with the verified release and select **Connect network**. A local development build offers loopback nodes.
 4. To verify a backup, install the wallet in a separate browser profile. Choose **Restore Silt recovery phrase** and check that the entire address matches before funding it.
 
-The individual account menu also exports an encrypted Silt JSON backup. Store its password separately. A CLI key file stays with siltcli. Use **Add Account → Watch a Silt address** to see its balances here. A Bittensor account holder can create a Silt account and register its public address with the subnet they participate in.
+The individual account menu exports an encrypted Silt JSON backup. To import it, select **Choose backup file** and enter the password you chose at export. For a mining account created in siltcli, select **Watch a Silt address** on either the account setup or backup import screen, then paste the public receiving address. The CLI holds its key. A Bittensor account holder can create a Silt account and register its public address with the subnet they participate in.
 
 Unpacked extensions update manually. Verify the replacement wallet first, rebuild or extract it to the same directory, then select **Reload** on the existing extension card. Back up recovery material before removing the extension or deleting the browser profile.
+
+Chrome Web Store installs receive updates after the publisher uploads a higher-numbered release to the same listing, Google approves it and the release is published. Pushing source to GitHub alone does not trigger this process. The mainnet build requires desktop Chrome 131 or later for its connection to the wallet endpoint. [Updating a Chrome Web Store item](https://developer.chrome.com/docs/webstore/update/)
 
 ## Test the release build
 

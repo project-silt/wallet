@@ -551,8 +551,8 @@ export default defineConfig({
             },
           }
         : {
-            // ES module service workers require Chrome 121+
-            minimum_chrome_version: "121",
+            // Public Silt gateways use the standardized X25519MLKEM768 TLS group.
+            minimum_chrome_version: publicNetwork ? "131" : "121",
             // Note: version_name is set in the build:manifestGenerated hook
             // because WXT filters unknown manifest fields here
           }),

@@ -194,6 +194,51 @@ export async function readBondParameters(s) {
   return {minimum, maturity};
 }
 
+// Twox128("Silt") ++ Twox128("Immature"); Twox64Concat appends a hash and the SCALE u32 unlock height.
+const IMMATURE_PREFIX = "0x0934b225d29c10c315cd2a2b1fea992be89521675525f9f1dc8027175510bed4";
+const MINING_PAGE = 128;
+
+async function pendingMining(s, account, maturity) {
+  const lastMined = Math.min(s.height, s.terminal ?? s.height);
+  const through = Math.min(0xffffffff, lastMined + maturity);
+  const maxEntries = Math.min(lastMined, Math.max(0, through - s.height));
+  const heights = new Set();
+  let cursor = null, immature = 0n, nextMiningReward = null;
+  while (heights.size < maxEntries) {
+    const keys = await s.call("state_getKeysPaged", IMMATURE_PREFIX, MINING_PAGE, cursor, s.at);
+    check(Array.isArray(keys) && keys.length <= MINING_PAGE && heights.size + keys.length <= maxEntries,
+      "Invalid mining reward queue page.");
+    if (!keys.length) break;
+    const page = new Map();
+    for (const key of keys) {
+      check(typeof key === "string" && key.startsWith(IMMATURE_PREFIX) &&
+        /^[0-9a-f]{24}$/.test(key.slice(IMMATURE_PREFIX.length)) && (cursor === null || key > cursor),
+        "Invalid mining reward storage key.");
+      const height = new Reader("0x" + key.slice(-8)).u32();
+      check(height > s.height && height <= through && !heights.has(height), "Invalid mining reward unlock height.");
+      heights.add(height);
+      page.set(key, height);
+      cursor = key;
+    }
+    const sets = await s.call("state_queryStorageAt", keys, s.at);
+    check(Array.isArray(sets) && sets.length === 1 && sets[0]?.block === s.at &&
+      Array.isArray(sets[0].changes) && sets[0].changes.length === keys.length, "Incomplete mining reward snapshot.");
+    for (const entry of sets[0].changes) {
+      check(Array.isArray(entry) && entry.length === 2 && page.has(entry[0]), "Unexpected mining reward storage row.");
+      const height = page.get(entry[0]);
+      page.delete(entry[0]);
+      const row = new Reader(entry[1]);
+      const owner = toHex(row.take(32)).slice(2), amount = row.u64();
+      row.done();
+      if (owner === account) {
+        immature += amount;
+        if (nextMiningReward === null || height < nextMiningReward.height) nextMiningReward = {height, amount};
+      }
+    }
+  }
+  return {immature, nextMiningReward, through, complete: true};
+}
+
 export async function accounts(s, account) {
   const id = fromHex("0x" + account); check(id.length === 32, "Invalid account identifier.");
   const r = await query(s, 1, id);
@@ -203,16 +248,8 @@ export async function accounts(s, account) {
   for (let n = r.count(64); n > 0; n--) { r.u32(); unlocking += r.u64(); }
   r.take(32); r.opt(() => r.take(32)); r.u64(); r.opt(() => r.u64()); r.done();
   const {maturity} = await readBondParameters(s);
-  const last = Math.min(0xffffffff, (s.terminal == null ? s.height : Math.min(s.height, s.terminal)) + maturity);
-  const through = Math.min(s.height + 8, last);
-  const unlocks = [];
-  for (let h = s.height + 1; h <= through; h++) unlocks.push(h);
-  const pending = await Promise.all(unlocks.map(async h => {
-    const row = await query(s, 12, [h & 255,(h >>> 8) & 255,(h >>> 16) & 255,h >>> 24]);
-    const reward = row.opt(() => ({owner: toHex(row.take(32)).slice(2), amount: row.u64()})); row.done();
-    return reward?.owner === account ? reward.amount : 0n;
-  }));
-  return {free, nonce, bonded, nominated, unlocking, immature: pending.reduce((a,b) => a+b, 0n), through, complete: through >= last};
+  const pending = await pendingMining(s, toHex(id).slice(2), maturity);
+  return {free, nonce, bonded, nominated, unlocking, ...pending};
 }
 
 export async function subnetPage(s, after = null, limit = 32) {
