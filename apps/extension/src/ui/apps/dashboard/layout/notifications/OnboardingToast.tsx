@@ -13,6 +13,7 @@ const CACHE = {
 export const OnboardingToast = () => {
   const [searchParams, setSearchParams] = useSearchParams()
   const { t } = useTranslation()
+  const wallet = chrome.runtime.getManifest().name
 
   // OnboardNotification can only be a ReactNode, not a ReactComponent
   // (this is to conform to the react-toastify `ToastContent` interface)
@@ -24,11 +25,12 @@ export const OnboardingToast = () => {
           <img src="/favicon.svg" width="34" height="34" alt="" />
         </div>
         <div className="grow leading-12" data-testid="onboarding-toast-animated">
-          {t("Pin Talisman for easy access")}
+          {t("Pin {{wallet}} for easy access", { wallet })}
           <br />
           <Trans
             t={t}
-            defaults="Click <ExtensionButtonIcon /> then <PinIcon /> to pin Talisman"
+            defaults="Click <ExtensionButtonIcon /> then <PinIcon /> to pin {{wallet}}"
+            values={{ wallet }}
             components={{
               ExtensionButtonIcon: <ExtensionButtonIcon className="inline-block align-baseline" />,
               PinIcon: <PinIcon className="inline-block" />,
@@ -37,19 +39,25 @@ export const OnboardingToast = () => {
         </div>
       </div>
     ),
-    [t]
+    [t, wallet]
   )
 
   useEffect(() => {
-    if (!CACHE.notified && searchParams.get("onboarded") !== null && !IS_FIREFOX) {
-      CACHE.notified = true
-      setSearchParams({})
+    if (!searchParams.has("onboarded") || IS_FIREFOX) return
 
-      notifyCustom(OnboardNotification, {
-        autoClose: false,
-        closeOnClick: true,
-      })
-    }
+    // The portfolio may already be showing an account or action by the time this mounts.
+    const remaining = new URLSearchParams(searchParams)
+    remaining.delete("onboarded")
+    setSearchParams(remaining, { replace: true })
+
+    if (CACHE.notified) return
+    CACHE.notified = true
+    notifyCustom(OnboardNotification, {
+      autoClose: 8000,
+      position: "bottom-right",
+      closeButton: true,
+      closeOnClick: true,
+    })
   }, [searchParams, setSearchParams, OnboardNotification])
 
   return null

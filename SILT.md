@@ -57,4 +57,10 @@ node scripts/check-silt-dependencies.mjs "$review_dir/production.json" \
   "$review_dir/full.json" "$review_dir/modules" "$review_dir/wallet"
 ```
 
+Every wallet build checks that the HTML sanitizer, DOMPurify, has the same version in the dependency lock, license notices and compiled JavaScript. To repeat this check on a release ZIP, check out its source tag, install the locked build dependencies and run the following command against the extracted directory containing `manifest.json`.
+
+```sh
+node scripts/check-silt-sanitizer.mjs /path/to/extracted-wallet
+```
+
 The checker compares advisory IDs, affected versions and the modules actually packaged. It also checks the JavaScript license inventory, extension permissions and file hashes. Two entries in the dependency lock have specific reviewed dispositions. The browser uses the JavaScript implementation of `bigint-buffer`. The native addon and affected `elliptic` signing code are absent from the bundle. A changed advisory, version or unexpected bundled module requires a new review. [Dependency review](SILT-DEPENDENCIES.json)
