@@ -15,7 +15,7 @@ import { checkNetworkRace } from "./silt-network-race.mjs"
 
 const walletRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const root = process.env.SILT_CHAIN_ROOT || resolve(walletRoot, "../..")
-const extension = resolve(process.env.SILT_EXTENSION || join(root, "dist/silt-wallet"))
+const extension = resolve(process.argv[2] || process.env.SILT_EXTENSION || join(root, "dist/silt-wallet"))
 const manifest = JSON.parse(await readFile(join(extension, "manifest.json"), "utf8"))
 const inventoryPath = join(extension, "silt-wxt-inventory.json")
 const hashFile = async (path) => createHash("sha256").update(await readFile(path)).digest("hex")
@@ -176,9 +176,22 @@ try {
   assert.equal(words.length, 24)
   await page.getByTestId("silt-verify-backup").click()
   const index = Number(await page.getByTestId("silt-verify-index").innerText()) - 1
+  await page.getByLabel("Account name").fill("First Silt account")
   await page.getByTestId("silt-verify-word").fill("incorrect-fixture-word")
   await page.getByTestId("silt-save-account").click()
   await expect(page.getByRole("alert")).toBeVisible()
+  await page.getByTestId("silt-verify-word").fill("checking")
+  await expect(page.getByRole("alert")).toHaveCount(0)
+  await page.getByRole("button", { name: "Back", exact: true }).click()
+  await expect(page.getByRole("button", { name: "Show recovery phrase" })).toHaveAttribute("aria-expanded", "false")
+  await expect(page.getByTestId("silt-verify-backup")).toBeDisabled()
+  await page.getByRole("button", { name: "Show recovery phrase" }).click()
+  const reviewed = await reveal.locator("span.notranslate").allTextContents()
+  assert.ok(reviewed.length === words.length && words.every((word, i) => word === reviewed[i]), "The written backup must remain valid after returning from the word challenge")
+  await page.getByTestId("silt-verify-backup").click()
+  await expect(page.getByTestId("silt-verify-index")).toHaveText(String(index + 1))
+  await expect(page.getByLabel("Account name")).toHaveValue("First Silt account")
+  await expect(page.getByTestId("silt-verify-word")).toHaveValue("")
   await page.getByTestId("silt-verify-word").fill(words[index])
   await page.getByTestId("silt-save-account").click()
   page = await finish(page, first)
@@ -188,6 +201,7 @@ try {
     default: "ML-DSA-65",
     words: words.length,
     backupChallenge: true,
+    reviewPreservedOriginalPhrase: true,
     passwordConfirmation: true,
     address,
   }
@@ -229,8 +243,29 @@ try {
   await unlockedWatch.getByRole("button", { name: "Unlock", exact: true }).click()
   await expect(unlockedWatch.locator("#silt-watch-only")).toBeVisible()
   assert.equal(await readAddress(unlockedWatch), address)
+  const duplicate = await reopenedWatcher.open("dashboard.html#/accounts/add")
+  await duplicate.getByTestId("silt-watch-account").click()
+  await duplicate.getByLabel("Public receiving address").fill(address)
+  await expect(duplicate.getByRole("status").filter({ hasText: "Watched account" })).toBeVisible()
+  await duplicate.getByRole("button", { name: "Open saved account" }).click()
+  await expect(duplicate.locator("#silt-watch-only")).toBeVisible()
+  assert.equal(await readAddress(duplicate), address)
+  const promote = await reopenedWatcher.open("dashboard.html#/accounts/add")
+  await promote.getByTestId("silt-restore-pq").click()
+  await promote.getByLabel("Account name").fill("Recovered account")
+  await expect(promote.getByTestId("silt-save-account")).toBeDisabled()
+  await promote.getByTestId("silt-import-phrase").fill(words.join(" "))
+  await promote.getByTestId("silt-save-account").click()
+  await expect(promote.locator("#silt-send")).toBeEnabled({ timeout })
+  assert.equal(await readAddress(promote), address)
+  const afterRecovery = await promote.evaluate(async () => {
+    const { keyring } = await chrome.storage.local.get("keyring")
+    return { accounts: keyring.accounts.map(({ type, name }) => ({ type, name })), phrases: keyring.mnemonics.length }
+  })
+  assert.deepEqual(afterRecovery, { accounts: [{ type: "keypair", name: "Recovered account" }], phrases: 1 })
   await reopenedWatcher.ctx.close()
-  result.firstRunWatch = { publicAddressOnly: true, signingDisabled: true, survivedLockAndReopen: true }
+  result.firstRunWatch = { publicAddressOnly: true, signingDisabled: true, survivedLockAndReopen: true,
+    duplicateOpensSavedAccount: true, restoreUpgradesSameAddress: true }
   const second = await installed("restore"),
     restoredPassword = pass()
   const restore = await passwordStep(second, restoredPassword)
@@ -301,6 +336,7 @@ try {
   await importPage.getByLabel("Backup password").fill("disposable test password")
   await expect(restoreFile).toBeDisabled()
   await importPage.getByTestId("silt-import-file").setInputFiles(join(walletRoot,"playwright/historical-dev-alice.json"))
+  await expect(importPage.getByLabel("Backup password")).toHaveValue("")
   await expect(importPage.getByRole("alert")).toContainText("Historical sr25519 backup")
   await expect(restoreFile).toBeDisabled()
   const exportPage = await first.open("dashboard.html#/settings/accounts")
@@ -328,6 +364,7 @@ try {
   await confirmRestore.click()
   await expect(backupPage.getByRole("alert")).toBeVisible()
   await backupPage.getByLabel("Backup password").fill(exportPassword)
+  await expect(backupPage.getByRole("alert")).toHaveCount(0)
   await confirmRestore.click()
   assert.equal(await readAddress(await finish(backupPage, importing)), address)
   await importing.ctx.close()
@@ -353,7 +390,14 @@ try {
     await old.getByTestId("silt-import-phrase").fill("bottom drive obey lake curtain smoke basket hold race lonely fit walk")
     await old.getByPlaceholder("//Account").fill("//Alice")
     await old.getByTestId("silt-save-account").click()
-    const original = await readAddress(await finish(old,session))
+    const originalDashboard = await finish(old,session)
+    // Early localnet-only releases gate their Receive panel on node connectivity.
+    // Compare the original vault's public address to what the upgraded wallet displays.
+    const original = await originalDashboard.evaluate(async () => {
+      const {keyring} = await chrome.storage.local.get("keyring")
+      return keyring.accounts.find(a => a.curve === "silt-sr25519")?.address
+    })
+    assert.match(original, /^5[1-9A-HJ-NP-Za-km-z]{46,49}$/)
     await session.ctx.close()
     await rm(installation,{recursive:true})
     await cp(extension,installation,{recursive:true})
@@ -371,6 +415,7 @@ try {
     await expect(upgraded.getByText("Historical address",{exact:true})).toBeVisible()
     await expect(upgraded.locator("#silt-address")).toHaveText(original)
     result.historicalUpgrade = {addressPreserved:true,signingDisabled:true,depositGuidanceRemoved:true}
+    console.log("Historical account retained its address and read-only status after upgrade.")
     await session.ctx.close()
   }
 
@@ -379,9 +424,10 @@ try {
     const { genesis, recipient, specVersion, specName } = fixture.config
     if (!process.env.SILT_WALLET_TEST_IMAGE || specVersion >= 32) {
       assert.equal(specName, "silt-pq")
-      assert.ok([32, 33].includes(specVersion), "unrecognized quantum-account runtime")
+      assert.ok([32, 33, 34].includes(specVersion), "unrecognized quantum-account runtime")
     }
     result.runtime = { specName, specVersion }
+    console.log("Disposable Silt transaction node connected, runtime " + specVersion + ".")
     page = await connect(first, fixture.config)
     await fixture.request("fund", address)
     await page.reload()
@@ -391,16 +437,52 @@ try {
     await expect(fundedPopup.locator("#silt-ticker")).toBeVisible()
     await shot(fundedPopup, "popup")
     await fundedPopup.close()
-    await transfer(page, recipient, "0.099")
+    await page.goto(first.origin + "/dashboard.html#/accounts/add")
+    await page.locator("#silt-watch-add").click()
+    await page.locator("#silt-watch-name").fill("Savings")
+    await page.locator("#silt-watch-address").fill(compatibilityAccount)
+    await page.locator("#silt-watch-save").click()
+    await expect(page.locator("#silt-watch-only")).toBeVisible()
+    await page.getByLabel("Silt account", {exact:true}).selectOption(address)
+    await page.locator("#silt-send").click()
+    const savedRecipient = page.getByLabel("Send to a saved account")
+    await expect(savedRecipient.locator("option")).toHaveCount(2)
+    await savedRecipient.selectOption(compatibilityAccount)
+    await expect(page.locator("#silt-to")).toHaveValue(compatibilityAccount)
+    await page.locator("#silt-amount").fill("0.099")
+    await page.locator("#silt-review").click()
+    await expect(page.getByText(compatibilityAccount, {exact:true})).toBeVisible()
+    await page.getByRole("button", {name:"Back", exact:true}).click()
+    await expect(savedRecipient).toHaveValue(compatibilityAccount)
+    await expect(page.locator("#silt-amount")).toHaveValue("0.099")
+    await page.locator("#silt-to").fill(recipient)
+    await expect(savedRecipient).toHaveValue("")
+    await savedRecipient.selectOption(compatibilityAccount)
+    await page.locator("#silt-review").click()
     await sign(page, password)
     await expect
-      .poll(async () => (await fixture.request("balance", recipient)).free, { timeout: 60000 })
+      .poll(async () => (await fixture.request("balance", compatibilityAccount)).free, { timeout: 60000 })
       .toBe(99000000)
     const sender = await fixture.request("balance", address)
     assert.equal(sender.free, 0)
     assert.equal(sender.nonce, 1)
-    result.transfer = { genesis, recipientCredit: 99000000, senderAfter: sender }
+    await expect(page.locator("#silt-to")).toHaveValue("")
+    await expect(page.locator("#silt-amount")).toHaveValue("")
+    result.transfer = { genesis, recipientCredit: 99000000, senderAfter: sender, savedRecipient: true, reviewBackPreservedDraft: true, successfulSendClearedDraft: true }
     console.log("The localnet finalized the signed ML-DSA transfer.")
+
+    const receivingPage = await connect(legacy, fixture.config)
+    await receivingPage.locator("#silt-activity").click()
+    const received = receivingPage.locator(".silt-history-list li").filter({hasText:"Received"}).filter({hasText:"0.099 SILT"})
+    await expect(received).toHaveCount(1, {timeout})
+    await expect(received).toContainText("Finalized")
+    await page.locator("#silt-activity").click()
+    const sent = page.locator(".silt-history-list li").filter({hasText:"Sent"}).filter({hasText:"0.099 SILT"})
+    await expect(sent).toHaveCount(1, {timeout})
+    await expect(sent).toContainText("Finalized")
+    await receivingPage.reload()
+    await expect(received).toHaveCount(1, {timeout})
+    result.transfer.history = {sender:"Sent", recipientInSeparateProfile:"Received", recipientAfterReload:true}
 
     const funded = await fixture.request("alpha", address)
     await page.reload()
@@ -446,6 +528,23 @@ try {
   assert.equal(await readAddress(watched), watchAddress)
   await expect(watched.locator("#silt-confirm")).toHaveCount(0)
   result.watchOnly = { receivedAddress: watchAddress }
+  if (fixture && !privateNetwork) {
+    await watched.locator("#silt-activity").click()
+    const incoming = watched.locator(".silt-history-list li").filter({hasText:"Received"}).filter({hasText:"0.000000001 GAMMA"})
+    // Market and staking transactions may have moved this transfer off the first page.
+    for (let i = 0; i < 8; i++) {
+      await expect(watched.locator("#silt-history")).toHaveAttribute("aria-busy", "false", {timeout})
+      if (await incoming.count()) break
+      const older = watched.locator("#silt-history-older")
+      if (!(await older.isVisible())) break
+      const coverage = watched.locator("#silt-history [role=status]")
+      const range = await coverage.textContent()
+      await older.click()
+      await expect(coverage).not.toHaveText(range, {timeout})
+    }
+    await expect(incoming).toHaveCount(1, {timeout})
+    result.watchOnly.historicalSubnetTransfer = true
+  }
   if (privateNetwork) {
     const active = () => watched.evaluate(async () => (await chrome.storage.local.get("silt:network"))["silt:network"])
     const preset = async (name) => {

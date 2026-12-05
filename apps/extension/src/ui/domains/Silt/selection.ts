@@ -1,11 +1,17 @@
+import { openWalletTab } from "@common/openWalletTab"
 import { classicalSiltDestinations } from "@core/domains/accounts/silt-addresses"
 import type { Account } from "@core/domains/keyring/exports"
 import { isAddressEqual } from "@talismn/crypto"
 import { useAccounts, useAccountsCatalog } from "@ui/state/accounts"
+import { useMemo } from "react"
 import { useSearchParams } from "react-router-dom"
 
-export const createSiltAccount = () =>
-  chrome.tabs.create({ url: chrome.runtime.getURL("onboarding.html#/silt-account?add=1") })
+export const createSiltAccount = () => {
+  const baseUrl = chrome.runtime.getURL("onboarding.html")
+  return navigator.locks.request("silt-add-account-tab", () =>
+    openWalletTab({ url: baseUrl + "#/silt-account?add=1", baseUrl, matchExactRoute: true })
+  )
+}
 
 export function isSiltAccount(account: Account) {
   if (account.type === "watch-only") return account.silt === true
@@ -19,20 +25,23 @@ export function useSiltSelection() {
   const saved = useAccounts("all-except-contacts")
   const catalog = useAccountsCatalog()
   const [params] = useSearchParams()
-  const available = saved.filter(isSiltAccount)
+  const available = useMemo(() => saved.filter(isSiltAccount), [saved])
   const explicit = params.get("account")
   const folderId = params.get("folder")
   const folder = [...catalog.portfolio, ...catalog.watched].find(
     item => item.type === "folder" && item.id === folderId
   )
-  const all = folder?.type === "folder"
+  const all = useMemo(() => folder?.type === "folder"
     ? available.filter(account => folder.tree.some(item => isAddressEqual(item.address, account.address)))
-    : available
-  const selected = explicit && available.find(account => isAddressEqual(account.address, explicit))
-    || (!folderId && available.length === 1 ? available[0] : undefined)
+    : available, [available, folder])
+  const selected = explicit !== null
+    ? available.find(account => isAddressEqual(account.address, explicit))
+    : folderId === null && available.length === 1 ? available[0] : undefined
+  const unavailable = explicit !== null && !selected ? "Account"
+    : explicit === null && folderId !== null && !folder ? "Folder" : undefined
   return {
-    all, available, selected, folderName: folder?.type === "folder" ? folder.name : undefined,
-    showAll: !selected && available.length > 0,
+    all, available, selected, unavailable, folderName: folder?.type === "folder" ? folder.name : undefined,
+    showAll: !selected && !unavailable && (available.length > 0 || !!folder),
     classicalAddresses: classicalSiltDestinations(saved),
   }
 }

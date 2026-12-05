@@ -65,7 +65,7 @@ const NoMnemonicMessage = () => {
               ></button>
             ),
           }}
-          defaults="Recovery phrases for Silt signing accounts appear here. <Link>Add an account</Link>"
+          defaults="Recovery phrases saved in this wallet appear here. <Link>Add an account</Link>"
         />
       </div>
     </div>
@@ -140,6 +140,7 @@ const MnemonicRow: FC<{ mnemonic: Mnemonic }> = ({ mnemonic }) => {
       <button
         type="button"
         onClick={toggle}
+        aria-expanded={isOpen}
         className={cn(
           "flex h-16.25 w-full items-center gap-6 rounded-sm px-8 text-left text-body-secondary hover:text-body",
           mnemonic.confirmed
@@ -183,6 +184,7 @@ const MnemonicRow: FC<{ mnemonic: Mnemonic }> = ({ mnemonic }) => {
           <ContextMenu placement="bottom-end">
             <ContextMenuTrigger
               className="rounded p-2 text-body-secondary hover:bg-grey-800 hover:text-body active:hover:bg-grey-800"
+              aria-label={t("Actions for {{phrase}}", { phrase: mnemonic.name })}
               data-testid="mnemonic-context-menu-trigger"
             >
               <MoreHorizontalIcon className="text-lg" />

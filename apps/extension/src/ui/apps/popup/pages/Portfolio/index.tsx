@@ -12,14 +12,12 @@ export const Portfolio = () => {
     scroll.current?.scrollTo({ top: 0 })
   }, [pathname, search])
   return (
-  <div id="main" className="relative size-full overflow-hidden">
-    <ScrollContainer ref={scroll} className="size-full overflow-hidden px-8">
-      <div className="flex size-full flex-col gap-4 py-8">
-        <SiltPortfolio />
-        <BottomNav />
-      </div>
-    </ScrollContainer>
-    <NavigationDrawer />
-  </div>
-)
+    <div id="main" className="relative flex size-full flex-col overflow-hidden">
+      <ScrollContainer ref={scroll} className="min-h-0 w-full grow px-8">
+        <div className="py-8"><SiltPortfolio /></div>
+      </ScrollContainer>
+      <BottomNav />
+      <NavigationDrawer />
+    </div>
+  )
 }

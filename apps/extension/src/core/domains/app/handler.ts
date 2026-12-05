@@ -171,25 +171,19 @@ export default class AppHandler extends ExtensionHandler {
   }
 
   private async resetWallet() {
-    this.stores.app.set({ onboarded: "FALSE" })
-
-    await this.stores.password.reset()
-
     await keyringStore.reset()
-
-    await windowManager.openOnboarding("/import?resetWallet=true")
-    // since all accounts are being wiped, all sites need to be reset - so they may as well be wiped.
+    await this.stores.password.reset()
     await this.stores.sites.clear()
-    // since all accounts are being wiped, account catalog also needs to be wiped.
     await this.stores.accountsCatalog.clear()
+    await this.stores.app.set({ onboarded: "FALSE" })
+    await windowManager.openOnboarding()
 
     return true
   }
 
   private async dashboardOpen({ route }: RequestRoute): Promise<boolean> {
     if (!(await this.stores.app.getIsOnboarded())) return this.onboardOpen()
-    windowManager.openDashboard({ route })
-    return true
+    return windowManager.openDashboard({ route })
   }
 
   private async openSendFunds({
@@ -209,8 +203,8 @@ export default class AppHandler extends ExtensionHandler {
     return true
   }
 
-  private onboardOpen(): boolean {
-    windowManager.openOnboarding()
+  private async onboardOpen(): Promise<boolean> {
+    await windowManager.openOnboarding()
     return true
   }
 

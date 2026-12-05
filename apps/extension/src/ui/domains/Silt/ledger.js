@@ -20,6 +20,7 @@ import { readBuyPlan, reviewPlan, submitPlan, locatePlanReceipt } from "./chain/
 import { buyTerms } from "./chain/plan-input.js"
 import { minerRewards } from "./chain/miner-rewards.js"
 import { finishTracking } from "./chain/tracking.js"
+import { indexedAccountHistory, scanAccountHistory } from "./chain/account-history.js"
 
 export { formatUnits }
 export const networkKey = siltNetworkKey
@@ -65,6 +66,20 @@ async function connectedSnapshot() {
   const checked = checkEndpoint(config.endpoint, config.genesis)
   if (!checked.genesis) throw new Error("Reconnect and pin the Silt network.")
   return { endpoint: checked.endpoint, snap: await snapshot(checked) }
+}
+
+// Address lookups go only to the active Silt endpoint. A private node is scanned
+// locally, without sharing the selected account with the public history service.
+export async function transactionHistory(address, cursor, signal, blockCache) {
+  const config = await getSiltNetwork()
+  if (!config) throw new Error("Connect a Silt network to view transaction history.")
+  const network = checkEndpoint(config.endpoint, config.genesis)
+  if (!network.genesis) throw new Error("Reconnect and pin the Silt network.")
+  const account = "0x" + idFor(address)
+  if (!network.loopback)
+    return indexedAccountHistory(network.endpoint, network.genesis, account, cursor, signal)
+  const snap = await snapshot(network)
+  return scanAccountHistory(snap, account, cursor, signal, blockCache)
 }
 
 // All rows in the overview use the same block. Limit concurrent reads for larger wallets.

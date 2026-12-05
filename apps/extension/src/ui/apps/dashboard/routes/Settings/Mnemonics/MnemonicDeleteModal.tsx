@@ -8,7 +8,7 @@ import { notify } from "@ui/components/Notifications"
 import { useOpenClose } from "@ui/hooks/useOpenClose"
 import { useMnemonic, useMnemonics } from "@ui/state/mnemonics"
 import { provideContext } from "@ui/util/provideContext"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { Trans, useTranslation } from "react-i18next"
 
 const useMnemonicDeleteModalProvider = () => {
@@ -49,8 +49,14 @@ export const [MnemonicDeleteModalProvider, useMnemonicDeleteModal] = provideCont
 
 export const MnemonicDeleteModal = () => {
   const { t } = useTranslation()
-  const { mnemonic, close, isOpen } = useMnemonicDeleteModal()
-  const [inputCheck, setInputCheck] = useState<string>("")
+  const { mnemonic, close: dismiss, isOpen } = useMnemonicDeleteModal()
+  const [confirmation, setConfirmation] = useState({ id: "", text: "" })
+  const inputCheck = confirmation.id === mnemonic?.id ? confirmation.text : ""
+  const canConfirm = isOpen && mnemonic?.confirmed && inputCheck.trim().toLowerCase() === t("Delete").toLowerCase()
+  const close = useCallback(() => {
+    setConfirmation({ id: "", text: "" })
+    dismiss()
+  }, [dismiss])
 
   // keep name in memory so it can still be displayed while modal is closing
   const [name, setName] = useState<string>()
@@ -60,7 +66,7 @@ export const MnemonicDeleteModal = () => {
 
   const handleConfirmClick = useCallback(async () => {
     try {
-      if (!mnemonic) return
+      if (!mnemonic || !canConfirm) return
       await api.mnemonicDelete(mnemonic.id)
       close()
     } catch (err) {
@@ -70,11 +76,7 @@ export const MnemonicDeleteModal = () => {
         subtitle: (err as Error)?.message ?? "",
       })
     }
-  }, [close, mnemonic, t])
-
-  const disableDelete = useMemo(() => {
-    return t("Delete").trim().toLowerCase() !== inputCheck.trim().toLowerCase()
-  }, [inputCheck, t])
+  }, [canConfirm, close, mnemonic, t])
 
   return (
     <Modal containerId="main" isOpen={isOpen} onDismiss={close}>
@@ -99,8 +101,8 @@ export const MnemonicDeleteModal = () => {
           <div className="mt-12 mb-4 text-body-disabled">{t("Type Delete to continue")}</div>
           <FormFieldInputText
             placeholder={t("Delete")}
-            defaultValue=""
-            onChange={(e) => setInputCheck(e.target.value)}
+            value={inputCheck}
+            onChange={(e) => setConfirmation({ id: mnemonic?.id ?? "", text: e.target.value })}
           />
         </div>
         <div className="mt-12 grid grid-cols-2 gap-8">
@@ -108,7 +110,7 @@ export const MnemonicDeleteModal = () => {
           <Button
             primary
             onClick={handleConfirmClick}
-            disabled={disableDelete}
+            disabled={!canConfirm}
             className="enabled:bg-brand-orange! enabled:text-white hover:enabled:bg-brand-orange/80!"
           >
             {t("Delete")}

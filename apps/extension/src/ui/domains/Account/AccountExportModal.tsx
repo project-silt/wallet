@@ -18,7 +18,7 @@ import { useGlobalOpenClose } from "@ui/hooks/useGlobalOpenClose"
 import downloadJson from "@ui/util/downloadJson"
 import { useCallback, useEffect, useMemo } from "react"
 import { useForm } from "react-hook-form"
-import { Trans, useTranslation } from "react-i18next"
+import { useTranslation } from "react-i18next"
 import { BehaviorSubject } from "rxjs"
 import * as yup from "yup"
 
@@ -138,11 +138,7 @@ const ExportAccountForm = ({ onSuccess }: { onSuccess?: () => void }) => {
     <div>
       <form onSubmit={handleSubmit(submit)}>
         <p className="my-8 text-body-secondary text-sm">
-          <Trans t={t}>
-            Set a password for your JSON export. We strongly suggest using a{" "}
-            <span className="text-white">different password</span> from your Talisman wallet
-            password. This avoids exposing your Talisman password to other wallets or applications.
-          </Trans>
+          {t("Choose a separate password for the encrypted backup. You’ll need this password and the backup file to restore your account.")}
         </p>
 
         <div className="mt-12">

@@ -235,3 +235,25 @@ it("round-trips Silt signing keys and recovery phrases through an encrypted back
   expect(await changed.getMnemonicText(account.mnemonicId, WRONG_PASSWORD)).toBe(options.mnemonic)
   await expect(changed.getAccountSecretKey(account.address, VALID_PASSWORD)).rejects.toThrow()
 })
+
+it("upgrades only a matching Silt watch record and keeps it intact if recovery fails", async () => {
+  const ring = Keyring.create()
+  const address = "5DVnymdWAz6kCRxKZj7VvrQQLGMgy9xivQ9LTYad2xbeQCy3"
+  const watch = { address, type: "watch-only" as const, name: "Observer", isPortfolio: false }
+  const options = {
+    address, name: "Restored", curve: "silt-ml-dsa-65" as const, derivationPath: "",
+    secretKey: Uint8Array.from({ length: 32 }, (_, i) => i),
+  }
+  const unrelated = ring.addAccountExternal(watch)
+  await expect(ring.addSiltAccount(options, VALID_PASSWORD)).rejects.toThrow("already exists")
+  expect(ring.getAccounts()).toEqual([unrelated])
+  ring.removeAccount(address)
+  const watched = ring.addAccountExternal({ ...watch, silt: true })
+  await expect(ring.addSiltAccount({ ...options, mnemonic: "invalid" }, VALID_PASSWORD)).rejects.toThrow()
+  expect(ring.getAccounts()).toEqual([watched])
+  const restored = await ring.addSiltAccount(options, VALID_PASSWORD)
+  expect(restored).toMatchObject({ name: "Restored", type: "keypair", address, createdAt: watched.createdAt })
+  expect(ring.getAccounts()).toEqual([restored])
+  expect(() => ring.addAccountExternal({ ...watch, silt: true })).toThrow("already exists")
+  expect(await Keyring.load(ring.toJson()).getAccountSecretKey(address, VALID_PASSWORD)).toEqual(options.secretKey)
+})

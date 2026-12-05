@@ -7,7 +7,7 @@ import { useNewFolderModal } from "@ui/domains/Account/NewFolderModal"
 import { PortfolioToolbarButton } from "@ui/domains/Portfolio/PortfolioToolbarButton"
 import { cn } from "@ui/util/cn"
 import { IS_POPUP } from "@ui/util/constants"
-import { type FC, type ReactNode, useCallback } from "react"
+import { type FC, useCallback } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 
@@ -58,7 +58,7 @@ export const ManageAccountsToolbar: FC<{
 }
 
 const ToolbarButton: FC<{
-  label?: ReactNode
+  label: string
   icon: FC<{ className?: string }>
   onClick: () => void
 }> = ({ label, icon: Icon, onClick }) => (
@@ -69,12 +69,13 @@ const ToolbarButton: FC<{
           "size-[2.25rem]",
           !IS_POPUP && "flex @2xl:h-[2.75rem] h-[2.25rem] w-auto items-center gap-3 @2xl:px-6 px-4"
         )}
+        aria-label={label}
         onClick={onClick}
       >
         <Icon />
         {!IS_POPUP && <div>{label}</div>}
       </PortfolioToolbarButton>
     </TooltipTrigger>
-    {IS_POPUP && !label && <TooltipContent>{label}</TooltipContent>}
+    {IS_POPUP && <TooltipContent>{label}</TooltipContent>}
   </Tooltip>
 )

@@ -79,6 +79,7 @@ it("restores and signs after password rotation and Silt JSON import", async () =
     addSiltAccount({
       source: "backup",
       name: "Restored",
+      keepWatchedName: true,
       scheme,
       vault: JSON.parse(file),
       backupPassword: password,
@@ -89,7 +90,13 @@ it("restores and signs after password rotation and Silt JSON import", async () =
     (tampered.cipher.data[0] === "A" ? "B" : "A") + tampered.cipher.data.slice(1)
   await expect(restore(JSON.stringify(tampered), backupPassword)).rejects.toThrow()
   expect(keyring.getAccounts()).toHaveLength(0)
+  const watched = keyring.addAccountExternal({
+    type: "watch-only", silt: true, address, name: "Observer", isPortfolio: false,
+  })
+  await expect(restore(json, "incorrect-backup-password")).rejects.toThrow()
+  expect(keyring.getAccounts()).toEqual([watched])
   expect(await restore(json, backupPassword)).toBe(address)
+  expect(keyring.getAccounts()).toMatchObject([{ type: "keypair", address, name: watched.name, createdAt: watched.createdAt }])
 
   const signed = await signSilt({
     address,

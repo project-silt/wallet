@@ -3,7 +3,7 @@ import { bind } from "@react-rxjs/core"
 import { Modal } from "@ui/components/Modal"
 import { ModalDialog } from "@ui/components/ModalDialog"
 import { useGlobalOpenClose } from "@ui/hooks/useGlobalOpenClose"
-import { useCallback, useEffect } from "react"
+import { useCallback, useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { BehaviorSubject } from "rxjs"
 
@@ -32,11 +32,6 @@ export const useAccountRenameModal = () => {
     [innerOpen]
   )
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: legacy
-  useEffect(() => {
-    close()
-  }, [selectedAccount, close])
-
   return {
     account,
     isOpen,
@@ -49,6 +44,13 @@ export const useAccountRenameModal = () => {
 export const AccountRenameModal = () => {
   const { t } = useTranslation()
   const { account, close, isOpen } = useAccountRenameModal()
+  const { selectedAccount } = usePortfolioNavigation()
+  const selectedAddress = selectedAccount?.address
+  const previousAddress = useRef(selectedAddress)
+  useEffect(() => {
+    if (previousAddress.current !== selectedAddress) close()
+    previousAddress.current = selectedAddress
+  }, [selectedAddress, close])
 
   return (
     <Modal containerId="main" isOpen={isOpen} onDismiss={close}>

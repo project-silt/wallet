@@ -40,6 +40,7 @@
     "check:fix:unsafe": "biome check --fix --unsafe .",
     "typecheck": "pnpm run -r --parallel typecheck",
     "test": "vitest run",
+    "test:silt:ux": "node scripts/test-silt-ux.mjs",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",

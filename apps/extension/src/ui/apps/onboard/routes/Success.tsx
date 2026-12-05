@@ -20,9 +20,9 @@ export const SuccessPage = () => {
   const { completeOnboarding } = useOnboard()
 
   return (
-    <OnboardLayout analytics={SUCCESS_PAGE} className="min-h-120 min-w-147.5">
-      <div className="flex w-92.25 flex-col items-center justify-center gap-12 p-12">
-        <div className="whitespace-nowrap text-center text-lg uppercase">
+    <OnboardLayout analytics={SUCCESS_PAGE}>
+      <div className="flex w-92.25 max-w-full flex-col items-center justify-center gap-12 p-12">
+        <div className="text-center text-lg uppercase">
           {t("Your wallet is ready")}
         </div>
         <ImgSuccess className="h-41.5 w-62.25" />

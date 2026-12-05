@@ -3,9 +3,10 @@ import { api } from "@ui/api"
 import { Button } from "@ui/components/Button"
 import { Drawer } from "@ui/components/Drawer"
 import { FormFieldInputText } from "@ui/components/FormFieldInputText"
+import { IconButton } from "@ui/components/IconButton"
 import { useAnalytics } from "@ui/hooks/useAnalytics"
 import { useOpenClose } from "@ui/hooks/useOpenClose"
-import { type ChangeEventHandler, useCallback, useEffect, useMemo, useState } from "react"
+import { type ChangeEventHandler, useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PopupContent, PopupFooter, PopupLayout } from "../Layout/PopupLayout"
@@ -20,25 +21,27 @@ const ConfirmDrawer = ({
   const { t } = useTranslation()
   const [confirmText, setConfirmText] = useState<string>("")
   const [resetting, setResetting] = useState(false)
-
-  useEffect(() => {
-    return () => {
-      setConfirmText("")
-    }
-  }, [])
+  const [resetError, setResetError] = useState(false)
 
   const handleTextChange: ChangeEventHandler<HTMLInputElement> = useCallback((e) => {
     setConfirmText(e.target.value)
+    setResetError(false)
   }, [])
+
+  const isMatch = confirmText.toLowerCase() === "reset wallet"
 
   const handleReset = useCallback(async () => {
+    if (!isOpen || !isMatch || resetting) return
     setResetting(true)
-    // don't wait for the response here, or the normal onboarding tab will open
-    api.resetWallet()
-    window.close()
-  }, [])
-
-  const isMatch = useMemo(() => confirmText?.toLowerCase() === "reset wallet", [confirmText])
+    setResetError(false)
+    try {
+      await api.resetWallet()
+      window.close()
+    } catch {
+      setResetting(false)
+      setResetError(true)
+    }
+  }, [isOpen, isMatch, resetting])
 
   return (
     <Drawer isOpen={isOpen} anchor="bottom">
@@ -54,14 +57,15 @@ const ConfirmDrawer = ({
         <div className="my-8 text-body-secondary text-sm">
           <p className="px-4 text-center">
             {t(
-              "Reset removes accounts and settings from this browser. Funds stay on Silt. You'll need your Silt recovery phrase or encrypted backup to restore a signing account."
+              "Reset clears your saved accounts and wallet password from this browser. Your funds stay on Silt."
             )}
           </p>
-          <p className="mt-12 text-center">
+          <label className="mt-12 block text-center" htmlFor="silt-reset-confirm">
             {t("Type '{{resetWalletText}}' below to continue", { resetWalletText: "Reset wallet" })}
-          </p>
+          </label>
         </div>
-        <FormFieldInputText onChange={handleTextChange} placeholder={"Reset wallet"} />
+        <FormFieldInputText id="silt-reset-confirm" disabled={resetting} value={confirmText} onChange={handleTextChange} placeholder={"Reset wallet"} />
+        {resetError && <p role="alert" className="mt-4 text-sm text-alert-warn">{t("Could not finish resetting the wallet. Try again.")}</p>}
         <div className="mt-12 flex flex-col gap-8">
           <Button
             type="submit"
@@ -70,11 +74,15 @@ const ConfirmDrawer = ({
             onClick={handleReset}
             primary={isMatch}
             processing={resetting}
-            disabled={!isMatch}
+            disabled={!isMatch || resetting}
           >
             {t("Reset Wallet")}
           </Button>
-          <Button className="h-24" fullWidth onClick={closeResetWallet}>
+          <Button className="h-24" fullWidth disabled={resetting} onClick={() => {
+            setConfirmText("")
+            setResetError(false)
+            closeResetWallet()
+          }}>
             {t("Cancel")}
           </Button>
         </div>
@@ -95,10 +103,9 @@ export const ResetWallet = ({ closeResetWallet }: { closeResetWallet: () => void
   return (
     <PopupLayout>
       <div className="flex h-32 items-center justify-center px-12 pr-[16px] text-body-secondary">
-        <ChevronLeftIcon
-          className="shrink cursor-pointer text-lg hover:text-white"
-          onClick={closeResetWallet}
-        />
+        <IconButton aria-label={t("Back to unlock")} onClick={closeResetWallet}>
+          <ChevronLeftIcon />
+        </IconButton>
         <span className="grow pr-[24px] text-center">{t("Reset Wallet")}</span>
       </div>
       <PopupContent>
@@ -108,12 +115,12 @@ export const ResetWallet = ({ closeResetWallet }: { closeResetWallet: () => void
           <div className="space-y-12 text-body-secondary">
             <p className="text-center">
               {t(
-                "This action will reset your current wallet, accounts and assets. There is no way for us to recover your password as it is only stored on your device. You can also try other passwords."
+                "You can try another password, or reset Silt Wallet to clear your saved accounts and wallet password from this browser. Your funds stay on Silt."
               )}
             </p>
             <p className="text-center">
               {t(
-                "If you still want to reset your wallet, you will need to import your original recovery phrase. Proceed only if you have your recovery phrase."
+                "Before resetting, make sure you have each account’s recovery phrase or its encrypted backup and backup password. To add a watch-only account again, you only need its public address."
               )}
             </p>
           </div>

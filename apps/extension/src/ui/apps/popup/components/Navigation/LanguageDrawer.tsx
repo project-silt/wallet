@@ -37,9 +37,9 @@ const LanguageDrawerContent = () => {
   const { close } = useLanguageDrawerOpenClose()
 
   return (
-    <div className="flex h-150 w-100 flex-col gap-10 bg-black pt-10 text-body-secondary">
+    <div className="flex h-150 max-h-dvh w-100 max-w-dvw flex-col gap-10 bg-black pt-10 text-body-secondary">
       <div className="flex items-center gap-3 px-8 font-bold text-base text-white">
-        <IconButton onClick={close}>
+        <IconButton aria-label={t("Back to settings")} onClick={close}>
           <ChevronLeftIcon />
         </IconButton>
         <div>{t("Language")}</div>

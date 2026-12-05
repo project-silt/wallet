@@ -28,7 +28,7 @@ export const QuickSettingsOverlay: FC = () => {
     <Transition show={isOpen} appear>
       <TransitionChild
         as="div"
-        className="absolute top-0 left-0 z-20 h-full w-full cursor-pointer bg-black/55 backdrop-blur-[2px]"
+        className="absolute top-0 left-0 z-1 h-full w-full cursor-pointer bg-black/55 backdrop-blur-[2px]"
         role="presentation"
         onClick={close}
         enter="ease-out duration-300"
@@ -135,7 +135,8 @@ const HideBalancesRow = () => {
     <SettingRow label={t("Blur balances")}>
       <Toggle
         variant="sm"
-        defaultChecked={hideBalances}
+        aria-label={t("Blur balances")}
+        checked={hideBalances}
         onChange={(e) => setHideBalances(e.target.checked)}
       />
     </SettingRow>

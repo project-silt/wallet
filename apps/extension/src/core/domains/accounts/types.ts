@@ -200,7 +200,7 @@ type AddAccountKeypairOptionsSerialized = Omit<AddAccountKeypairOptions, "secret
 }
 export type RequestAddAccountKeypair = AddAccountKeypairOptionsSerialized[]
 
-export type SiltAccountRequest = { name: string; scheme: "ml-dsa-65" } & (
+export type SiltAccountRequest = { name: string; keepWatchedName?: boolean; scheme: "ml-dsa-65" } & (
   | { source: "mnemonic"; mnemonic: string; path?: string; phrasePassword?: string }
   | { source: "backup"; vault: { type?: string; version?: number }; backupPassword: string }
 )

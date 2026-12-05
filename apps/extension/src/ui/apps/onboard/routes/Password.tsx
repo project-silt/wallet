@@ -54,7 +54,7 @@ export const PasswordPage = () => {
   const { t } = useTranslation()
   useAnalyticsPageView(ANALYTICS_PAGE)
 
-  const { data, createPassword, isResettingWallet, passwordExists, setOnboarded } = useOnboard()
+  const { data, createPassword, passwordExists } = useOnboard()
 
   const navigate = useNavigate()
 
@@ -87,10 +87,7 @@ export const PasswordPage = () => {
     }
   }, [setValue])
 
-  const navigateNext = useCallback(() => {
-    if (isResettingWallet) setOnboarded()
-    else navigate("/silt-account")
-  }, [isResettingWallet, setOnboarded, navigate])
+  const navigateNext = useCallback(() => navigate("/silt-account"), [navigate])
 
   const submit = useCallback(
     async (fields: FormData) => {
@@ -114,9 +111,9 @@ export const PasswordPage = () => {
   )
 
   return (
-    <OnboardLayout withBack analytics={ANALYTICS_PAGE} className="min-h-150 min-w-150">
+    <OnboardLayout withBack analytics={ANALYTICS_PAGE}>
       {/* biome-ignore lint/a11y/useAltText: legacy */}
-      <img src={imgPassword} width="960" className="fixed top-62.5 left-32 opacity-30" />
+      <img src={imgPassword} width="960" className="pointer-events-none fixed top-62.5 left-32 hidden opacity-30 sm:block" />
       {passwordExists && (
         <OnboardDialog title={t("You've already set your password")}>
           <div className="flex flex-col gap-8 text-body-secondary">

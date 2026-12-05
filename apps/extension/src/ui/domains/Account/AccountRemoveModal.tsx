@@ -6,7 +6,7 @@ import { Modal } from "@ui/components/Modal"
 import { ModalDialog } from "@ui/components/ModalDialog"
 import { useGlobalOpenClose } from "@ui/hooks/useGlobalOpenClose"
 import { isEqual } from "lodash-es"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Trans, useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router-dom"
 import { BehaviorSubject, distinctUntilChanged } from "rxjs"
@@ -33,11 +33,6 @@ export const useAccountRemoveModal = () => {
     [innerOpen]
   )
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: legacy
-  useEffect(() => {
-    close()
-  }, [selectedAccount, close])
-
   const account = _account ?? selectedAccount
 
   return {
@@ -51,6 +46,13 @@ export const useAccountRemoveModal = () => {
 export const AccountRemoveModal = () => {
   const { t } = useTranslation()
   const { account, close, isOpen } = useAccountRemoveModal()
+  const { selectedAccount } = usePortfolioNavigation()
+  const selectedAddress = selectedAccount?.address
+  const previousAddress = useRef(selectedAddress)
+  useEffect(() => {
+    if (previousAddress.current !== selectedAddress) close()
+    previousAddress.current = selectedAddress
+  }, [selectedAddress, close])
   const navigate = useNavigate()
   const location = useLocation()
 

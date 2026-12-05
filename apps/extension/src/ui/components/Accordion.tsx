@@ -99,6 +99,7 @@ export const Accordion: FC<{
 
   return (
     <motion.div
+      inert={!isOpen}
       className={cn("overflow-y-hidden", className)}
       style={style}
       ref={refContainer}

@@ -4,13 +4,13 @@ Effective December 4, 2026. Project Silt publishes Silt Wallet for Chrome. You c
 
 ## On your device
 
-The extension stores account names, public addresses, network settings and pending transaction references in your browser profile. When you create or import a signing account, the wallet protects its signing material in a local encrypted vault. Passwords unlock the vault or a backup on your device. Recovery words and signing keys stay on your device. A watch-only account stores the public address you enter and its label.
+The extension stores account names, public addresses, network settings and pending transaction references in your browser profile. When you create or import an account with a private key, the wallet protects its signing material in a local encrypted vault. Passwords unlock the vault or a backup on your device. Recovery words and signing keys stay on your device. A watch-only account stores the public address you enter and its label.
 
-You can remove accounts in the wallet or clear the extension's local data by uninstalling it. Keep a recovery phrase or encrypted backup and its password before removing a signing account. An exported backup remains wherever you saved it until you delete it.
+You can remove accounts in the wallet or clear the extension's local data by uninstalling it. Keep a recovery phrase or encrypted backup and its password before removing an account with a private key. An exported backup remains wherever you saved it until you delete it.
 
 ## When you connect
 
-Connecting lets the wallet send queries to the selected node. Those queries can identify the public addresses you view, including watched addresses, and the balances, staking positions or market activity you request. A lookup alone can associate an address with your connection. The node receives the information it needs to answer your request. Your account label and vault password stay in the browser.
+Connecting lets the wallet send queries to the selected node. Those queries can identify the public addresses you view, including watched addresses, and the balances, staking positions or market activity you request. Opening Recent transactions on mainnet sends the selected public address to the transaction index at the same endpoint. With a local node, the wallet reads blocks from that node to find transfers. A lookup can associate an address with your connection. Your account label and vault password stay in the browser.
 
 The mainnet option uses an encrypted connection to `rpc.siltnetwork.org`. Project Silt runs the endpoint through a public relay hosted by DigitalOcean. The relay and its network provider can see connection details such as an IP address and connection times. The published relay and wallet gateway configurations omit per-request access logs. Infrastructure providers may keep their own operational or security records. If you choose a node on your computer, the extension sends its requests to that local endpoint. [DigitalOcean privacy policy](https://www.digitalocean.com/legal/privacy-policy)
 

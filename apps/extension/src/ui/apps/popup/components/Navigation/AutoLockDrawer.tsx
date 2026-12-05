@@ -43,9 +43,9 @@ const AutoLockDrawerContent = () => {
   const { close } = useAutoLockDrawerOpenClose()
 
   return (
-    <div className="flex h-150 w-100 flex-col gap-10 bg-black pt-10 text-body-secondary">
+    <div className="flex h-150 max-h-dvh w-100 max-w-dvw flex-col gap-10 bg-black pt-10 text-body-secondary">
       <div className="flex items-center gap-3 px-8 font-bold text-base text-white">
-        <IconButton onClick={close}>
+        <IconButton aria-label={t("Back to settings")} onClick={close}>
           <ChevronLeftIcon />
         </IconButton>
         <div>{t("Auto-lock Timer")}</div>
@@ -54,7 +54,7 @@ const AutoLockDrawerContent = () => {
       <div className="px-8">
         <p className="text-xs">
           {t(
-            "Set a timer to automatically lock the Talisman wallet extension after the following period of inactivity"
+            "Choose how long Silt Wallet stays unlocked while idle."
           )}
         </p>
       </div>

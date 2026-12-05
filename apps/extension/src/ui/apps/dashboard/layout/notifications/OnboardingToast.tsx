@@ -3,7 +3,7 @@ import { ExtensionButtonIcon, PinIcon } from "@talismn/icons"
 import { notifyCustom } from "@ui/components/Notifications"
 import { useEffect, useMemo } from "react"
 import { Trans, useTranslation } from "react-i18next"
-import { useSearchParams } from "react-router-dom"
+import { useLocation, useSearchParams } from "react-router-dom"
 
 // without this singleton, if the full page loader appears the hook and associated notification may trigger twice
 const CACHE = {
@@ -12,6 +12,7 @@ const CACHE = {
 
 export const OnboardingToast = () => {
   const [searchParams, setSearchParams] = useSearchParams()
+  const { state } = useLocation()
   const { t } = useTranslation()
   const wallet = chrome.runtime.getManifest().name
 
@@ -48,7 +49,7 @@ export const OnboardingToast = () => {
     // The portfolio may already be showing an account or action by the time this mounts.
     const remaining = new URLSearchParams(searchParams)
     remaining.delete("onboarded")
-    setSearchParams(remaining, { replace: true })
+    setSearchParams(remaining, { replace: true, state })
 
     if (CACHE.notified) return
     CACHE.notified = true
@@ -58,7 +59,7 @@ export const OnboardingToast = () => {
       closeButton: true,
       closeOnClick: true,
     })
-  }, [searchParams, setSearchParams, OnboardNotification])
+  }, [searchParams, setSearchParams, state, OnboardNotification])
 
   return null
 }

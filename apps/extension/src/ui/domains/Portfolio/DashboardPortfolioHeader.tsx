@@ -130,11 +130,11 @@ const SelectionScope: FC<{
 
 // Both native Silt and multichain portfolios share the upstream balance card.
 export const PortfolioHeaderCard: FC<{
-  address?: string
+  colorSeed?: string
   className?: string
   children: ReactNode
   elementRef?: RefObject<HTMLDivElement | null>
-}> = ({ address, className, children, elementRef }) => (
+}> = ({ colorSeed, className, children, elementRef }) => (
   <div
     ref={elementRef}
     className={cn(
@@ -142,9 +142,9 @@ export const PortfolioHeaderCard: FC<{
       className
     )}
   >
-    {!!address && (
+    {!!colorSeed && (
       <TalismanOrbRectangle
-        seed={address}
+        seed={colorSeed}
         className="absolute top-0 left-0 z-0 size-full select-none rounded-sm opacity-30"
       />
     )}
@@ -169,7 +169,7 @@ export const DashboardPortfolioHeader: FC<{ className?: string }> = ({ className
   return (
     <PortfolioHeaderCard
       elementRef={headerRef}
-      address={selectedAccounts[0]?.address}
+      colorSeed={selectedAccounts[0]?.address}
       className={className}
     >
       <div className="z-1 flex w-full flex-col gap-4 overflow-hidden font-inter">

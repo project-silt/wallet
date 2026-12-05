@@ -34,6 +34,7 @@ export async function addSiltAccount(request: SiltAccountRequest): Promise<strin
     const identity = await identityFromSeed(secretKey, scheme)
     const account = await keyringStore.addSiltAccount({
       name: name.trim(),
+      keepWatchedName: request.keepWatchedName,
       secretKey,
       address: identity.address,
       mnemonic,
@@ -91,7 +92,7 @@ export async function signSilt(request: SiltSignatureRequest): Promise<SiltTrans
   if (!password) throw new Error("Unlock your wallet first.")
   const account = await keyringStore.getAccount(request.address)
   if (account?.type !== "keypair" || account.curve !== "silt-ml-dsa-65")
-    throw new Error("Select an ML-DSA-65 Silt signing account. Historical accounts are read only.")
+    throw new Error("Choose a Silt account that can send transactions. Watch-only and historical accounts are read only.")
   const call = request.request
   const target = request.kind === "transfer" ? call.to :
     request.kind === "stake" && (call.operation === "nominate" || call.operation === "delegate") ? call.validator : undefined
@@ -129,7 +130,7 @@ export async function exportSiltBackup(address: string, password: string, backup
     account?.type !== "keypair" ||
     !["silt-ml-dsa-65", "silt-sr25519"].includes(account.curve)
   )
-    throw new Error("Select a Silt signing account.")
+    throw new Error("Choose a Silt account with an encrypted key backup available.")
   const key = await keyringStore.getAccountSecretKey(account.address, localPassword)
   try {
     const backup = await encryptSpendingKey(

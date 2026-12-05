@@ -1,3 +1,4 @@
+import type { Account } from "@core/domains/keyring/exports"
 import { generateMnemonic } from "@talismn/crypto"
 import { api } from "@ui/api"
 import { Button } from "@ui/components/Button"
@@ -19,6 +20,7 @@ export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
   const [params] = useSearchParams()
   const [mode, setMode] = useState<Mode>("choose")
   const [name, setName] = useState("Silt account")
+  const [nameEdited, setNameEdited] = useState(false)
   const [words, setWords] = useState("")
   const [address, setAddress] = useState("")
   const [file, setFile] = useState<File>()
@@ -31,11 +33,12 @@ export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [includeInPortfolio, setIncludeInPortfolio] = useState(true)
-  const [existing, setExisting] = useState(false)
+  const [accounts, setAccounts] = useState<Account[]>([])
+  const watchedMatch = mode === "watch" && accounts.find((account) => account.address === address.trim())
 
   useEffect(
     () =>
-      api.accountsSubscribe((accounts) => setExisting(accounts.some(isSiltAccount))),
+      api.accountsSubscribe((accounts) => setAccounts(accounts.filter(isSiltAccount))),
     []
   )
   useEffect(() => {
@@ -71,6 +74,7 @@ export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
     setAddress("")
     setIncludeInPortfolio(onboarding && params.get("add") !== "1")
     setName(next === "watch" ? "Watched account" : "Silt account")
+    setNameEdited(false)
     setParsed(undefined)
     setFile(undefined)
     setBackupPassword("")
@@ -84,9 +88,17 @@ export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
     else onOnboarded?.()
   }
   const watchAddress = () => enter("watch")
+  const goBack = () => {
+    if (mode !== "verify") return enter("choose")
+    setAnswer("")
+    setError("")
+    setRevealed(false)
+    setMode("create")
+  }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (busy) return
+    if (watchedMatch) return complete(watchedMatch.address)
     setError("")
     setBusy(true)
     try {
@@ -110,6 +122,7 @@ export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
         savedAddress = await api.siltAddAccount({
           source: "backup",
           name,
+          keepWatchedName: !nameEdited,
           scheme: "ml-dsa-65",
           vault: parsed.vault,
           backupPassword,
@@ -118,6 +131,7 @@ export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
         savedAddress = await api.siltAddAccount({
           source: "mnemonic",
           name,
+          keepWatchedName: mode === "restore" && !nameEdited,
           scheme: "ml-dsa-65",
           mnemonic: words,
         })
@@ -162,7 +176,7 @@ export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
           >
             Watch a Silt address
           </Button>
-          {existing && onboarding && params.get("add") !== "1" && (
+          {accounts.length > 0 && onboarding && params.get("add") !== "1" && (
             <Button onClick={() => complete()}>Continue with saved account</Button>
           )}
         </div>
@@ -195,7 +209,8 @@ export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
             <FormFieldInputText
               id={mode === "watch" ? "silt-watch-name" : undefined}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              disabled={busy || Boolean(watchedMatch)}
+              onChange={(e) => { setName(e.target.value); setNameEdited(true) }}
               required
               maxLength={80}
             />
@@ -206,14 +221,22 @@ export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
               <FormFieldInputText
                 id="silt-watch-address"
                 value={address}
+                disabled={busy}
                 placeholder="5…"
                 required
                 autoCapitalize="none"
+                spellCheck={false}
+                aria-describedby={watchedMatch ? "silt-watch-match" : error ? "silt-account-error" : undefined}
                 onChange={(e) => { setAddress(e.target.value); setError("") }}
               />
             </label>
           )}
-          {mode === "watch" && (!onboarding || params.get("add") === "1") && (
+          {watchedMatch && (
+            <p id="silt-watch-match" role="status" className="wrap-anywhere">
+              You already have this address in your wallet as {watchedMatch.name}.
+            </p>
+          )}
+          {mode === "watch" && !watchedMatch && (!onboarding || params.get("add") === "1") && (
             <label className="flex items-center gap-3">
               <input type="checkbox" checked={includeInPortfolio} onChange={(event) => setIncludeInPortfolio(event.target.checked)} />
               Include this balance in my portfolio total
@@ -226,10 +249,13 @@ export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
               <FormFieldInputText
                 data-testid="silt-verify-word"
                 value={answer}
-                onChange={(e) => setAnswer(e.target.value)}
+                disabled={busy}
+                onChange={(e) => { setAnswer(e.target.value); setError("") }}
                 required
                 spellCheck={false}
                 autoCapitalize="none"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "silt-account-error" : undefined}
               />
             </label>
           )}
@@ -243,6 +269,7 @@ export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
                 spellCheck={false}
                 autoCapitalize="none"
                 value={words}
+                disabled={busy}
                 onChange={(e) => {
                   setWords(e.target.value)
                   setError("")
@@ -275,6 +302,7 @@ export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
                     if (!selected) return
                     setError("")
                     setParsed(undefined)
+                    setBackupPassword("")
                     setFile(selected)
                     e.target.value = ""
                   }}
@@ -291,11 +319,15 @@ export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
                 Backup password
                 <FormFieldInputText
                   data-testid="silt-backup-password"
-                  aria-describedby="silt-backup-password-help"
+                  aria-describedby={parsed && error ? "silt-backup-password-help silt-account-error" : "silt-backup-password-help"}
                   type="password"
                   required
                   value={backupPassword}
-                  onChange={(e) => setBackupPassword(e.target.value)}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setBackupPassword(e.target.value)
+                    if (parsed) setError("")
+                  }}
                 />
               </label>
               <p id="silt-backup-password-help" className="text-sm text-body-secondary">
@@ -308,18 +340,23 @@ export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
               {error}
             </p>
           )}
-          <Button
-            primary
-            processing={busy}
-            disabled={busy || !name.trim() || (mode === "watch" && !address.trim()) ||
-              (mode === "backup" && (!parsed || file !== parsed.file || !backupPassword))}
-            id={mode === "watch" ? "silt-watch-save" : undefined}
-            data-testid="silt-save-account"
-            type="submit"
-          >
-            {mode === "watch" ? "Watch address" : mode === "verify" ? "Create account" : "Restore account"}
-          </Button>
-          <Button type="button" disabled={busy} onClick={() => enter("choose")}>
+          {watchedMatch ? (
+            <Button primary type="submit">Open saved account</Button>
+          ) : (
+            <Button
+              primary
+              processing={busy}
+              disabled={busy || !name.trim() || (mode === "watch" && !address.trim()) ||
+                (mode === "verify" && !answer.trim()) || (mode === "restore" && !words.trim()) ||
+                (mode === "backup" && (!parsed || file !== parsed.file || !backupPassword))}
+              id={mode === "watch" ? "silt-watch-save" : undefined}
+              data-testid="silt-save-account"
+              type="submit"
+            >
+              {mode === "watch" ? "Watch address" : mode === "verify" ? "Create account" : "Restore account"}
+            </Button>
+          )}
+          <Button type="button" disabled={busy} onClick={goBack}>
             Back
           </Button>
         </form>
@@ -341,7 +378,7 @@ export function SiltAccountPage() {
     []
   )
   return (
-    <OnboardLayout className="min-h-150 min-w-150">
+    <OnboardLayout>
       {loggedIn === true ? (
         <SiltAccountForm onOnboarded={setOnboarded} />
       ) : loggedIn === false ? (

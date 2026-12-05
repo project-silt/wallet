@@ -6,7 +6,7 @@ The wallet privacy policy explains what stays on your device, what the node rece
 
 ## Install
 
-For a standalone mainnet wallet, download the ZIP from [Silt Wallet releases](https://github.com/project-silt/wallet/releases) and verify its signed checksum using the release instructions. The original chain bundle has a separate signed manifest. In Chrome or Brave, open **Extensions**, enable **Developer mode**, and choose **Load unpacked**. Select the directory that directly contains `manifest.json`. Choose **Get Started** and set a vault password. You can then watch an address, create a signing account, or restore a browser wallet backup. To watch a CLI mining account, paste its public receiving address. [Wallet user guide](https://project-silt.github.io/docs/browser-wallet.html) · [Verify a Silt release](https://github.com/project-silt/silt/blob/main/packages/silt-testnet/RELEASE-MANIFEST.md)
+For a standalone mainnet wallet, download the ZIP from [Silt Wallet releases](https://github.com/project-silt/wallet/releases) and verify its signed checksum using the release instructions. The original chain bundle has a separate signed manifest. In Chrome or Brave, open **Extensions**, enable **Developer mode**, and choose **Load unpacked**. Select the directory that directly contains `manifest.json`. Choose **Get Started** and set a vault password. You can then watch an address, create an account, or restore a browser wallet backup. To watch a CLI mining account, paste its public receiving address. [Wallet user guide](https://project-silt.github.io/docs/browser-wallet.html) · [Verify a Silt release](https://github.com/project-silt/silt/blob/main/packages/silt-testnet/RELEASE-MANIFEST.md)
 
 ## Build
 

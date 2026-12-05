@@ -96,6 +96,21 @@ function hash(value) {
   return value.toLowerCase();
 }
 
+export async function readJsonResponse(response, limit) {
+  const stream = response.body.getReader(), chunks = [];
+  let length = 0;
+  while (true) {
+    const {done, value} = await stream.read(); if (done) break;
+    length += value.length;
+    if (length > limit) { await stream.cancel(); throw new Error("Response exceeds the wallet limit."); }
+    chunks.push(value);
+  }
+  const raw = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) { raw.set(chunk, offset); offset += chunk.length; }
+  return JSON.parse(decoder.decode(raw));
+}
+
 export async function rpc(endpoint, method, ...params) {
   const response = await fetch(endpoint, {
     method: "POST", headers: {"Content-Type": "application/json"}, credentials: "omit", redirect: "error",
@@ -103,18 +118,7 @@ export async function rpc(endpoint, method, ...params) {
     body: JSON.stringify({jsonrpc: "2.0", id: 1, method, params})
   });
   check(response.ok, "RPC request failed (HTTP " + response.status + ").");
-  const stream = response.body.getReader(), chunks = [];
-  let length = 0;
-  while (true) {
-    const {done, value} = await stream.read(); if (done) break;
-    length += value.length;
-    if (length > RPC_LIMIT) { await stream.cancel(); throw new Error("RPC response exceeds the wallet limit."); }
-    chunks.push(value);
-  }
-  const raw = new Uint8Array(length);
-  let offset = 0;
-  for (const chunk of chunks) { raw.set(chunk, offset); offset += chunk.length; }
-  const reply = JSON.parse(decoder.decode(raw));
+  const reply = await readJsonResponse(response, RPC_LIMIT);
   check(reply.jsonrpc === "2.0" && reply.id === 1, "Node returned a mismatched RPC response.");
   // The pinned SDK reports a failed fee/prepayment simulation before pool admission.
   // A timeout, "already imported", or stale nonce can still correspond to a real

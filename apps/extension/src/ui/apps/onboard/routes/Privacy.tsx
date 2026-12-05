@@ -47,9 +47,9 @@ export const PrivacyPage = () => {
   }, [])
 
   return (
-    <OnboardLayout withBack analytics={ANALYTICS_PAGE} className="min-h-137.5 min-w-150">
-      <img src={imgAnalyticsSwitch} className="fixed top-80 left-80" alt="" />
-      <img src={imgAnalyticsFlower} className="fixed right-10 bottom-32" alt="" />
+    <OnboardLayout withBack analytics={ANALYTICS_PAGE}>
+      <img src={imgAnalyticsSwitch} className="pointer-events-none fixed hidden sm:block top-80 left-80" alt="" />
+      <img src={imgAnalyticsFlower} className="pointer-events-none fixed hidden sm:block right-10 bottom-32" alt="" />
       <OnboardDialog title={t("Manage your privacy")}>
         <Trans t={t}>
           <div className="flex flex-col gap-8">

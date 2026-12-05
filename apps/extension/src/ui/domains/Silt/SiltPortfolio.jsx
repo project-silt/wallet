@@ -2,7 +2,7 @@ import { getSiltNetwork } from "@core/domains/accounts/silt-network"
 import { useSetting } from "@ui/state/settings"
 import { isAccountPortfolio } from "@core/domains/keyring/exports"
 import { encodeAddress } from "@polkadot/util-crypto"
-import { ArrowDownLeftIcon, ArrowUpRightIcon, AwardIcon, BarChart2Icon, ClockIcon, EyeIcon, InfoIcon, LayersIcon, PlusIcon, PocketIcon, RepeatIcon, SettingsIcon, ShieldIcon } from "@talismn/icons"
+import { ArrowDownLeftIcon, ArrowUpRightIcon, AwardIcon, BarChart2Icon, ChevronDownIcon, ClockIcon, EyeIcon, InfoIcon, LayersIcon, PlusIcon, PocketIcon, RepeatIcon, SettingsIcon, ShieldIcon } from "@talismn/icons"
 import { PortfolioHeaderCard } from "@ui/domains/Portfolio/DashboardPortfolioHeader"
 import { Action as DashboardAction } from "@ui/apps/dashboard/DashboardTopActions"
 import { Action as PopupAction } from "@ui/apps/popup/components/TopActions"
@@ -15,7 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ui/components/Tooltip"
 import { AccountIcon } from "@ui/domains/Account/AccountIcon"
 import { TextQrCode } from "@ui/domains/CopyAddress/TextQrCode"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { useSearchParams } from "react-router-dom"
+import { useLocation, useSearchParams } from "react-router-dom"
 import {
   connect,
   forgetPending,
@@ -30,6 +30,8 @@ import {
 } from "./ledger"
 import { orderPageView, turnOrderPage } from "./chain/network.js"
 import { createSiltAccount, useSiltSelection } from "./selection"
+
+import { AccountHistory } from "./AccountHistory"
 
 import "./portfolio.css"
 
@@ -81,7 +83,19 @@ function usePrivateUnits() {
   return (value) => hideBalances ? "••••" : formatUnits(value)
 }
 
+function BalanceNumber({ value }) {
+  const decimal = value.indexOf(".")
+  if (decimal < 0) return value
+  return <>{value.slice(0, decimal)}<wbr /><span className="silt-fraction">{value.slice(decimal)}</span></>
+}
+
+function AddressPreview({ address }) {
+  return <span className="silt-address-short" title={address}>{address.slice(0, 6)}<span className="silt-address-extra">{address.slice(6, 8)}</span>…<span className="silt-address-extra">{address.slice(-8, -6)}</span>{address.slice(-6)}</span>
+}
+
 const human = (error) => (error instanceof Error ? error.message : String(error))
+const accountName = (account) => account.name || "Silt account"
+const accountWithAddress = (account) => accountName(account) + " · " + account.address.slice(0, 8) + "…" + account.address.slice(-8)
 
 function Field({ label, id, value, onChange, ...props }) {
   return (
@@ -200,7 +214,8 @@ export function SiltNetworkSettings({ onConnected = () => {} }) {
   const [saved, setSaved] = useState(null)
   const [endpoint, setEndpoint] = useState("")
   const [pin, setPin] = useState("")
-  const [advanced, setAdvanced] = useState(!publicNetwork)
+  const [advancedChoice, setAdvancedChoice] = useState(null)
+  const advanced = advancedChoice ?? (!publicNetwork || Boolean(saved && saved.endpoint !== publicNetwork.endpoint))
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const localPresets = networkPresets.filter(item => item.endpoint !== publicNetwork?.endpoint)
@@ -215,7 +230,6 @@ export function SiltNetworkSettings({ onConnected = () => {} }) {
       if (config && config.endpoint !== publicNetwork?.endpoint) {
         setEndpoint(config.endpoint)
         setPin(config.genesis)
-        setAdvanced(true)
       }
     }).catch(error => { if (current) setError(human(error)) })
     return () => { current = false }
@@ -242,7 +256,7 @@ export function SiltNetworkSettings({ onConnected = () => {} }) {
   }
 
   return (
-    <section aria-labelledby="silt-network-title" className="flex max-w-180 flex-col gap-6">
+    <section id="silt-network-panel" aria-labelledby="silt-network-title" className="flex max-w-180 flex-col gap-6">
       <h2 id="silt-network-title" className="font-bold text-lg">Silt Network</h2>
       <p role="status">Selected network: {activePreset?.name || (saved ? "Custom Silt node" : "None")}</p>
       {advanced && saved && !activePreset && <p className="break-all text-sm">{saved.endpoint}</p>}
@@ -252,23 +266,28 @@ export function SiltNetworkSettings({ onConnected = () => {} }) {
           {activePreset?.endpoint === publicNetwork.endpoint ? `Retry ${publicNetwork.name}` : `Use ${publicNetwork.name}`}
         </Button>
       )}
-      <details open={advanced} onToggle={event => setAdvanced(event.currentTarget.open)}>
-        <summary className="cursor-pointer py-2">Advanced</summary>
-        <form className="mt-4 flex flex-col gap-5" onSubmit={event => {
-          event.preventDefault()
-          if (!busy) void activate(endpoint, pin)
-        }}>
-          <Select label="Silt development network" id="silt-network-preset"
-            value={preset?.endpoint || "custom"}
-            choices={[["custom", "Custom local node"], ...localPresets.map(item => [item.endpoint, item.name])]}
-            onChange={value => chooseEndpoint(value === "custom" ? "" : value)} />
-          <Field id="silt-endpoint" label="Local RPC endpoint" value={endpoint}
-            onChange={chooseEndpoint} placeholder="http://127.0.0.1:9944/" required />
-          <Field id="silt-genesis" label="Genesis hash" value={pin} onChange={setPin}
-            placeholder="Optional for a new local endpoint" />
-          <Button primary small type="submit" id="silt-connect" processing={busy}>Connect local node</Button>
-        </form>
-      </details>
+      <div>
+        <button type="button" className="flex items-center gap-2 py-2" aria-expanded={advanced}
+          aria-controls="silt-network-advanced" onClick={() => setAdvancedChoice(!advanced)}>
+          <ChevronDownIcon className={advanced ? "rotate-180" : ""} aria-hidden="true" />Advanced
+        </button>
+        <div id="silt-network-advanced" hidden={!advanced}>
+          <form className="mt-4 flex flex-col gap-5" onSubmit={event => {
+            event.preventDefault()
+            if (!busy) void activate(endpoint, pin)
+          }}>
+            <Select label="Silt development network" id="silt-network-preset"
+              value={preset?.endpoint || "custom"}
+              choices={[["custom", "Custom local node"], ...localPresets.map(item => [item.endpoint, item.name])]}
+              onChange={value => chooseEndpoint(value === "custom" ? "" : value)} />
+            <Field id="silt-endpoint" label="Local RPC endpoint" value={endpoint}
+              onChange={chooseEndpoint} placeholder="http://127.0.0.1:9944/" required />
+            <Field id="silt-genesis" label="Genesis hash" value={pin} onChange={setPin}
+              placeholder="Optional for a new local endpoint" />
+            <Button primary small type="submit" id="silt-connect" processing={busy}>Connect local node</Button>
+          </form>
+        </div>
+      </div>
       <p className="text-sm text-body-secondary">The selected Silt node receives the public addresses you look up.</p>
       {error && <p role="alert" className="text-alert-error">{error}</p>}
     </section>
@@ -307,7 +326,7 @@ function OrderPage({ book, section, children }) {
 function MarketDepth({ book, ticker }) {
   if (!book) return null
   return (
-    <div className="grid grid-cols-2 gap-8">
+    <div className="silt-market-depth">
       {[["Bids","Buy",book.bids],["Asks","Sell",book.asks]].map(([label, section, firstLevels]) => (
         <section key={[book.genesis, book.account, ticker, section].join("/")}>
           <h3 className="font-bold text-body-secondary">{label}</h3>
@@ -355,7 +374,14 @@ function OpenOrderPicker({ book, ticker, value, onChange }) {
   </>
 }
 
-function SiltAccountView({ account, available, hasMultipleAccounts, classicalAddresses, area, go, setAccount }) {
+function NetworkSettingsButton({ open, onClick, disabled }) {
+  return <button className="silt-icon-action" id="silt-network" type="button"
+    aria-label="Silt network settings" title={open ? "Close Silt network settings" : "Silt network settings"}
+    aria-expanded={open} aria-controls={open ? "silt-network-panel" : undefined}
+    disabled={disabled} onClick={onClick}><SettingsIcon aria-hidden="true" /></button>
+}
+
+function SiltAccountView({ account, available, hasMultipleAccounts, classicalAddresses, area, go, setAccount, settingsOpen, toggleSettings }) {
   const privateUnits = usePrivateUnits()
   const [ticker, setTicker] = useState(""),
     [subnetCursors, setSubnetCursors] = useState([null]),
@@ -378,6 +404,9 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
   const watchOnly = account.type === "watch-only" || historical
   const address = account.address,
     kind = { send: "transfer", markets: "trade", stake: "stake", plans: "plan" }[area]
+  const savedRecipients = available.filter(a => a.address !== address && !classicalAddresses.has(a.address))
+  const names = new Map()
+  for (const a of available) names.set(accountName(a), (names.get(accountName(a)) || 0) + 1)
   const symbol = ticker || (area === "send" || area === "stake" ? "SILT" : view?.asset || "")
   const modes = area === "stake" ? options[symbol === "SILT" ? "native" : "alpha"] : options[area]
   const availableModes = Object.entries(modes || {}).filter(([action]) =>
@@ -517,6 +546,7 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
       )
       if (active.current) {
         setReview(null)
+        if (kind === "transfer") setForm(empty)
         setReceiptTracking(true)
         reloadView()
       }
@@ -555,29 +585,29 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
 
   return (
     <div id="silt-portfolio" className={`flex w-full min-w-0 flex-col gap-8${IS_POPUP ? " silt-popup" : ""}`}>
-      <PortfolioHeaderCard address={address} className="silt-wallet-card">
+      <PortfolioHeaderCard colorSeed={address} className="silt-wallet-card">
         <div className="silt-identity">
           <AccountIcon address={address} className="silt-identicon" />
           <div className="silt-account-picker">
             <select aria-label="Silt account" title={account.name || "Silt account"} value={address}
               onChange={(event) => setAccount(event.target.value)}>
               {hasMultipleAccounts && <option value="">All Accounts</option>}
-              {available.map((a) => <option key={a.address} value={a.address}>{a.name || "Silt account"}</option>)}
+              {available.map((a) => <option key={a.address} value={a.address}>{names.get(accountName(a)) > 1 ? accountWithAddress(a) : accountName(a)}</option>)}
             </select>
-            <span className="silt-address-short" title={address}>{address.slice(0, 8)}…{address.slice(-8)}</span>
+            <AddressPreview address={address} />
           </div>
           <button className="silt-icon-action" type="button" aria-label="Create or import account" title="Create or import account" onClick={createSiltAccount}><PlusIcon /></button>
-          <button className="silt-icon-action" id="silt-network" type="button" aria-label="Silt network settings" title="Silt network settings" onClick={() => setArea("network")}><SettingsIcon /></button>
+          <NetworkSettingsButton open={settingsOpen} onClick={toggleSettings} disabled={busy} />
         </div>
         <div className="silt-hero-main">
           <dl className="silt-free-balance">
             <div><dt>Free balance <Help label="Free balance">SILT available to transfer, trade, stake, or pay fees.</Help></dt>
-              <dd><strong id="silt-balance">{view ? privateUnits(view.wallet.free) : "—"}</strong> <span>SILT</span></dd>
+              <dd><strong id="silt-balance"><BalanceNumber value={view ? privateUnits(view.wallet.free) : "—"} /></strong> <span>SILT</span></dd>
             </div>
           </dl>
           <div className="silt-access" id={watchOnly ? "silt-watch-only" : undefined}>
             {watchOnly ? <EyeIcon aria-hidden="true" /> : <ShieldIcon aria-hidden="true" />}
-            {historical ? "Historical · read only" : watchOnly ? "Watch only" : "Signing account"}
+            {historical ? "Historical · read only" : watchOnly ? "Watch only" : "Account"}
           </div>
         </div>
         <div className="silt-hero-actions">
@@ -603,7 +633,7 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
         ))}
       </nav>
 
-      {area === "network" ? (
+      {settingsOpen ? (
         <SiltNetworkSettings onConnected={() => setArea("overview")} />
       ) : area === "receive" ? (
         <section className="flex flex-col items-center gap-6 rounded bg-grey-900 p-8">
@@ -630,6 +660,7 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
         </section>
       ) : (
         <>
+          {area === "activity" && <AccountHistory address={address} receipt={view?.receipt} units={privateUnits} />}
           {!view && (
             <div className="flex flex-col gap-4">
               <p className="text-body-secondary">
@@ -641,7 +672,7 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
               {!reading && (
                 <div className="flex flex-wrap gap-4">
                   {readError && <Button small onClick={() => { setReading(true); reloadView() }}>Retry</Button>}
-                  <Button small onClick={() => setArea("network")}>Silt Network</Button>
+                  <Button small onClick={toggleSettings}>Silt Network</Button>
                 </div>
               )}
             </div>
@@ -685,7 +716,7 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
                   Waiting for a finalized transaction receipt.
                 </p>
               ) : (
-                view.receipt && (
+                area !== "activity" && view.receipt && (
                   <p role="status" id="silt-receipt" className="break-words text-sm">
                     {view.receipt.error || "Transaction finalized"} · Block {view.receipt.height}
                     {view.receipt.fee != null &&
@@ -724,11 +755,6 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
                     Stop tracking this transaction
                   </Button>
                 </details>
-              )}
-              {area === "activity" && !view.pending && !view.receipt && (
-                <p className="text-body-secondary">
-                  No Silt transaction receipts for this account on this device.
-                </p>
               )}
               {review ? (
                 <form onSubmit={sign} className="flex flex-col gap-5 rounded bg-grey-900 p-6">
@@ -814,13 +840,13 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
                       <ValidatorPositions stake={view.stake} asset={symbol}
                         onPrevious={validatorCursors.length > 1 ? () => setValidatorCursors(validatorCursors.slice(0, -1)) : undefined}
                         onNext={view.stake.next ? () => setValidatorCursors([...validatorCursors, view.stake.next]) : undefined} />
-                      {watchOnly && <p className="silt-read-only"><EyeIcon aria-hidden="true" />This address is watch only. Its owner manages stake from a signing wallet.</p>}
+                      {watchOnly && <p className="silt-read-only"><EyeIcon aria-hidden="true" />Watch only. To change stake, open the wallet that controls this address.</p>}
                     </>}
                     {kind &&
                     !watchOnly &&
                     view.snap.pos &&
                     (tickers.length || (area === "plans" && view.plan)) ? (
-                      <form className="flex flex-col gap-5" onSubmit={reviewAction}>
+                      <form className="silt-transaction-form flex flex-col" onSubmit={reviewAction}>
                         {modes && (
                           <Select
                             id="silt-operation"
@@ -833,7 +859,14 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
                             }}
                           />
                         )}
-                        {area === "send" && (
+                        {area === "send" && <>
+                          {savedRecipients.length > 0 && <Select
+                            label="Send to a saved account"
+                            id="silt-saved-recipient"
+                            value={savedRecipients.some(a => a.address === form.to) ? form.to : ""}
+                            choices={[["", "Enter an address"], ...savedRecipients.map(a => [a.address, accountWithAddress(a)])]}
+                            onChange={update("to")}
+                          />}
                           <Field
                             label="Silt receiving address"
                             id="silt-to"
@@ -841,7 +874,7 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
                             onChange={update("to")}
                             required
                           />
-                        )}
+                        </>}
                         {area === "stake" &&
                           ["delegate", "undelegate", "nominate"].includes(operation) && (
                             <>
@@ -1001,52 +1034,77 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
   )
 }
 
-function AllAccounts({ all, classicalAddresses, area, go, setAccount, folderName }) {
+function AllAccounts({ all, classicalAddresses, area, go, setAccount, folderName, settingsOpen, toggleSettings }) {
   const privateUnits = usePrivateUnits()
-  const [revision, refresh] = useState(0)
+  const refresh = useRef(null)
   const [snapshot, setSnapshot] = useState(null)
-  const [status, setStatus] = useState("")
-  const [loading, setLoading] = useState(false)
+  const [status, setStatus] = useState("Reading balances…")
+  const [loading, setLoading] = useState(true)
   useEffect(() => {
-    if (area !== "overview") return
+    if (area !== "overview" || settingsOpen) return
     let current = true
+    let inFlight = false
     const addresses = all.map(a => a.address)
     setSnapshot(null)
     setLoading(true)
     setStatus("Reading balances…")
-    portfolioFreeBalances(addresses, () => current).then(result => {
-      if (!current) return
-      setSnapshot(result)
-      setStatus(result ? "" : "Connect a Silt network to view balances.")
-    }).catch(error => {
-      if (current) setStatus(human(error))
-    }).finally(() => {
-      if (current) setLoading(false)
-    })
-    return () => { current = false }
-  }, [all, area, revision])
+    async function read() {
+      if (inFlight) return
+      inFlight = true
+      setLoading(true)
+      try {
+        const result = await portfolioFreeBalances(addresses, () => current)
+        if (current) {
+          setSnapshot(result)
+          setStatus(result ? "" : "Connect a Silt network to view balances.")
+        }
+      } catch (error) {
+        if (current) {
+          setSnapshot(null)
+          setStatus(human(error))
+        }
+      } finally {
+        inFlight = false
+        if (current) setLoading(false)
+      }
+    }
+    const readVisible = () => { if (!document.hidden) void read() }
+    refresh.current = read
+    void read()
+    const timer = setInterval(readVisible, 15000)
+    document.addEventListener("visibilitychange", readVisible)
+    return () => {
+      current = false
+      refresh.current = null
+      clearInterval(timer)
+      document.removeEventListener("visibilitychange", readVisible)
+    }
+  }, [all, area, settingsOpen])
   const included = all.filter(isAccountPortfolio)
   const total = snapshot && included.every(a => typeof snapshot.balances.get(a.address) === "bigint")
     ? included.reduce((sum, a) => sum + snapshot.balances.get(a.address), 0n) : null
   return (
-    <section id="silt-portfolio" aria-labelledby="silt-all-title" className="flex w-full min-w-0 flex-col">
-      <div className="silt-identity">
-        <h1 id="silt-all-title" className="grow font-bold text-xl">{folderName || "All Accounts"}</h1>
-        <button className="silt-icon-action" type="button" aria-label="Create or import account" onClick={createSiltAccount}><PlusIcon /></button>
-        <button className="silt-icon-action" type="button" aria-label="Silt network settings" onClick={() => go("network")}><SettingsIcon /></button>
-      </div>
-      {area === "network" && <SiltNetworkSettings onConnected={() => go("overview")} />}
-      {area === "activity" && <p>Choose an account to view its latest transaction.</p>}
-      {area === "markets" && <p>Choose an account to view its markets.</p>}
-      {area === "overview" && <div className="silt-position-card">
-        <h2>SILT portfolio free balance</h2>
-        <strong>{total === null ? "—" : privateUnits(total) + " SILT"}</strong>
-        <div className="silt-muted" role="status">{snapshot
-          ? (snapshot.endpoint === publicNetwork?.endpoint ? publicNetwork.name : snapshot.snap.name) + " · " + (snapshot.snap.provisional ? "Mined" : "Finalized") + " · Block " + snapshot.snap.height.toLocaleString()
-          : status}</div>
-        {snapshot && total === null && <p className="silt-muted">Some balances are unavailable.</p>}
-        <button type="button" className="underline" disabled={loading} onClick={() => refresh(n => n + 1)}>{snapshot ? "Refresh balances" : "Retry"}</button>
-      </div>}
+    <section id="silt-portfolio" aria-labelledby="silt-all-title" className={`flex w-full min-w-0 flex-col${IS_POPUP ? " silt-popup" : ""}`}>
+      <PortfolioHeaderCard colorSeed="silt-portfolio" className="silt-wallet-card">
+        <div className="silt-identity">
+          <h1 id="silt-all-title" className="grow truncate font-bold text-xl">{folderName || "All Accounts"}</h1>
+          <button className="silt-icon-action" type="button" aria-label="Create or import account" onClick={createSiltAccount}><PlusIcon /></button>
+          <NetworkSettingsButton open={settingsOpen} onClick={toggleSettings} />
+        </div>
+        {area === "overview" && !settingsOpen && <div className="silt-all-balance">
+          <h2>SILT portfolio free balance</h2>
+          <div className="silt-free-balance"><strong><BalanceNumber value={total === null ? "—" : privateUnits(total)} /></strong> SILT</div>
+          <div className="silt-muted" role="status">{snapshot
+            ? (snapshot.endpoint === publicNetwork?.endpoint ? publicNetwork.name : snapshot.snap.name) + " · " + (snapshot.snap.provisional ? "Mined" : "Finalized") + " · Block " + snapshot.snap.height.toLocaleString()
+            : status}</div>
+          {snapshot && total === null && <p className="silt-muted">Some balances are unavailable.</p>}
+          <button type="button" className="underline" disabled={loading}
+            onClick={() => refresh.current?.()}>{loading ? "Refreshing…" : snapshot ? "Refresh balances" : "Retry"}</button>
+        </div>}
+      </PortfolioHeaderCard>
+      {settingsOpen && <SiltNetworkSettings onConnected={() => go("overview")} />}
+      {!settingsOpen && area === "activity" && <p>Choose an account to view its recent transactions.</p>}
+      {!settingsOpen && area === "markets" && <p>Choose an account to view its markets.</p>}
       {all.length === 0 && <p>No Silt accounts in this folder.</p>}
       <ul className="silt-account-list">
         {all.map((a) => (
@@ -1055,15 +1113,15 @@ function AllAccounts({ all, classicalAddresses, area, go, setAccount, folderName
               <AccountIcon address={a.address} className="silt-identicon" />
               <span className="min-w-0">
                 <strong className="block truncate">{a.name || "Account"}</strong>
-                <span className="silt-address-short" title={a.address}>{a.address.slice(0, 8)}…{a.address.slice(-8)}</span>
+                <AddressPreview address={a.address} />
               </span>
               <span className="silt-account-access">{
                 classicalAddresses.has(a.address) ? "Historical · read only"
-                  : a.type === "watch-only" ? "Watch only" : "Signing account"
+                  : a.type === "watch-only" ? "Watch only" : "Account"
               }
                 {area === "overview" && <span className="block">{
                   typeof snapshot?.balances.get(a.address) === "bigint"
-                    ? privateUnits(snapshot.balances.get(a.address)) + " SILT"
+                    ? <><BalanceNumber value={privateUnits(snapshot.balances.get(a.address))} /> SILT</>
                     : snapshot ? "Unavailable" : "—"
                 }</span>}
                 {!isAccountPortfolio(a) && <span className="block">Excluded from total</span>}
@@ -1077,8 +1135,9 @@ function AllAccounts({ all, classicalAddresses, area, go, setAccount, folderName
 }
 
 export function SiltPortfolio() {
-  const { all, selected, available, showAll, folderName, classicalAddresses } = useSiltSelection()
+  const { all, selected, available, showAll, folderName, classicalAddresses, unavailable } = useSiltSelection()
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
   const [networkRevision, setNetworkRevision] = useState(0)
   useLayoutEffect(() => {
     const onNetworkChange = (changes, storageArea) => {
@@ -1092,6 +1151,12 @@ export function SiltPortfolio() {
   }, [])
   const requested = params.get("silt"),
     area = areas.includes(requested) ? requested : "overview"
+  const settingsOpen = area === "network" || location.state?.siltNetworkOpen === true
+  function toggleSettings() {
+    if (area === "network") return go("overview")
+    // Keep the current account, page and unfinished form when inspecting network settings.
+    setParams(params, { replace: true, state: { ...location.state, siltNetworkOpen: !settingsOpen } })
+  }
   function go(value) {
     const next = new URLSearchParams(params)
     if (selected) next.set("account", selected.address)
@@ -1106,8 +1171,19 @@ export function SiltPortfolio() {
     if (!showAll || !["activity", "markets"].includes(area)) next.delete("silt")
     setParams(next)
   }
-  if (showAll) return <AllAccounts key={networkRevision} all={all} classicalAddresses={classicalAddresses}
-    area={area} go={go} setAccount={setAccount} folderName={folderName} />
+  if (unavailable) return (
+    <section id="silt-portfolio" className="flex flex-col gap-4">
+      <h1 className="font-bold text-xl">{unavailable} unavailable</h1>
+      <p>This {unavailable.toLowerCase()} is no longer in this wallet.</p>
+      <Button onClick={() => {
+        const next = new URLSearchParams(params)
+        for (const field of ["account", "folder", "silt"]) next.delete(field)
+        setParams(next, { replace: true })
+      }}>View portfolio</Button>
+    </section>
+  )
+  if (showAll) return <AllAccounts key={networkRevision + "/" + (params.get("folder") || "")} all={all} classicalAddresses={classicalAddresses}
+    area={area} go={go} setAccount={setAccount} folderName={folderName} settingsOpen={settingsOpen} toggleSettings={toggleSettings} />
   if (!selected) return (
     <section id="silt-portfolio" className="flex flex-col gap-4">
       {area === "network" ? <SiltNetworkSettings onConnected={() => go("overview")} /> : <>
@@ -1120,11 +1196,13 @@ export function SiltPortfolio() {
     <SiltAccountView
       key={selected.address + "/" + area + "/" + networkRevision}
       account={selected}
-      hasMultipleAccounts={all.length > 1}
+      hasMultipleAccounts={available.length > 1}
       available={available}
       classicalAddresses={classicalAddresses}
       area={area}
       go={go}
+      settingsOpen={settingsOpen}
+      toggleSettings={toggleSettings}
       setAccount={setAccount}
     />
   )

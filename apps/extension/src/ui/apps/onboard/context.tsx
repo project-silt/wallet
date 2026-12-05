@@ -14,7 +14,7 @@ export type OnboardingWizardData = {
 
 const DEFAULT_DATA: OnboardingWizardData = {}
 
-const useAppOnboardProvider = ({ isResettingWallet = false }: { isResettingWallet?: boolean }) => {
+const useAppOnboardProvider = () => {
   // data used for account creation
   const [data, setData] = useState<OnboardingWizardData>(DEFAULT_DATA)
   const [stage, setStage] = useState<number>(0)
@@ -80,7 +80,6 @@ const useAppOnboardProvider = ({ isResettingWallet = false }: { isResettingWalle
     createPassword,
     passwordExists,
     reset,
-    isResettingWallet,
     data,
     updateData,
     stage,
@@ -90,13 +89,7 @@ const useAppOnboardProvider = ({ isResettingWallet = false }: { isResettingWalle
 
 const [AppOnboardProvider, useAppOnboardContext] = provideContext(useAppOnboardProvider)
 
-const Provider = ({
-  children,
-  resetWallet = false,
-}: {
-  children?: ReactNode
-  resetWallet?: boolean
-}) => {
+const Provider = ({ children }: { children?: ReactNode }) => {
   const isOnboarded = useIsOnboarded()
   const [checked, setChecked] = useState(false)
   // if user is already onboarded when he opens onboarding page, redirect to dashboard page
@@ -109,7 +102,7 @@ const Provider = ({
     setChecked(true)
   }, [checked, isOnboarded])
 
-  return <AppOnboardProvider isResettingWallet={resetWallet}>{children}</AppOnboardProvider>
+  return <AppOnboardProvider>{children}</AppOnboardProvider>
 }
 
 export const useOnboard = useAppOnboardContext

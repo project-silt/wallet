@@ -35,7 +35,7 @@ export const BottomNav = () => {
   const { open } = usePopupNavOpenClose()
   const { close: closeQuickSettings, isOpen: isQuickSettingsOpen } = useQuickSettingsOpenClose()
 
-  const handleExpandClick = useCallback(() => {
+  const handleExpandClick = useCallback(async () => {
     sendAnalyticsEvent({
       ...ANALYTICS_PAGE,
       name: "Goto",
@@ -43,7 +43,7 @@ export const BottomNav = () => {
     })
     // assume paths are the same in dashboard
     // portfolio pages supports account/folder query string arguments to stay in sync with popup
-    api.dashboardOpen(`${location.pathname}${location.search}`)
+    await api.dashboardOpen(`${location.pathname}${location.search}`)
     window.close()
   }, [location.pathname, location.search])
 
@@ -65,7 +65,7 @@ export const BottomNav = () => {
       <div className="h-32 shrink-0">{/* Placeholder for nav height */}</div>
       <QuickSettingsOverlay />
 
-      <div className="absolute bottom-0 left-0 z-20 flex w-full flex-col justify-center gap-6 px-8 pb-6">
+      <div className="absolute bottom-0 left-0 z-2 flex w-full flex-col justify-center gap-6 px-8 pb-6">
         <QuickSettingsModal />
         <div
           className={cn(
@@ -80,7 +80,7 @@ export const BottomNav = () => {
             onClick={() => navigate(siltSection("overview", new URLSearchParams(location.search)))}
           />
           <NavButton
-            label="Latest transaction"
+            label="Recent transactions"
             id="silt-activity"
             current={activity}
             icon={HistoryIcon}

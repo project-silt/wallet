@@ -29,7 +29,7 @@ describe("dashboard onboarding notice", () => {
               const next = new URLSearchParams(params)
               next.set("account", "selected")
               next.set("silt", "receive")
-              setParams(next)
+              setParams(next, { state: { siltNetworkOpen: true } })
             }}
           >
             Receive
@@ -48,6 +48,7 @@ describe("dashboard onboarding notice", () => {
     await act(async () => app.getByText("Receive").click())
     await act(async () => app.getByText("Show notifications").click())
     await waitFor(() => expect(router.state.location.search).toBe("?account=selected&silt=receive"))
+    expect(router.state.location.state).toEqual({ siltNetworkOpen: true })
     expect(router.state.historyAction).toBe("REPLACE")
     expect(notifyCustom).toHaveBeenCalledTimes(1)
     expect(notifyCustom).toHaveBeenCalledWith(

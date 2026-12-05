@@ -61,12 +61,13 @@ export const Mnemonic: FC<MnemonicProps> = ({ onReveal, mnemonic }) => {
   }, [isCopied])
 
   return (
-    <div className="min-w-145">
+    <div className="w-full min-w-0">
       <div className="group relative overflow-hidden rounded bg-black-secondary p-2">
-        <div className={`grid min-h-31.5 grid-cols-4 gap-4 p-2`}>
+        <div className={`grid min-h-31.5 grid-cols-2 gap-4 p-2 sm:grid-cols-4`}>
           {!!mnemonic &&
             mnemonic.split(" ").map((word, i) => (
               <span
+                aria-hidden={!isRevealed}
                 className="whitespace-nowrap rounded bg-black-tertiary px-8 py-4 text-body"
                 // biome-ignore lint/suspicious/noArrayIndexKey: legacy
                 key={`mnemonic-${i}`}
@@ -77,6 +78,8 @@ export const Mnemonic: FC<MnemonicProps> = ({ onReveal, mnemonic }) => {
             ))}
           <button
             type="button"
+            aria-label={isRevealed ? t("Hide recovery phrase") : t("Show recovery phrase")}
+            aria-expanded={isRevealed}
             onClick={() => {
               setIsRevealed((isRevealed) => !isRevealed)
               setBlurOnHover(isRevealed)

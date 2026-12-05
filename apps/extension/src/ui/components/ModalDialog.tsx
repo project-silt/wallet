@@ -2,6 +2,7 @@ import { XIcon } from "@talismn/icons"
 import { cn } from "@ui/util/cn"
 
 import type { FC, ReactNode } from "react"
+import { useTranslation } from "react-i18next"
 
 import { IconButton } from "./IconButton"
 
@@ -27,6 +28,7 @@ export const ModalDialog: FC<ModalDialogProps> = ({
   children,
   contentClassName,
 }) => {
+  const { t } = useTranslation()
   return (
     <div
       id={id}
@@ -39,7 +41,7 @@ export const ModalDialog: FC<ModalDialogProps> = ({
       <header className="z-10 flex w-full items-center justify-between gap-8 overflow-hidden p-10">
         {!!centerTitle && !!onClose && (
           // placeholder to keep the title centered
-          <IconButton className="invisible">
+          <IconButton className="invisible" tabIndex={-1} aria-hidden="true">
             <XIcon />
           </IconButton>
         )}
@@ -52,7 +54,7 @@ export const ModalDialog: FC<ModalDialogProps> = ({
           {title}
         </h1>
         {!!onClose && (
-          <IconButton onClick={onClose}>
+          <IconButton aria-label={t("Close")} onClick={onClose}>
             <XIcon />
           </IconButton>
         )}

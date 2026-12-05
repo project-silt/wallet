@@ -9,7 +9,7 @@ import {
 import { NewFolderModal } from "@ui/domains/Account/NewFolderModal"
 import { useCallback } from "react"
 import { useTranslation } from "react-i18next"
-import { useNavigate } from "react-router-dom"
+import { useLocation, useNavigate } from "react-router-dom"
 
 import { PopupContent, PopupLayout } from "../Layout/PopupLayout"
 
@@ -23,15 +23,17 @@ const ANALYTICS_PAGE: AnalyticsPage = {
 const Header = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { state } = useLocation()
 
   const goToPortfolio = useCallback(() => {
     sendAnalyticsEvent({ ...ANALYTICS_PAGE, name: "Goto", action: "Portfolio (back)" })
-    return navigate("/portfolio")
-  }, [navigate])
+    if (state?.fromWallet) return navigate(-1)
+    return navigate("/portfolio", { replace: true })
+  }, [navigate, state])
 
   return (
     <header className="my-8 flex h-[2.25rem] w-full shrink-0 items-center gap-3 px-8">
-      <IconButton onClick={goToPortfolio}>
+      <IconButton aria-label={t("Back to portfolio")} onClick={goToPortfolio}>
         <ChevronLeftIcon />
       </IconButton>
       <div className="font-bold">{t("Manage Accounts")}</div>

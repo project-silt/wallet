@@ -1,4 +1,4 @@
-// Read-only mainnet checks with a disposable browser profile and a generated watched address.
+// Read-only mainnet checks in a disposable browser profile.
 import assert from "node:assert/strict"
 import { randomBytes } from "node:crypto"
 import { mkdtemp, readFile, rm } from "node:fs/promises"
@@ -6,6 +6,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { chromium, expect } from "@playwright/test"
 import { encodeAddress } from "@polkadot/util-crypto"
+import { checkHistoryStates } from "./silt-history-states.mjs"
 
 const endpoint = "https://rpc.siltnetwork.org/"
 const extension = resolve(process.argv[2] || "apps/extension/dist/chrome-mv3")
@@ -45,7 +46,8 @@ try {
   await page.getByTestId("onboarding-password-confirm-button").click()
   await page.getByTestId("silt-watch-account").click()
   await page.locator("#silt-watch-name").fill("Mainnet observer")
-  await page.locator("#silt-watch-address").fill(encodeAddress(randomBytes(32), 42))
+  const watchAddress = encodeAddress(randomBytes(32), 42)
+  await page.locator("#silt-watch-address").fill(watchAddress)
   await page.locator("#silt-watch-save").click()
   await page.getByTestId("onboarding-enter-talisman-button").click()
   await expect(page.locator("#silt-error")).toContainText("Genesis mismatch")
@@ -77,7 +79,21 @@ try {
   await expect(settings.getByText(/Watch Ethereum Account|Watch Substrate Account|Watch Solana Account/)).toHaveCount(0)
   await settings.locator("#silt-watch-add").click()
   await settings.locator("#silt-watch-name").fill("Second observer")
-  await settings.locator("#silt-watch-address").fill(encodeAddress(randomBytes(32), 42))
+  // A public receipt supplies the independent reference for a previously received payment.
+  const receiptId = process.env.SILT_PUBLIC_TRANSFER_ID
+  let reference
+  if (receiptId) {
+    assert.match(receiptId, /^0x[0-9a-f]{64}$/)
+    const reply = await fetch(endpoint + "history/v1/transactions/" + receiptId)
+    assert.ok(reply.ok, "Public transfer lookup failed")
+    const { genesis, transaction } = await reply.json()
+    assert.equal(genesis, "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b")
+    assert.equal(transaction.txId, receiptId)
+    assert.equal(transaction.success, true)
+    assert.equal(transaction.transfers.length, 1)
+    reference = transaction
+  }
+  await settings.locator("#silt-watch-address").fill(encodeAddress(reference?.transfers[0].to || randomBytes(32), 42))
   await settings.locator("#silt-watch-save").click()
   await settings.getByRole("button", {name:/All Accounts/}).click()
   const list = settings.getByRole("region", {name:"All Accounts"})
@@ -88,7 +104,7 @@ try {
   const popup = await context.newPage()
   await popup.setViewportSize({width:400, height:600})
   await popup.goto(origin + "/" + manifest.action.default_popup)
-  await expect(popup.getByRole("button", {name:"Latest transaction"})).toBeVisible()
+  await expect(popup.getByRole("button", {name:"Recent transactions"})).toBeVisible()
   await popup.getByRole("button", {name:"More"}).click()
   await expect(popup.getByText("Silt Network", {exact:true})).toBeVisible()
   await expect(popup.getByText(/Address Book|Buy\/Sell|Swap|Manage Networks/)).toHaveCount(0)
@@ -97,6 +113,30 @@ try {
   await popup.getByRole("button", {name:"Actions for Mainnet observer", exact:true}).click()
   await expect(popup.getByText("Copy address", {exact:true})).toBeVisible()
   await expect(popup.getByText(/Scan missing tokens|View on explorer|Proxies/)).toHaveCount(0)
+
+  if (reference) {
+    await list.getByRole("button", {name:/Second observer/}).click()
+    await settings.locator("#silt-activity").click()
+    const movement = reference.transfers[0]
+    const whole = BigInt(movement.amountGrains) / 1_000_000_000n
+    const fraction = (BigInt(movement.amountGrains) % 1_000_000_000n).toString().padStart(9, "0").replace(/0+$/, "")
+    const units = whole.toLocaleString("en-US") + (fraction ? "." + fraction : "")
+    const block = new RegExp("Block\\s+#?" + reference.height.toLocaleString("en-US").replaceAll(",", ",?"), "i")
+    const incoming = settings.locator(".silt-history-list li").filter({hasText: receiptId}).filter({hasText: "Received"})
+    await expect(incoming).toHaveCount(1, {timeout:25000})
+    await expect(incoming).toContainText(block)
+    await expect(incoming).toContainText("••••")
+    await page.goto(origin + "/dashboard.html#/settings/general")
+    await page.getByRole("checkbox", {name:"Blur balances"}).press("Space")
+    await expect(incoming).toContainText(units + " " + movement.asset)
+    await expect(incoming).toContainText(reference.status === "finalized" ? "Finalized" : "Mined")
+    await incoming.locator("summary").click()
+    await expect(incoming.getByText(receiptId, {exact:true})).toBeVisible()
+    await expect(incoming.getByText(encodeAddress(movement.from, 42), {exact:true})).toBeVisible()
+    console.log("PASS historical incoming transfer in a fresh watch-only wallet:", receiptId, "block", reference.height, units, movement.asset)
+  }
+
+  await checkHistoryStates(context, origin, watchAddress)
 
   console.log("PASS automatic mainnet, wrong-genesis rejection and retry, balance privacy, Silt-only accounts and settings")
 } finally {

@@ -20,7 +20,7 @@ The portfolio connects to the pinned **Silt mainnet** endpoint automatically unl
 ## Install and recover
 
 1. In Chrome or Brave, open **Extensions**, enable **Developer mode** and select **Load unpacked**. Choose the output directory containing the wallet’s `manifest.json`.
-2. Choose **Get Started** and set a browser vault password. To follow a mining wallet, select **Watch a Silt address** and paste its public receiving address. To create a signing account, select **Create a Silt account**, write down the 24 recovery words privately and complete the word check.
+2. Choose **Get Started** and set a browser vault password. To follow a mining wallet, select **Watch a Silt address** and paste its public receiving address. To create an account, select **Create a Silt account**, write down the 24 recovery words privately and complete the word check.
 3. Open **Receive** to copy the Silt address. The mainnet distribution verifies the pinned genesis automatically. To select a local node, open **Silt Network → Advanced** and enter its loopback RPC endpoint.
 4. To verify a backup, install the wallet in a separate browser profile. Choose **Restore a recovery phrase** and check that the entire address matches before funding it.
 
@@ -44,7 +44,12 @@ The installed-browser test creates a temporary profile, walks through password s
 pnpm test
 node playwright/silt-wallet.mjs
 node playwright/silt-only-ux.mjs ./dist/silt-mainnet-wallet
+node playwright/silt-click-audit.mjs ./dist/silt-mainnet-wallet
 ```
+
+Run the browser suites together with `pnpm test:silt:ux ./dist/silt-mainnet-wallet`. They install the unpacked build in disposable Chromium profiles. The edge-case suite checks narrow screens, long balances and names, stale account links, and returning to unfinished tasks. Set `SILT_AUDIT_OUTPUT` to a new directory to save screenshots, per-check results and the suite summary. Optional scenarios appear as skipped when their fixtures are absent. Set `SILT_PREVIOUS_EXTENSION` to the previous unpacked release for a mixed-account upgrade. Set `SILT_CLASSICAL_EXTENSION` to an older build with classical-key import to check migration of a historical address.
+
+To verify an incoming payment end to end, set `SILT_PUBLIC_TRANSFER_ID` to the ID of a recent direct transfer in the recipient’s history and run `silt-only-ux.mjs`. The test watches the public receiving address in a fresh profile and compares the amount, sender, inclusion status and transaction ID shown in the wallet with the mainnet receipt.
 
 For finalized transaction tests, also set `SILT_CHAIN_ROOT` to the matching Silt chain checkout and `SILT_WALLET_BIN` to the native `silt-wallet` executable. Have Docker running and build the operator image named in the chain’s Docker guide. Set `SILT_EXTENSION` when testing a nondefault build directory and `SILT_WALLET_RECEIPT` to a new file path to save the results. The fixture runs a temporary node with disposable accounts. [Browser test](playwright/silt-wallet.mjs) · [Operator image](https://github.com/project-silt/silt/blob/main/packages/silt-testnet/docker/README.md) · [Check an HTTPS wallet endpoint](https://github.com/project-silt/silt/blob/main/packages/silt-testnet/TRANSPORT-SECURITY.md)
 

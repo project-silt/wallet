@@ -1,6 +1,6 @@
+import { openWalletTab } from "@common/openWalletTab"
 import { IS_FIREFOX } from "@common/constants"
 import { log } from "@common/log"
-import { sleep } from "@talismn/util"
 
 import { appStore, DEFAULT_APP_STATE } from "../domains/app/store.app"
 import type { RequestRoute } from "../domains/app/types"
@@ -14,90 +14,38 @@ const WINDOW_OPTS: chrome.windows.CreateData & { width: number; height: number }
 
 class WindowManager {
   #windows: number[] = []
+  #dashboardNavigation: Promise<void> = Promise.resolve()
   // Prevents opening two onboarding tabs at once
   #onboardingTabOpening = false
   // Prevents opening two login popups at once
   #isLoginPromptOpen = false
-
-  private waitTabLoaded = (tabId: number): Promise<void> => {
-    // wait either page to be loaded or a 3 seconds timeout, first to occur wins
-    // this is to handle edge cases where page is closed or breaks before loading
-    return Promise.race<void>([
-      //promise that waits for page to be loaded
-      new Promise((resolve) => {
-        const handler = (id: number, changeInfo: chrome.tabs.TabChangeInfo) => {
-          if (id !== tabId) return
-          if (changeInfo.status === "complete") {
-            // dispose of the listener to prevent a memory leak
-            chrome.tabs.onUpdated.removeListener(handler)
-            resolve()
-          }
-        }
-        chrome.tabs.onUpdated.addListener(handler)
-      }),
-      // promise for the timeout
-      sleep(3000),
-    ])
-  }
-
-  /**
-   * Creates a new tab for a url if it isn't already open, or else focuses the existing tab if it is.
-   *
-   * @param url: The full url including # path or route that should be used to create the tab if it doesn't exist
-   * @param baseUrl: Optional, the base url (eg 'chrome-extension://idgkbaeeleekhpeoakcbpbcncikdhboc/dashboard.html') without the # path
-   *
-   */
-  private async openTabOnce({
-    url,
-    baseUrl,
-    shouldFocus = true,
-  }: {
-    url: string
-    baseUrl?: string
-    shouldFocus?: boolean
-  }): Promise<chrome.tabs.Tab> {
-    const queryUrl = baseUrl ?? url
-
-    let [tab] = await chrome.tabs.query({ url: queryUrl })
-
-    if (tab?.id) {
-      const options: chrome.tabs.UpdateProperties = { active: shouldFocus }
-      if (url !== tab.url) options.url = url
-      const { windowId } = await chrome.tabs.update(tab.id, options)
-
-      if (shouldFocus && windowId) {
-        const { focused } = await chrome.windows.get(windowId)
-        if (!focused) await chrome.windows.update(windowId, { focused: true })
-      }
-    } else {
-      tab = await chrome.tabs.create({ url })
-    }
-
-    // wait for page to be loaded if it isn't
-    if (tab.status === "loading") await this.waitTabLoaded(tab.id as number)
-    return tab
-  }
 
   public async openOnboarding(route?: string) {
     if (this.#onboardingTabOpening) return
     this.#onboardingTabOpening = true
     const baseUrl = chrome.runtime.getURL(`onboarding.html`)
 
-    const onboarded = await appStore.getIsOnboarded()
-
-    await this.openTabOnce({
-      url: `${baseUrl}${route ? `#${route}` : ""}`,
-      baseUrl,
-      shouldFocus: onboarded,
-    })
-    this.#onboardingTabOpening = false
+    try {
+      const onboarded = await appStore.getIsOnboarded()
+      await openWalletTab({
+        url: `${baseUrl}${route ? `#${route}` : ""}`,
+        baseUrl,
+        shouldFocus: onboarded,
+      })
+    } finally {
+      this.#onboardingTabOpening = false
+    }
   }
 
   public async openDashboard({ route }: RequestRoute) {
     const baseUrl = chrome.runtime.getURL("dashboard.html")
 
-    await this.openTabOnce({ url: `${baseUrl}#${route}`, baseUrl })
-
+    const navigation = this.#dashboardNavigation.then(() =>
+      openWalletTab({ url: `${baseUrl}#${route}`, baseUrl })
+    )
+    // Serialize discovery and creation while allowing a later click to retry a failed navigation.
+    this.#dashboardNavigation = navigation.then(() => undefined, () => undefined)
+    await navigation
     return true
   }
 

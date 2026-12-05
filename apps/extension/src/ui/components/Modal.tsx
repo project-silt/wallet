@@ -7,9 +7,14 @@ import {
   type ReactNode,
   Suspense,
   useCallback,
+  useEffect,
+  useRef,
   useState,
 } from "react"
 import { createPortal } from "react-dom"
+
+// Each open modal owns Escape until it closes, including a non-dismissible modal.
+const openModals: symbol[] = []
 
 type ModalProps = {
   children: ReactNode
@@ -29,6 +34,25 @@ export const Modal: FC<ModalProps> = ({
   onDismiss,
 }) => {
   const [status, setStatus] = useState<OpenCloseStatus>("closed")
+  const dismissRef = useRef(onDismiss)
+  useEffect(() => { dismissRef.current = onDismiss }, [onDismiss])
+  useEffect(() => {
+    if (!isOpen) return
+    const id = Symbol()
+    openModals.push(id)
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || openModals.at(-1) !== id || !dismissRef.current) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      dismissRef.current()
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => {
+      document.removeEventListener("keydown", onKeyDown)
+      openModals.splice(openModals.indexOf(id), 1)
+    }
+  }, [isOpen])
+
 
   const handleDismiss: MouseEventHandler<HTMLDivElement> = useCallback(
     (e) => {

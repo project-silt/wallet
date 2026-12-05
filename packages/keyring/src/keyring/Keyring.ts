@@ -353,6 +353,7 @@ export class Keyring {
   public async addSiltAccount(
     options: {
       name: string
+      keepWatchedName?: boolean
       address: string
       curve: "silt-ml-dsa-65"
       derivationPath: string
@@ -368,32 +369,38 @@ export class Keyring {
     if (!name.trim() || name.length > 80)
       throw new Error("Enter an account name of up to 80 characters")
     const address = normalizeAddress(options.address)
-    if (this.getAccount(address)) throw new Error("Account already exists")
+    const existingIndex = this.#data.accounts.findIndex((entry) => isAddressEqual(entry.address, address))
+    const existing = this.#data.accounts[existingIndex]
+    if (existing && (existing.type !== "watch-only" || !existing.silt))
+      throw new Error("Account already exists")
+    const accountName = options.keepWatchedName && existing ? existing.name : name
+    const encryptedKey = await encryptData(secretKey, password)
     const mnemonicId = mnemonic
       ? await this.ensureMnemonic(
           {
             type: "new-mnemonic",
             mnemonic,
-            mnemonicName: name,
+            mnemonicName: accountName,
             confirmed: true,
             curve,
-            name,
+            name: accountName,
             derivationPath,
           },
           password
         )
       : undefined
     const account: AccountStorage = {
-      name,
+      name: accountName,
       address,
       type: "keypair",
       curve,
       derivationPath,
       mnemonicId,
-      secretKey: await encryptData(secretKey, password),
-      createdAt: Date.now(),
+      secretKey: encryptedKey,
+      createdAt: existing?.createdAt ?? Date.now(),
     }
-    this.#data.accounts.push(account)
+    if (existing) this.#data.accounts[existingIndex] = account
+    else this.#data.accounts.push(account)
     return accountFromStorage(account)
   }
 

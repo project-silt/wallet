@@ -143,7 +143,8 @@ const TreeItemFolder: FC<{
         <div className="flex w-full grow flex-col gap-2 overflow-hidden">
           <div className="flex max-w-full items-center gap-4">
             <div className="truncate">{folder.name}</div>
-            <IconButton onClick={toggle} data-no-dnd="true" className="size-10">
+            <IconButton onClick={toggle} data-no-dnd="true" className="size-10" aria-expanded={isOpen}
+              aria-label={isOpen ? t("Collapse {{folder}}", { folder: folder.name }) : t("Expand {{folder}}", { folder: folder.name })}>
               <AccordionIcon isOpen={isOpen} className="text-[1.25rem]" />
             </IconButton>
           </div>
@@ -153,7 +154,7 @@ const TreeItemFolder: FC<{
 
         <div data-no-dnd="true">
           <ContextMenu placement="bottom-end">
-            <ContextMenuTrigger className="rounded p-6 text-body-secondary enabled:hover:bg-grey-750 enabled:hover:text-body disabled:cursor-[inherit] disabled:text-body-disabled">
+            <ContextMenuTrigger aria-label={t("Actions for {{folder}}", { folder: folder.name })} className="rounded p-6 text-body-secondary enabled:hover:bg-grey-750 enabled:hover:text-body disabled:cursor-[inherit] disabled:text-body-disabled">
               <MoreHorizontalIcon className="shrink-0" />
             </ContextMenuTrigger>
             <ContextMenuContent

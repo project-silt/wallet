@@ -208,7 +208,7 @@ const AccountsToolbar = () => {
       name: "Goto",
       action: "Manage Accounts button",
     })
-    navigate("/manage-accounts")
+    navigate("/manage-accounts", { state: { fromWallet: true } })
   }, [navigate])
 
   useEffect(() => {

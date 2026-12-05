@@ -10,10 +10,14 @@ import { renderTalisman } from "@ui"
 import Popup from "@ui/apps/popup"
 
 const adjustPopupSize = async () => {
-  // on embedded popup, zoom is disabled and the frame automatically syncs with the size of content
-  if (window.location.search === "?embedded") return
-
   try {
+    // Only toolbar popups need an intrinsic size. The same URL can also open in a tab.
+    const embedded = window.location.search === "?embedded"
+    if (!embedded || await chrome.tabs.getCurrent()) {
+      document.documentElement.classList.add("standalone-popup")
+    }
+    if (embedded) return
+
     const [currentWindow, currentZoom] = await Promise.all([
       chrome.windows.getCurrent(),
       chrome.tabs.getZoom(),

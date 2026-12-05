@@ -97,7 +97,7 @@ try {
 
   async function checkDirectory(surface) {
     const directory = surface.getByRole("region", { name: "All Accounts" })
-    await expect(directory.getByRole("button", { name: /Everyday.*Signing account/ })).toBeVisible()
+    await expect(directory.getByRole("button", { name: /Everyday.*Account/ })).toBeVisible()
     await expect(directory.getByRole("button", { name: /Observer.*Watch only/ })).toBeVisible()
     await expect(surface.locator("#silt-address, #silt-send")).toHaveCount(0)
     return directory
@@ -185,18 +185,34 @@ try {
   failIncluded = false
   await summary.getByRole("button", {name:"Refresh balances"}).click()
   await expect(summary).toContainText("5 SILT")
+  // Leave the overview open while a transfer changes an included account.
+  funds.set("0x01" + Buffer.from(decodeAddress(included)).toString("hex"), 4n)
+  await page.bringToFront()
+  await expect(summary).toContainText("6 SILT", {timeout:25000})
+  await expect(directory.getByRole("button", {name:/Treasury/})).toContainText("4 SILT")
+  console.log("PASS the open portfolio updates its total and receiving account without a manual refresh")
   await page.setViewportSize({width: 620, height: 760})
   await expect(directory.getByRole("button", {name:/Treasury/})).toBeVisible()
   assert.ok(await page.evaluate(() => document.querySelector("#main").scrollWidth <= innerWidth))
   console.log("PASS portfolio inclusion, per-account balances, partial RPC failure, recovery and narrow dashboard")
-  const newTab = ctx.waitForEvent("page")
   await directory.getByLabel("Create or import account").click()
-  const accountTab = await newTab
+  const wizard = () => ctx.pages().find(tab => tab.url().startsWith(origin + "/onboarding.html#/silt-account?add=1"))
+  await expect.poll(() => !!wizard(), {timeout:10000}).toBe(true)
+  const accountTab = wizard()
+  if (previous) {
+    await accountTab.getByTestId("silt-restore-pq").click()
+    await accountTab.getByLabel("Account name").fill("Unfinished account draft")
+    await popup.reload()
+    await expect(popup.locator("#silt-portfolio")).toBeVisible()
+    await expect(accountTab.getByLabel("Account name")).toHaveValue("Unfinished account draft")
+    await accountTab.getByRole("button", {name:"Back", exact:true}).click()
+    console.log("PASS reopening the upgraded wallet leaves the active account draft intact")
+  }
   await createSigner(accountTab, "Savings")
   await expect(accountTab.getByLabel("Silt account", {exact:true}).locator("option:checked")).toHaveText("Savings")
   await page.setViewportSize({width: 1280, height: 800})
   await expect(all).toContainText("4 accounts")
-  await expect(directory.getByRole("button", {name:/Savings.*Signing account/})).toBeVisible()
+  await expect(directory.getByRole("button", {name:/Savings.*Account/})).toBeVisible()
 
   await popup.getByRole("button", {name:"More"}).click()
   await popup.getByRole("button", {name:"Lock Wallet"}).click()
@@ -207,7 +223,7 @@ try {
   await reopened.getByRole("button", {name:"Unlock", exact:true}).click()
   const restored = await checkDirectory(reopened)
   await expect(restored.getByRole("list").getByRole("button")).toHaveCount(4)
-  console.log("PASS new signing account selection, open-tab update and mixed account list after locking")
+  console.log("PASS new account selection, open-tab update and mixed account list after locking")
   assert.notEqual(signing, watched)
   console.log("PASS mixed account directory, switching, receiving, reload and watch-only actions in dashboard and popup")
 } finally {

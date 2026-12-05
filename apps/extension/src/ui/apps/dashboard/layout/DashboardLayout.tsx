@@ -1,3 +1,4 @@
+import "@ui/domains/Silt/portfolio.css"
 import { siltSection } from "@ui/domains/Silt/selection"
 import { HistoryIcon, SettingsIcon, PocketIcon } from "@talismn/icons"
 import { isTruthy } from "@talismn/util"
@@ -7,6 +8,7 @@ import { TalismanWhiteLogo } from "@ui/theme/logos"
 import { cn } from "@ui/util/cn"
 import { type FC, type ReactNode, Suspense, useMemo } from "react"
 import { useTranslation } from "react-i18next"
+import { useMedia } from "react-use"
 import { matchPath, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 
 import { DashboardAccountsSidebar } from "./DashboardAccountsSidebar"
@@ -21,12 +23,15 @@ export const DashboardLayout: FC<{
   sidebar: "accounts" | "settings" | "none"
   className?: string // designed to enforce a minimum width on the layout
 }> = ({ children, sidebar, className, siltPortfolio }) => {
+  const { t } = useTranslation()
+  const narrow = useMedia("(max-width: 899px)")
+  const compactSettings = narrow && sidebar === "settings"
   return (
     <div id="main" className="h-dvh w-dvw overflow-x-auto overflow-y-scroll">
-      <div className={cn("relative mx-auto w-full min-w-225 max-w-360", siltPortfolio && "silt-dashboard", className)}>
+      <div className={cn("relative mx-auto w-full min-w-225 max-w-360", (siltPortfolio || sidebar === "settings") && "silt-dashboard", className)}>
         <div className={cn("flex w-full overflow-x-clip", RESPONSIVE_FLEX_SPACING)}>
           {/* Sidebar */}
-          {sidebar !== "none" && (
+          {sidebar !== "none" && !compactSettings && (
             <div className="silt-layout-sidebar w-74 shrink-0 pb-20">
               <div className="hidden h-48 w-74 shrink-0 items-center gap-4 sm:flex">
                 <TalismanWhiteLogo className="h-7.5 w-[9.1982rem]" />
@@ -39,12 +44,18 @@ export const DashboardLayout: FC<{
             </div>
           )}
           {/* Main area */}
-          <div className="grow overflow-clip pb-20">
+          <div className="min-w-0 grow overflow-clip pb-20">
             <div className="flex w-full flex-col items-center">
               <div className="silt-layout-nav flex h-48 w-full shrink-0 items-center justify-center">
-                {siltPortfolio && <TalismanWhiteLogo className="silt-small-wordmark" />}
+                {(siltPortfolio || sidebar === "settings") && <TalismanWhiteLogo className="silt-small-wordmark" />}
                 <HorizontalNav />
               </div>
+              {compactSettings && (
+                <details className="mb-6 w-full rounded-lg border border-grey-700">
+                  <summary className="cursor-pointer px-6 py-4 font-semibold">{t("Settings menu")}</summary>
+                  <DashboardSettingsSidebar />
+                </details>
+              )}
               <Suspense fallback={<SuspenseTracker name="DashboardMainLayout.Content" />}>
                 <div
                   className={cn(
@@ -117,7 +128,7 @@ const HorizontalNav = () => {
     <nav aria-label="Wallet" className="flex h-24 gap-16 rounded-lg border border-grey-700 px-8">
       <NavButton label={t("Portfolio")} current={inPortfolio && !activity} icon={PocketIcon}
         onClick={() => navigate(siltSection("overview", searchParams))} />
-      <NavButton label="Latest transaction" id="silt-activity" current={activity} icon={HistoryIcon}
+      <NavButton label="Recent transactions" id="silt-activity" current={activity} icon={HistoryIcon}
         onClick={() => navigate(siltSection("activity", searchParams))} />
       <NavButton label={t("Settings")} icon={SettingsIcon} route={["/settings/*", "/accounts/*"]}
         onClick={() => navigate("/settings/general")} />

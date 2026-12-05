@@ -16,25 +16,21 @@
         background: #121212;
       }
 
-      /* prevents tiny box on page load */
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        min-width: 400px;
-        min-height: 600px;
-      }
-      #root {
-        margin: 0 auto;
+      /* Keep the toolbar popup's preferred size and fit smaller extension windows. */
+      html {
         width: 400px;
         height: 600px;
         overflow: hidden;
       }
-      /* no scrollbars if screen is large enough, prevents them from appearing on windows with 125% scale where only half a pixel might be missing */
-      @media screen and (min-width: 399px) and (min-height: 599px) {
-        html {
-          overflow: hidden;
-        }
+      html.standalone-popup {
+        max-width: 100vw;
+        max-height: 100dvh;
+      }
+      body, #root {
+        width: min(400px, 100vw);
+        height: min(600px, 100dvh);
+        margin: 0;
+        overflow: hidden;
       }
     </style>
   </head>

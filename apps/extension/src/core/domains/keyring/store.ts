@@ -98,7 +98,7 @@ class KeyringStore {
     return json ? Keyring.load(json) : Keyring.create()
   }
 
-  private async withLock<T>(fn: () => T): Promise<T> {
+  private async withLock<T>(fn: () => T | Promise<T>): Promise<T> {
     if (this.#lock) throw new Error("Another change is already in progress")
     this.#lock = true
     try {
@@ -254,10 +254,7 @@ class KeyringStore {
   }
 
   public reset(): Promise<void> {
-    return this.withLock(() => {
-      const emptyKeyring = Keyring.create()
-      this.#json$.next(emptyKeyring.toJson())
-    })
+    return this.withLock(() => this.save(Keyring.create()))
   }
 
   public async changePassword(oldPassword: string, newPassword: string): Promise<void> {
