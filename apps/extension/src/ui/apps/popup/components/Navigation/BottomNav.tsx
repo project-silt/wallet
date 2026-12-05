@@ -33,6 +33,7 @@ export const BottomNav = () => {
   const { selected } = useSiltSelection()
   const navigate = useNavigate()
   const location = useLocation()
+  const activity = new URLSearchParams(location.search).get("silt") === "activity"
   const { open } = usePopupNavOpenClose()
   const { close: closeQuickSettings, isOpen: isQuickSettingsOpen } = useQuickSettingsOpenClose()
 
@@ -100,11 +101,13 @@ export const BottomNav = () => {
         <QuickSettingsModal />
         <div
           className={cn(
-            "flex h-13 w-full items-center justify-between rounded border border-grey-800 bg-black/90 px-7 backdrop-blur-[2px]"
+            "flex h-13 w-full items-center justify-between rounded border border-grey-800 bg-black/90 px-7 backdrop-blur-[2px]",
+            selected && "silt-popup-navigation"
           )}
         >
           <NavButton
             label={t("Portfolio")}
+            current={selected ? !activity : undefined}
             icon={TalismanHandIcon}
             onClick={
               selected
@@ -113,18 +116,11 @@ export const BottomNav = () => {
             }
             route="/portfolio/*"
           />
+          {!selected && <NavButton label={t("Earn")} icon={TrendingUpIcon} onClick={handleEarnClick} route="/earn/*" />}
           <NavButton
-            label={selected ? t("Staking") : t("Earn")}
-            icon={TrendingUpIcon}
-            onClick={
-              selected
-                ? () => navigate(siltSection("stake", new URLSearchParams(location.search)))
-                : handleEarnClick
-            }
-            route="/earn/*"
-          />
-          <NavButton
-            label={t("History")}
+            label={selected ? t("Activity") : t("History")}
+            id={selected ? "silt-activity" : undefined}
+            current={selected ? activity : undefined}
             icon={HistoryIcon}
             onClick={
               selected
@@ -161,19 +157,23 @@ const NavButton: FC<{
   className?: string
   withBadge?: boolean
   route?: string
+  current?: boolean
+  id?: string
   onClick: () => void
-}> = ({ label, icon: Icon, withBadge, route, className, onClick }) => {
+}> = ({ label, icon: Icon, withBadge, route, current, id, className, onClick }) => {
   const routeMatch = useMatch(route ?? "")
 
   return (
     <button
       type="button"
+      id={id}
+      aria-current={(current ?? routeMatch) ? "page" : undefined}
       className={cn(
         "group",
         "h-20 w-20 text-body-disabled",
         "enabled:hover:text-body-secondary",
         "enabled:focus-visible:border",
-        routeMatch && "text-body!",
+        (current ?? routeMatch) && "text-body!",
         className
       )}
       onClick={onClick}

@@ -18,16 +18,17 @@ import { DashboardNotificationsAndModals } from "./notifications/DashboardNotifi
 // dynamic max height to apply on sidebar : max-h-[calc(100dvh-13.6rem)]
 export const DashboardLayout: FC<{
   children?: ReactNode
+  siltPortfolio?: boolean
   sidebar: "accounts" | "settings" | "none"
   className?: string // designed to enforce a minimum width on the layout
-}> = ({ children, sidebar, className }) => {
+}> = ({ children, sidebar, className, siltPortfolio }) => {
   return (
     <div id="main" className="h-dvh w-dvw overflow-x-auto overflow-y-scroll">
-      <div className={cn("relative mx-auto w-full min-w-225 max-w-360", className)}>
+      <div className={cn("relative mx-auto w-full min-w-225 max-w-360", siltPortfolio && "silt-dashboard", className)}>
         <div className={cn("flex w-full overflow-x-clip", RESPONSIVE_FLEX_SPACING)}>
           {/* Sidebar */}
           {sidebar !== "none" && (
-            <div className="w-74 shrink-0 pb-20">
+            <div className="silt-layout-sidebar w-74 shrink-0 pb-20">
               <div className="hidden h-48 w-74 shrink-0 items-center gap-4 sm:flex">
                 <TalismanWhiteLogo className="h-7.5 w-[9.1982rem]" />
                 <BuildVersionPill className="rounded-3xl bg-primary/5 text-primary hover:bg-primary/20" />
@@ -41,7 +42,7 @@ export const DashboardLayout: FC<{
           {/* Main area */}
           <div className="grow overflow-clip pb-20">
             <div className="flex w-full flex-col items-center">
-              <div className="flex h-48 w-full shrink-0 items-center justify-center">
+              <div className="silt-layout-nav flex h-48 w-full shrink-0 items-center justify-center">
                 <HorizontalNav />
               </div>
               <Suspense fallback={<SuspenseTracker name="DashboardMainLayout.Content" />}>
@@ -75,9 +76,11 @@ const NavButton: FC<{
   label: ReactNode
   icon: FC<{ className?: string }>
   route?: string | string[]
+  current?: boolean
+  id?: string
   className?: string
   onClick: () => void
-}> = ({ label, icon: Icon, route, className, onClick }) => {
+}> = ({ label, icon: Icon, route, current, id, className, onClick }) => {
   const location = useLocation()
   const routeMatch = useMemo(() => {
     const matches = Array.isArray(route) ? route : [route].filter(isTruthy)
@@ -87,9 +90,11 @@ const NavButton: FC<{
   return (
     <button
       type="button"
+      id={id}
+      aria-current={(current ?? routeMatch) ? "page" : undefined}
       className={cn(
         "flex items-center gap-4 text-body-inactive hover:text-body-secondary",
-        routeMatch && "text-body!",
+        (current ?? routeMatch) && "text-body!",
         className
       )}
       onClick={onClick}
@@ -111,6 +116,9 @@ const HorizontalNav = () => {
   const { selected } = useSiltSelection()
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
+  const location = useLocation()
+  const inPortfolio = Boolean(matchPath("/portfolio/*", location.pathname))
+  const activity = inPortfolio && searchParams.get("silt") === "activity"
 
   const navigate = useNavigate()
   const handlePortfolioClick = useCallback(() => {
@@ -153,18 +161,16 @@ const HorizontalNav = () => {
     <div className="flex h-24 gap-16 rounded-lg border border-grey-700 px-8">
       <NavButton
         label={t("Portfolio")}
-        onClick={handlePortfolioClick}
+        current={selected ? inPortfolio && !activity : undefined}
+        onClick={selected ? () => navigate(siltSection("overview", searchParams)) : handlePortfolioClick}
         icon={TalismanHandIcon}
         route="/portfolio/*"
       />
-      <NavButton
-        label={selected ? t("Staking") : t("Earn")}
-        onClick={selected ? () => navigate(siltSection("stake",searchParams)) : handleEarnClick}
-        icon={TrendingUpIcon}
-        route="/earn/*"
-      />
+      {!selected && <NavButton label={t("Earn")} onClick={handleEarnClick} icon={TrendingUpIcon} route="/earn/*" />}
       <NavButton
         label={t("Activity")}
+        id={selected ? "silt-activity" : undefined}
+        current={selected ? activity : undefined}
         onClick={selected ? () => navigate(siltSection("activity",searchParams)) : handleActivityClick}
         icon={HistoryIcon}
         route="/tx-history"

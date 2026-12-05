@@ -22,7 +22,7 @@ export const PortfolioRoutes = () => {
   if (selected)
     return (
       <PortfolioNavigationProvider>
-        <DashboardLayout sidebar="accounts">
+        <DashboardLayout sidebar="accounts" siltPortfolio>
           <SiltPortfolio />
         </DashboardLayout>
       </PortfolioNavigationProvider>

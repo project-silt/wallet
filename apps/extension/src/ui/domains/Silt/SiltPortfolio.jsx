@@ -1,5 +1,5 @@
 import { encodeAddress } from "@polkadot/util-crypto"
-import { CopyIcon, InfoIcon, PlusIcon, SendIcon, SettingsIcon } from "@talismn/icons"
+import { ArrowDownLeftIcon, ArrowUpRightIcon, AwardIcon, BarChart2Icon, ClockIcon, EyeIcon, InfoIcon, LayersIcon, PlusIcon, PocketIcon, RepeatIcon, SettingsIcon, ShieldIcon } from "@talismn/icons"
 import { PortfolioHeaderCard } from "@ui/domains/Portfolio/DashboardPortfolioHeader"
 import { Action as DashboardAction } from "@ui/apps/dashboard/DashboardTopActions"
 import { Action as PopupAction } from "@ui/apps/popup/components/TopActions"
@@ -25,6 +25,8 @@ import {
 } from "./ledger"
 import { orderPageView, turnOrderPage } from "./chain/network.js"
 import { createSiltAccount, useSiltSelection } from "./selection"
+
+import "./portfolio.css"
 
 const PortfolioAction = IS_POPUP ? PopupAction : DashboardAction
 const analyticsPage = {
@@ -105,31 +107,81 @@ function Select({ label, id, value, onChange, choices, required = false }) {
     </label>
   )
 }
+function Help({ label, children }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger type="button" aria-label={`About ${label.toLowerCase()}`} className="silt-help">
+        <InfoIcon aria-hidden="true" />
+      </TooltipTrigger>
+      <TooltipContent><span className="block max-w-112">{children}</span></TooltipContent>
+    </Tooltip>
+  )
+}
+
 function Rows({ entries }) {
   return (
-    <dl className="flex flex-col divide-y divide-grey-800">
+    <dl className="silt-rows">
       {entries.map(([label, value, explanation]) => (
-        <div key={label} className="flex items-baseline justify-between gap-8 py-4 text-sm">
-          <dt className="flex items-center gap-2 text-body-secondary">
-            {label}
-            {explanation && (
-              <Tooltip>
-                <TooltipTrigger
-                  type="button"
-                  aria-label={`About ${label.toLowerCase()}`}
-                  className="inline-flex size-12 shrink-0 items-center justify-center rounded-sm hover:text-body focus-visible:outline"
-                >
-                  <InfoIcon aria-hidden="true" className="size-7" />
-                </TooltipTrigger>
-                <TooltipContent><span className="block max-w-112">{explanation}</span></TooltipContent>
-              </Tooltip>
-            )}
-          </dt>
-          <dd className="min-w-0 break-all text-right">{value}</dd>
+        <div key={label}>
+          <dt>{label}{explanation && <Help label={label}>{explanation}</Help>}</dt>
+          <dd>{value}</dd>
         </div>
       ))}
     </dl>
   )
+}
+
+function PositionCard({ title, icon: Icon, children }) {
+  return <section className="silt-position-card">
+    <h2><Icon aria-hidden="true" />{title}</h2>
+    {children}
+  </section>
+}
+
+function BalancePositions({ view }) {
+  const { wallet, snap } = view
+  return <div className="silt-positions">
+    <PositionCard title="Chain stake" icon={LayersIcon}>
+      <Rows entries={[
+        ["Bonded", formatUnits(wallet.bonded) + " SILT", "Your own SILT staked to run a chain validator."],
+        ["Nominated", formatUnits(wallet.nominated) + " SILT", "Your SILT backing the chain validators you selected."],
+        ...(wallet.unlocking > 0n ? [["Unbonding", formatUnits(wallet.unlocking) + " SILT",
+          "SILT in an existing unstaking queue. Open Staking to see how much you can collect."]] : []),
+      ]} />
+    </PositionCard>
+    {(!snap.pos || wallet.immature > 0n) && <PositionCard title="Mining" icon={ClockIcon}>
+      <Rows entries={[
+        ["Pending mining rewards", formatUnits(wallet.immature) + " SILT",
+          "Mining rewards earned by this address that have yet to reach their unlock block."],
+        ...(wallet.nextMiningReward ? [["Next unlock", `${formatUnits(wallet.nextMiningReward.amount)} SILT at block ${wallet.nextMiningReward.height.toLocaleString()}`,
+          "This reward moves to free balance automatically at the indicated block."]] : []),
+      ]} />
+    </PositionCard>}
+  </div>
+}
+
+function ValidatorPositions({ stake, asset, onPrevious, onNext }) {
+  const native = asset === "SILT"
+  const positions = stake.validators.filter((v) => BigInt(v.allocation) > 0n || (!native && BigInt(v.earnings) > 0n))
+  return <PositionCard title={native ? "Validator allocations" : "Subnet positions"} icon={LayersIcon}>
+    {positions.length ? <ul className="silt-validator-positions">
+      {positions.map((v) => {
+        const address = encodeAddress("0x" + v.account, 42)
+        return <li key={v.account}>
+          <details>
+            <summary><span>{address.slice(0, 8)}…{address.slice(-8)}</span><strong>{formatUnits(v.allocation)} {asset}</strong></summary>
+            <div className="silt-position-address">{address}</div>
+            {!native && <Rows entries={[["Staking earnings", formatUnits(v.earnings) + " " + asset]]} />}
+          </details>
+        </li>
+      })}
+    </ul> : <p className="silt-muted">{onPrevious || onNext ? "No positions on this validator page." :
+      native ? "This account has no backing in the current election." : "This account has no stake or earnings with these subnet validators."}</p>}
+    {(onPrevious || onNext) && <div className="silt-pager">
+      <button type="button" disabled={!onPrevious} onClick={onPrevious}>Previous validators</button>
+      <button type="button" disabled={!onNext} onClick={onNext}>More validators</button>
+    </div>}
+  </PositionCard>
 }
 
 function Network({ onConnected }) {
@@ -481,101 +533,52 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
 
   return (
     <div id="silt-portfolio" className="flex w-full min-w-0 flex-col gap-8">
-      <PortfolioHeaderCard address={address} className={IS_POPUP ? "h-64! p-6!" : undefined}>
-        <div className="relative z-1 flex w-full flex-col gap-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex min-w-0 grow items-center gap-4">
-              <AccountIcon address={address} className="shrink-0 text-xl" />
-              <select
-                aria-label="Silt account"
-                title={account.name || "Silt account"}
-                className="min-w-0 max-w-full truncate bg-transparent font-bold"
-                value={address}
-                onChange={(e) => setAccount(e.target.value)}
-              >
-                {available.map((a) => (
-                  <option className="bg-black" key={a.address} value={a.address}>
-                    {a.name || "Silt account"}
-                  </option>
-                ))}
-              </select>
-              {watchOnly && (
-                <span id="silt-watch-only" className="shrink-0 text-sm text-body-secondary">
-                  {historical ? "Historical · read only" : "Watch only"}
-                </span>
-              )}
-            </div>
-            <div className="flex shrink-0 gap-6">
-              <button
-                type="button"
-                aria-label="Create or import account"
-                onClick={createSiltAccount}
-              >
-                <PlusIcon />
-              </button>
-              <button
-                id="silt-network"
-                type="button"
-                aria-label="Silt network settings"
-                onClick={() => setArea("network")}
-              >
-                <SettingsIcon />
-              </button>
-            </div>
+      <PortfolioHeaderCard address={address} className="silt-wallet-card">
+        <div className="silt-identity">
+          <AccountIcon address={address} className="silt-identicon" />
+          <div className="silt-account-picker">
+            <select aria-label="Silt account" title={account.name || "Silt account"} value={address}
+              onChange={(event) => setAccount(event.target.value)}>
+              {available.map((a) => <option key={a.address} value={a.address}>{a.name || "Silt account"}</option>)}
+            </select>
+            <span className="silt-address-short" title={address}>{address.slice(0, 8)}…{address.slice(-8)}</span>
           </div>
-          <div className="flex items-baseline gap-4">
-            <strong id="silt-balance" className="font-bold text-3xl">
-              {view ? formatUnits(view.wallet.free) : "—"}
-            </strong>
-            <span className="text-body-secondary">SILT</span>
+          <button className="silt-icon-action" type="button" aria-label="Create or import account" title="Create or import account" onClick={createSiltAccount}><PlusIcon /></button>
+          <button className="silt-icon-action" id="silt-network" type="button" aria-label="Silt network settings" title="Silt network settings" onClick={() => setArea("network")}><SettingsIcon /></button>
+        </div>
+        <div className="silt-hero-main">
+          <dl className="silt-free-balance">
+            <div><dt>Free balance <Help label="Free balance">SILT available to transfer, trade, stake, or pay fees.</Help></dt>
+              <dd><strong id="silt-balance">{view ? formatUnits(view.wallet.free) : "—"}</strong> <span>SILT</span></dd>
+            </div>
+          </dl>
+          <div className="silt-access" id={watchOnly ? "silt-watch-only" : undefined}>
+            {watchOnly ? <EyeIcon aria-hidden="true" /> : <ShieldIcon aria-hidden="true" />}
+            {historical ? "Historical · read only" : watchOnly ? "Watch only" : "Signing account"}
           </div>
         </div>
-        <div className="z-1 flex gap-4">
-          <PortfolioAction
-            id="silt-send"
-            analyticsPage={analyticsPage}
-            analyticsName="Goto"
-            label="Send"
-            icon={SendIcon}
-            disabled={watchOnly || busy}
-            disabledReason={watchOnly ? "Watch-only account" : undefined}
-            onClick={() => setArea("send")}
-          />
-          <PortfolioAction
-            id="silt-receive"
-            analyticsPage={analyticsPage}
-            analyticsName="Goto"
-            label={historical ? "Address" : "Receive"}
-            icon={CopyIcon}
-            disabled={busy}
-            onClick={() => setArea("receive")}
-          />
+        <div className="silt-hero-actions">
+          <PortfolioAction id="silt-receive" analyticsPage={analyticsPage} analyticsName="Goto" label={historical ? "Address" : "Receive"}
+            icon={ArrowDownLeftIcon} disabled={busy} onClick={() => setArea("receive")} />
+          <PortfolioAction id="silt-send" analyticsPage={analyticsPage} analyticsName="Goto" label="Send" icon={ArrowUpRightIcon}
+            disabled={watchOnly || busy} disabledReason={watchOnly ? "This account is watch only" : undefined} onClick={() => setArea("send")} />
         </div>
       </PortfolioHeaderCard>
 
-      <div
-        className="flex flex-wrap gap-x-7 gap-y-3 border-b border-grey-800 pb-3"
-        aria-label="Silt portfolio pages"
-      >
+      <nav className="silt-page-nav" aria-label="Silt portfolio pages">
         {[
-          ["overview", "Assets"],
-          ["markets", "Markets"],
-          ["stake", "Staking"],
-          ["plans", "Plans"],
-          ["rewards", "Rewards"],
-        ].map(([id, label]) => (
-          <button
-            type="button"
-            id={"silt-" + id}
-            key={id}
-            aria-current={area === id ? "page" : undefined}
-            className={area === id ? "font-bold text-body" : "text-body-secondary hover:text-body"}
-            onClick={() => setArea(id)}
-          >
-            {label}
+          ["overview", "Assets", PocketIcon],
+          ["markets", "Markets", BarChart2Icon],
+          ["stake", "Staking", LayersIcon],
+          ["plans", "Plans", RepeatIcon],
+          ["rewards", "Rewards", AwardIcon],
+        ].map(([id, label, Icon]) => (
+          <button type="button" id={"silt-" + id} key={id} aria-current={area === id ? "page" : undefined}
+            onClick={() => setArea(id)}>
+            <Icon aria-hidden="true" />{label}
           </button>
         ))}
-      </div>
+      </nav>
 
       {area === "network" ? (
         <Network onConnected={() => setArea("overview")} />
@@ -626,36 +629,15 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
           )}
           {view && (
             <>
-              <div className="text-xs text-body-secondary">
-                {view.snap.name} · {view.snap.provisional ? "Mined" : "Finalized"} · Block{" "}
-                {view.snap.height.toLocaleString()}
+              <div className="silt-snapshot" data-provisional={view.snap.provisional}>
+                <span><span className="silt-status-dot" aria-hidden="true" />{view.snap.name}</span>
+                <span>{view.snap.provisional ? "Mined" : "Finalized"} · Block {view.snap.height.toLocaleString()}</span>
               </div>
               {area === "overview" && (
                 <>
-                  <Rows
-                    entries={[
-                      ["Free balance", formatUnits(view.wallet.free) + " SILT",
-                        "SILT available to transfer, trade, stake, or pay fees."],
-                      ["Bonded", formatUnits(view.wallet.bonded) + " SILT",
-                        "Your own SILT staked to run a chain validator."],
-                      ["Nominated", formatUnits(view.wallet.nominated) + " SILT",
-                        "Your SILT staked in support of chain validators you selected."],
-                      ...(view.wallet.unlocking > 0n
-                        ? [["Unbonding", formatUnits(view.wallet.unlocking) + " SILT",
-                            "SILT in an existing unstaking queue. Open Staking to check how much you can collect."]]
-                        : []),
-                      ...(!view.snap.pos || view.wallet.immature > 0n
-                        ? [["Pending mining rewards", formatUnits(view.wallet.immature) + " SILT",
-                            "All rewards this address has earned from mining that are still waiting to enter its free balance."]]
-                        : []),
-                      ...(view.wallet.nextMiningReward
-                        ? [["Next unlock", `${formatUnits(view.wallet.nextMiningReward.amount)} SILT at block ${view.wallet.nextMiningReward.height.toLocaleString()}`,
-                            "This mining reward enters your free balance automatically when the chain reaches the indicated block."]]
-                        : []),
-                    ]}
-                  />
+                  <BalancePositions view={view} />
                   {displayedTokens.length > 0 && (
-                    <>
+                    <PositionCard title="Subnet tokens" icon={PocketIcon}>
                       <Select
                         id="silt-ticker"
                         label="Subnet token"
@@ -674,7 +656,7 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
                           ]}
                         />
                       )}
-                    </>
+                    </PositionCard>
                   )}
                   {assetPager}
                 </>
@@ -800,17 +782,21 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
                         ]}
                       />
                     )}
-                    {area === "stake" && view.stake?.active != null && (
-                      <Rows
-                        entries={[
-                          ["Active backing", formatUnits(view.stake.active) + " SILT"],
-                          ["Staking rewards", view.stake.rewardDestination === "Staked" ? "Automatically restake" : "Free balance"],
+                    {area === "stake" && view.stake && <>
+                      {symbol === "SILT" && <PositionCard title="SILT staking" icon={LayersIcon}>
+                        <Rows entries={[
+                          ["Active backing", formatUnits(view.stake.active) + " SILT", "This account’s share of stake assigned to validators in the current election."],
+                          ["Staking rewards", view.stake.rewardDestination === "Staked" ? "Automatically restake" : "Free balance",
+                            "Future SILT staking rewards follow this account’s payout destination."],
                           ...(!view.stake.instantExit || BigInt(view.stake.withdrawable) > 0n
-                            ? [["Available to collect", formatUnits(view.stake.withdrawable) + " SILT"]]
-                            : []),
-                        ]}
-                      />
-                    )}
+                            ? [["Available to collect", formatUnits(view.stake.withdrawable) + " SILT"]] : []),
+                        ]} />
+                      </PositionCard>}
+                      <ValidatorPositions stake={view.stake} asset={symbol}
+                        onPrevious={validatorCursors.length > 1 ? () => setValidatorCursors(validatorCursors.slice(0, -1)) : undefined}
+                        onNext={view.stake.next ? () => setValidatorCursors([...validatorCursors, view.stake.next]) : undefined} />
+                      {watchOnly && <p className="silt-read-only"><EyeIcon aria-hidden="true" />This address is watch only. Its owner manages stake from a signing wallet.</p>}
+                    </>}
                     {kind &&
                     !watchOnly &&
                     view.snap.pos &&
@@ -865,28 +851,6 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
                                   )}{" "}
                                   {symbol}
                                 </p>
-                              )}
-                              {(validatorCursors.length > 1 || view.stake?.next) && (
-                                <div className="flex gap-4">
-                                  <Button
-                                    small
-                                    disabled={validatorCursors.length === 1}
-                                    onClick={() =>
-                                      setValidatorCursors(validatorCursors.slice(0, -1))
-                                    }
-                                  >
-                                    Previous validators
-                                  </Button>
-                                  <Button
-                                    small
-                                    disabled={!view.stake?.next}
-                                    onClick={() =>
-                                      setValidatorCursors([...validatorCursors, view.stake.next])
-                                    }
-                                  >
-                                    More validators
-                                  </Button>
-                                </div>
                               )}
                             </>
                           )}
