@@ -43,6 +43,7 @@ export const DashboardLayout: FC<{
           <div className="grow overflow-clip pb-20">
             <div className="flex w-full flex-col items-center">
               <div className="silt-layout-nav flex h-48 w-full shrink-0 items-center justify-center">
+                {siltPortfolio && <TalismanWhiteLogo className="silt-small-wordmark" />}
                 <HorizontalNav />
               </div>
               <Suspense fallback={<SuspenseTracker name="DashboardMainLayout.Content" />}>

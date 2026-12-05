@@ -532,7 +532,7 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
   )
 
   return (
-    <div id="silt-portfolio" className="flex w-full min-w-0 flex-col gap-8">
+    <div id="silt-portfolio" className={`flex w-full min-w-0 flex-col gap-8${IS_POPUP ? " silt-popup" : ""}`}>
       <PortfolioHeaderCard address={address} className="silt-wallet-card">
         <div className="silt-identity">
           <AccountIcon address={address} className="silt-identicon" />
