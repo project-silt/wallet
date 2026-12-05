@@ -32,7 +32,7 @@ Chrome Web Store installs receive updates after the publisher uploads a higher-n
 
 ## Choose where staking rewards go
 
-On a network with configurable staking payouts, open **Staking**, choose **SILT** and select a validator. Under **Future SILT staking rewards**, choose **Keep in free balance** to receive spendable SILT or **Automatically add to my stake** to compound. Review and sign once. The chain applies the choice even when the wallet is closed.
+On a network with configurable staking payouts, open **Staking**, choose **SILT** and select a validator. Under **Future SILT staking rewards**, choose **Keep in free balance** to have the network pay SILT into that balance or **Automatically add to my stake** to compound. Review and sign once. The chain applies the choice even when the wallet is closed.
 
 To change an existing position, choose **Change reward destination** in the same tab. The choice applies to the account's chain staking rewards. If a purchase plan is active, its share is reserved first. Subnet alpha keeps its own staking rules.
 

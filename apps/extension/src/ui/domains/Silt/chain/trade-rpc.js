@@ -105,9 +105,9 @@ export async function reviewTrade(call, {genesis, account, ticker, operation, qu
     Object.assign(request,feeInstruction(payment));
   }
   if (operation !== "cancelOrder") {
-    check(side !== "Buy" || free >= maxTotal + (payment ? 0n : fee), "Insufficient spendable SILT for the maximum order value and fee.");
+    check(side !== "Buy" || free >= maxTotal + (payment ? 0n : fee), "Your free SILT balance is too low for the maximum order value and fee.");
     const feeAlpha = payment?.ticker === ticker ? BigInt(payment.tokensSold) : 0n;
-    check(side !== "Sell" || book.balance >= quantity + feeAlpha, "Insufficient spendable alpha for this ask and its fee.");
+    check(side !== "Sell" || book.balance >= quantity + feeAlpha, "Your free alpha balance is too low for this ask and its fee.");
   }
   return {...result, side, quantity: String(quantity), pricePerWhole: String(price * factor), total: String(total), maxTotal: String(maxTotal)};
 }

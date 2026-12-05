@@ -196,7 +196,7 @@ export async function reviewStake(call, {genesis, account, ticker, operation, de
       } else check(amount <= BigInt(position.nominated), "Amount exceeds your nominated SILT.");
     } else if (operation === "delegate") {
       const sale = payment?.ticker === ticker ? BigInt(payment.tokensSold) : 0n;
-      check(amount + sale <= BigInt(position.free), "The total for this stake and fee exceeds your spendable alpha.");
+      check(amount + sale <= BigInt(position.free), "The total for this stake and fee exceeds your free alpha balance.");
       const total = BigInt(row.backing), shares = BigInt(row.shares);
       if (total) {
         const issued = amount * shares / total;
