@@ -48,13 +48,13 @@ const ConfirmDrawer = ({
             <AlertTriangleIcon className="text-[3rem] text-brand-orange" />
           </div>
           <div className="max-w-75 font-bold text-white leading-11">
-            {t("Are you sure you want to reset your Talisman wallet?")}
+            {t("Are you sure you want to reset your Silt Wallet?")}
           </div>
         </div>
         <div className="my-8 text-body-secondary text-sm">
           <p className="px-4 text-center">
             {t(
-              "Your current wallet, accounts and assets will be erased from Talisman. You will need to re-import your original account using your recovery (seed) phrase or private key."
+              "Reset removes accounts and settings from this browser. Funds stay on Silt. You'll need your Silt recovery phrase or encrypted backup to restore a signing account."
             )}
           </p>
           <p className="mt-12 text-center">

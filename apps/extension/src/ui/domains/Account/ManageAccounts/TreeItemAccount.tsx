@@ -3,27 +3,21 @@ import { getAccountGenesisHash } from "@core/domains/keyring/exports"
 import { AccountIcon } from "@ui/domains/Account/AccountIcon"
 import { AccountTypeIcon } from "@ui/domains/Account/AccountTypeIcon"
 import { Address } from "@ui/domains/Account/Address"
-import { ProxyCountBadge } from "@ui/domains/AccountProxies/ProxyCountBadge"
-import { Fiat } from "@ui/domains/Asset/Fiat"
-import { useFormattedAddressForAccount } from "@ui/hooks/useFormattedAddress"
 import { cn } from "@ui/util/cn"
 import { type FC, useMemo } from "react"
 
-import { AccountContextMenu } from "../AccountContextMenu"
+import { SiltAccountContextMenu } from "../SiltAccountContextMenu"
 
 export const TreeItemAccount: FC<{
   accounts: Account[]
   address: string
-  balanceTotalPerAccount: Record<string, number>
   isInFolder?: boolean
   noTooltip?: boolean
-}> = ({ accounts, address, balanceTotalPerAccount, isInFolder, noTooltip }) => {
+}> = ({ accounts, address, isInFolder, noTooltip }) => {
   const account = useMemo(
     () => accounts.find((account) => account.address === address),
     [accounts, address]
   )
-  const balanceTotal = balanceTotalPerAccount[account?.address ?? ""] ?? 0
-  const formattedAddress = useFormattedAddressForAccount(account)
 
   if (!account) return null
 
@@ -50,21 +44,10 @@ export const TreeItemAccount: FC<{
             />
           </div>
           <div className="@2xl:text-sm text-body-secondary text-xs">
-            <Address address={formattedAddress} noTooltip={noTooltip} />
+            <Address address={address} noTooltip={noTooltip} />
           </div>
         </div>
-        <div className="@2xl:flex hidden items-center gap-4">
-          <ProxyCountBadge address={address} />
-          <Fiat amount={balanceTotal} isBalance noCountUp />
-        </div>
-
-        <div data-no-dnd="true">
-          <AccountContextMenu
-            analyticsFrom="settings - accounts"
-            address={address}
-            hideManageAccounts
-          />
-        </div>
+        <div data-no-dnd="true"><SiltAccountContextMenu account={account} /></div>
       </div>
     </div>
   )

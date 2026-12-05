@@ -5,7 +5,6 @@ import {
   CornerDownRightIcon,
   InfoIcon,
   MoreHorizontalIcon,
-  PolkadotVaultIcon,
   SecretIcon,
 } from "@talismn/icons"
 import { DashboardLayout } from "@ui/apps/dashboard/layout"
@@ -21,9 +20,9 @@ import { Spacer } from "@ui/components/Spacer"
 import { AccountIcon } from "@ui/domains/Account/AccountIcon"
 import { AccountsStack } from "@ui/domains/Account/AccountIconsStack"
 import { Address } from "@ui/domains/Account/Address"
+import { isSiltAccount } from "@ui/domains/Silt/selection"
 import { useOpenClose } from "@ui/hooks/useOpenClose"
 import { useAccounts } from "@ui/state/accounts"
-import { useAppState } from "@ui/state/app"
 import { useMnemonics } from "@ui/state/mnemonics"
 import { cn } from "@ui/util/cn"
 import { type FC, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
@@ -41,11 +40,7 @@ import {
   MnemonicRenameModalProvider,
   useMnemonicRenameModal,
 } from "./MnemonicRenameModal"
-import {
-  MnemonicSetPvVerifierModal,
-  MnemonicSetPvVerifierModalProvider,
-  useMnemonicSetPvVerifierModal,
-} from "./MnemonicSetPvVerifierModal"
+
 
 const NoMnemonicMessage = () => {
   const { t } = useTranslation()
@@ -70,7 +65,7 @@ const NoMnemonicMessage = () => {
               ></button>
             ),
           }}
-          defaults="Your recovery phrases will be displayed here after adding accounts. <Link>Add an account</Link>"
+          defaults="Recovery phrases for Silt signing accounts appear here. <Link>Add an account</Link>"
         />
       </div>
     </div>
@@ -84,7 +79,7 @@ const useMnemonicAccounts = (mnemonicId: string) => {
     () =>
       accounts
         .filter((acc) => isAccountOfType(acc, "keypair"))
-        .filter((account) => account.mnemonicId === mnemonicId)
+        .filter((account) => isSiltAccount(account) && account.mnemonicId === mnemonicId)
         .sort((a1, a2) => (a1.derivationPath ?? "")?.localeCompare(a2.derivationPath ?? "")),
     [accounts, mnemonicId]
   )
@@ -113,13 +108,11 @@ const MnemonicRow: FC<{ mnemonic: Mnemonic }> = ({ mnemonic }) => {
   const { t } = useTranslation()
   const { isOpen, toggle } = useOpenClose()
   const { open: openRename } = useMnemonicRenameModal()
-  const { open: openSetPvVerifier, isVerifier } = useMnemonicSetPvVerifierModal()
   const { open: openDelete, canDelete } = useMnemonicDeleteModal()
   const { open: openBackup } = useMnemonicBackupModal()
   const refActions = useRef<HTMLDivElement>(null)
   const refBackup = useRef<HTMLButtonElement>(null)
 
-  const hasVerifierCertificateMnemonic = Boolean(useAppState("vaultVerifierCertificateMnemonicId"))
 
   const [actionsWidth, setActionsWidth] = useState<number>()
   const actionsStyle = useMemo(() => ({ width: actionsWidth }), [actionsWidth])
@@ -133,10 +126,6 @@ const MnemonicRow: FC<{ mnemonic: Mnemonic }> = ({ mnemonic }) => {
   const handleRenameClick = useCallback(() => {
     openRename(mnemonic.id)
   }, [mnemonic.id, openRename])
-
-  const handleSetVerifierClick = useCallback(() => {
-    openSetPvVerifier(mnemonic.id)
-  }, [mnemonic.id, openSetPvVerifier])
 
   const handleDeleteClick = useCallback(() => {
     openDelete(mnemonic.id)
@@ -164,11 +153,10 @@ const MnemonicRow: FC<{ mnemonic: Mnemonic }> = ({ mnemonic }) => {
         <div className="flex grow flex-col gap-2 overflow-hidden">
           <div className="flex items-center gap-2">
             <div className="truncate text-base text-body">{mnemonic.name}</div>
-            {isVerifier(mnemonic.id) && <PolkadotVaultIcon className="shrink-0 text-primary" />}
           </div>
           <div className="flex items-center gap-2 text-body-secondary text-xs leading-none">
             <AccountsStack accounts={accounts} />
-            <div>{t("used by {{count}} accounts", { count: accounts.length })}</div>
+            <div>{t("used by {{count}} Silt accounts", { count: accounts.length })}</div>
           </div>
         </div>
 
@@ -212,14 +200,6 @@ const MnemonicRow: FC<{ mnemonic: Mnemonic }> = ({ mnemonic }) => {
                   )}
                 </div>
               </ContextMenuItem>
-              {hasVerifierCertificateMnemonic && (
-                <ContextMenuItem
-                  onClick={handleSetVerifierClick}
-                  disabled={isVerifier(mnemonic.id)}
-                >
-                  {t("Set as Polkadot Vault Verifier Certificate")}
-                </ContextMenuItem>
-              )}
               <ContextMenuItem onClick={handleDeleteClick} disabled={!canDelete(mnemonic.id)}>
                 {t("Delete")}
               </ContextMenuItem>
@@ -232,7 +212,7 @@ const MnemonicRow: FC<{ mnemonic: Mnemonic }> = ({ mnemonic }) => {
           {!accounts.length && (
             <div className="mt-4 flex h-24 items-center gap-6 rounded-sm bg-grey-900 px-8 text-body-secondary text-sm">
               <InfoIcon className="text-md" />{" "}
-              {t("There are no accounts derived from this recovery phrase")}
+              {t("No Silt accounts use this recovery phrase")}
             </div>
           )}
           {accounts.map((account) => (
@@ -314,7 +294,6 @@ const Content = () => {
   return (
     <MnemonicRenameModalProvider>
       <MnemonicDeleteModalProvider>
-        <MnemonicSetPvVerifierModalProvider>
           <MnemonicBackupModalProvider>
             <HeaderBlock
               title={t("Recovery Phrases")}
@@ -325,9 +304,7 @@ const Content = () => {
             <MnemonicsList />
             <MnemonicDeleteModal />
             <MnemonicRenameModal />
-            <MnemonicSetPvVerifierModal />
           </MnemonicBackupModalProvider>
-        </MnemonicSetPvVerifierModalProvider>
       </MnemonicDeleteModalProvider>
     </MnemonicRenameModalProvider>
   )

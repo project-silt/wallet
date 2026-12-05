@@ -195,10 +195,10 @@ const ExportAccountForm = ({ onSuccess }: { onSuccess?: () => void }) => {
 
 export const AccountExportModal = () => {
   const { t } = useTranslation()
-  const { isOpen, close } = useAccountExportModal()
+  const { account, isOpen, close } = useAccountExportModal()
   return (
     <Modal containerId="main" isOpen={isOpen} onDismiss={close}>
-      <ModalDialog title={t("Export account JSON")} className="w-125.75" onClose={close}>
+      <ModalDialog title={account?.type === "keypair" && account.curve.startsWith("silt-") ? "Export encrypted Silt backup" : t("Export account JSON")} className="w-125.75" onClose={close}>
         <PasswordUnlock
           title={
             <div className="mb-8 text-body-secondary">

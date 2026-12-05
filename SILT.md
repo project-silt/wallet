@@ -15,14 +15,14 @@ export SILT_MAINNET_RPC SILT_MAINNET_GENESIS
 node scripts/build-silt.mjs --output ./dist/silt-mainnet-wallet
 ```
 
-The network selector opens on **Silt mainnet** in this build. The wallet grants network permission to that HTTPS origin and the local loopback hosts. Before reading the ledger or asking for a signature it checks the node’s genesis. A redirect, missing pin or different chain prevents the connection. An operator rehearsing with a separate public network can use `SILT_TESTNET_RPC` and `SILT_TESTNET_GENESIS` instead. Each distribution accepts one public network.
+The portfolio connects to the pinned **Silt mainnet** endpoint automatically unless the user has selected a different Silt node. Open **Silt Network → Advanced** for localnet and private testnet. The wallet grants network permission to that HTTPS origin and the local loopback hosts. Before reading the ledger or asking for a signature it checks the node’s genesis. A redirect, missing pin or different chain prevents the connection. An operator rehearsing with a separate public network can use `SILT_TESTNET_RPC` and `SILT_TESTNET_GENESIS` instead. Each distribution accepts one public network.
 
 ## Install and recover
 
 1. In Chrome or Brave, open **Extensions**, enable **Developer mode** and select **Load unpacked**. Choose the output directory containing the wallet’s `manifest.json`.
-2. Choose **Get Started** and set a browser vault password. To follow a mining wallet, select **Watch a Silt address** and paste its public receiving address. To create a signing account, select **Create a new account**, write down the 24 recovery words privately and complete the word check.
-3. Open **Receive** to copy the Silt address. In the portfolio, open the network settings, compare the genesis hash with the verified release and select **Connect network**. A local development build offers loopback nodes.
-4. To verify a backup, install the wallet in a separate browser profile. Choose **Restore Silt recovery phrase** and check that the entire address matches before funding it.
+2. Choose **Get Started** and set a browser vault password. To follow a mining wallet, select **Watch a Silt address** and paste its public receiving address. To create a signing account, select **Create a Silt account**, write down the 24 recovery words privately and complete the word check.
+3. Open **Receive** to copy the Silt address. The mainnet distribution verifies the pinned genesis automatically. To select a local node, open **Silt Network → Advanced** and enter its loopback RPC endpoint.
+4. To verify a backup, install the wallet in a separate browser profile. Choose **Restore a recovery phrase** and check that the entire address matches before funding it.
 
 The individual account menu exports an encrypted Silt JSON backup. To import it, select **Choose backup file** and enter the password you chose at export. For a mining account created in siltcli, select **Watch a Silt address** on either the account setup or backup import screen, then paste the public receiving address. The CLI holds its key. A Bittensor account holder can create a Silt account and register its public address with the subnet they participate in.
 
@@ -43,6 +43,7 @@ The installed-browser test creates a temporary profile, walks through password s
 ```sh
 pnpm test
 node playwright/silt-wallet.mjs
+node playwright/silt-only-ux.mjs ./dist/silt-mainnet-wallet
 ```
 
 For finalized transaction tests, also set `SILT_CHAIN_ROOT` to the matching Silt chain checkout and `SILT_WALLET_BIN` to the native `silt-wallet` executable. Have Docker running and build the operator image named in the chain’s Docker guide. Set `SILT_EXTENSION` when testing a nondefault build directory and `SILT_WALLET_RECEIPT` to a new file path to save the results. The fixture runs a temporary node with disposable accounts. [Browser test](playwright/silt-wallet.mjs) · [Operator image](https://github.com/project-silt/silt/blob/main/packages/silt-testnet/docker/README.md) · [Check an HTTPS wallet endpoint](https://github.com/project-silt/silt/blob/main/packages/silt-testnet/TRANSPORT-SECURITY.md)
@@ -63,10 +64,10 @@ node scripts/check-silt-dependencies.mjs "$review_dir/production.json" \
   "$review_dir/full.json" "$review_dir/modules" "$review_dir/wallet"
 ```
 
-Every wallet build checks that the HTML sanitizer, DOMPurify, has the same version in the dependency lock, license notices and compiled JavaScript. To repeat this check on a release ZIP, check out its source tag, install the locked build dependencies and run the following command against the extracted directory containing `manifest.json`.
+The Silt-only interface no longer uses DOMPurify. The build checks that it is absent from the compiled JavaScript and package notices. To repeat this check on a release ZIP, check out its source tag, install the locked build dependencies and run the following command against the extracted directory containing `manifest.json`.
 
 ```sh
-node scripts/check-silt-sanitizer.mjs /path/to/extracted-wallet
+node scripts/check-silt-sanitizer.mjs /path/to/extracted-wallet --expect-absent
 ```
 
 The checker compares advisory IDs, affected versions and the modules actually packaged. It also checks the JavaScript license inventory, extension permissions and file hashes. Two entries in the dependency lock have specific reviewed dispositions. The browser uses the JavaScript implementation of `bigint-buffer`. The native addon and affected `elliptic` signing code are absent from the bundle. A changed advisory, version or unexpected bundled module requires a new review. [Dependency review](SILT-DEPENDENCIES.json)

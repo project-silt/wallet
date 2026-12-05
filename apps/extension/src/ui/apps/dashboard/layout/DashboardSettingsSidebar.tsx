@@ -1,14 +1,12 @@
 import {
   AlertCircleIcon,
   GlobeIcon,
-  LinkIcon,
   PencilIcon,
   PlusIcon,
   SecretIcon,
   ShieldIcon,
   SlidersIcon,
   TalismanHandIcon,
-  UsersIcon,
 } from "@talismn/icons"
 import { IconButton } from "@ui/components/IconButton"
 import { SuspenseTracker } from "@ui/components/SuspenseTracker"
@@ -37,6 +35,7 @@ export const DashboardSettingsSidebar = () => {
         <Tooltip>
           <TooltipTrigger asChild>
             <IconButton
+              aria-label={t("Add Account")}
               onClick={handleAddAccountClick}
               className="rounded-full bg-primary/10 p-3 text-primary/90 enabled:hover:bg-primary/20 enabled:hover:text-primary"
             >
@@ -68,23 +67,13 @@ export const DashboardSettingsSidebar = () => {
           icon={<SecretIcon />}
         />
         <SidebarNavItem
-          to="/settings/address-book"
-          label={t("Address Book")}
-          icon={<UsersIcon />}
-        />
-        <SidebarNavItem
-          label={t("Connected Sites")}
-          to="/settings/connected-sites"
-          icon={<LinkIcon />}
-        />
-        <SidebarNavItem
           label={t("Security & Privacy")}
           to="/settings/security-privacy-settings"
           icon={<ShieldIcon />}
         />
         <SidebarNavItem
-          label={t("Networks & Tokens")}
-          to="/settings/networks-tokens"
+          label={t("Silt Network")}
+          to="/settings/network"
           icon={<GlobeIcon />}
         />
         <SidebarNavItem label={t("About")} to="/settings/about" icon={<TalismanHandIcon />} />

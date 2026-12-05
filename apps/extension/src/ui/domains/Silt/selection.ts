@@ -1,6 +1,7 @@
 import { classicalSiltDestinations } from "@core/domains/accounts/silt-addresses"
 import type { Account } from "@core/domains/keyring/exports"
-import { useAccounts } from "@ui/state/accounts"
+import { isAddressEqual } from "@talismn/crypto"
+import { useAccounts, useAccountsCatalog } from "@ui/state/accounts"
 import { useSearchParams } from "react-router-dom"
 
 export const createSiltAccount = () =>
@@ -15,16 +16,25 @@ export function isSiltAccount(account: Account) {
 }
 
 export function useSiltSelection() {
-  const all = useAccounts("all-except-contacts")
+  const saved = useAccounts("all-except-contacts")
+  const catalog = useAccountsCatalog()
   const [params] = useSearchParams()
-  const available = all.filter(isSiltAccount)
+  const available = saved.filter(isSiltAccount)
   const explicit = params.get("account")
-  const unfiltered = !params.has("account") && !params.has("folder")
-  const showAll = unfiltered && available.length > 0 && all.length > 1
-  const selected = explicit
-    ? available.find((a) => a.address === explicit)
-    : unfiltered && all.length === 1 ? available[0] : undefined
-  return { all, available, selected, showAll, isSiltView: !!selected || showAll, classicalAddresses: classicalSiltDestinations(all) }
+  const folderId = params.get("folder")
+  const folder = [...catalog.portfolio, ...catalog.watched].find(
+    item => item.type === "folder" && item.id === folderId
+  )
+  const all = folder?.type === "folder"
+    ? available.filter(account => folder.tree.some(item => isAddressEqual(item.address, account.address)))
+    : available
+  const selected = explicit && available.find(account => isAddressEqual(account.address, explicit))
+    || (!folderId && available.length === 1 ? available[0] : undefined)
+  return {
+    all, available, selected, folderName: folder?.type === "folder" ? folder.name : undefined,
+    showAll: !selected && available.length > 0,
+    classicalAddresses: classicalSiltDestinations(saved),
+  }
 }
 
 export const siltSection = (area: string, params: URLSearchParams) => {

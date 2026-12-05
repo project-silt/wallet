@@ -1,21 +1,9 @@
 import { HeaderBlock } from "@ui/components/HeaderBlock"
-import { SuspenseTracker } from "@ui/components/SuspenseTracker"
-import { Suspense } from "react"
-
-import { SupportOpsBackup } from "./SupportOpsBackupButton"
-import { SupportOpsRestoreButton } from "./SupportOpsRestoreButton"
 
 export const SupportOpsPage = () => (
-  <Suspense fallback={<SuspenseTracker name="Support" />}>
-    <div className="container mx-auto flex w-200 flex-col gap-20 py-40">
-      <HeaderBlock
-        title="Talisman Support Operations"
-        text="Use this page to back up or restore your Talisman data."
-      />
-      <div className="grid grid-cols-2 gap-10">
-        <SupportOpsBackup />
-        <SupportOpsRestoreButton />
-      </div>
-    </div>
-  </Suspense>
+  <main className="mx-auto flex max-w-180 flex-col gap-8 p-12">
+    <HeaderBlock title="Silt Wallet Support" />
+    <a className="underline" href="https://siltnetwork.org/docs/browser-wallet.html">Wallet guide</a>
+    <a className="underline" href={chrome.runtime.getURL("dashboard.html#/settings/accounts")}>Open account settings for encrypted backups</a>
+  </main>
 )

@@ -3,23 +3,22 @@ import type { AccountType } from "@core/domains/keyring/exports"
 import {
   getAccountGenesisHash,
   getAccountSignetUrl,
-  isAccountNotContact,
   isAccountPortfolio,
 } from "@core/domains/keyring/exports"
 import { CheckIcon, EyeIcon, PencilIcon, PlusIcon } from "@talismn/icons"
 import { IconButton } from "@ui/components/IconButton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui/components/Tooltip"
 import { AccountFolderIcon } from "@ui/domains/Account/AccountFolderIcon"
-import { AccountIconCopyAddressButton } from "@ui/domains/Account/AccountIconCopyAddressButton"
+import { AccountIcon } from "@ui/domains/Account/AccountIcon"
+import { useCopyToClipboard } from "@ui/hooks/useCopyToClipboard"
 import { AccountsLogoStack } from "@ui/domains/Account/AccountsLogoStack"
 import { AccountTypeIcon } from "@ui/domains/Account/AccountTypeIcon"
 import { Address } from "@ui/domains/Account/Address"
 import { AllAccountsIcon } from "@ui/domains/Account/AllAccountsIcon"
-import { Fiat } from "@ui/domains/Asset/Fiat"
 import { isSiltAccount } from "@ui/domains/Silt/selection"
 import { usePortfolioNavigation } from "@ui/domains/Portfolio/usePortfolioNavigation"
 import { useAnalytics } from "@ui/hooks/useAnalytics"
-import { usePortfolioAccounts } from "@ui/hooks/usePortfolioAccounts"
+import { useAccounts, useAccountsCatalog } from "@ui/state/accounts"
 import { cn } from "@ui/util/cn"
 import { shortenAddress } from "@ui/util/shortenAddress"
 import { type FC, Fragment, type ReactNode, useCallback, useMemo } from "react"
@@ -38,7 +37,8 @@ const Accounts = () => {
   const { t } = useTranslation()
 
   const { currentFolder, treeName } = usePortfolioNavigation()
-  const { accounts, catalog, balanceTotals } = usePortfolioAccounts()
+  const accounts = useAccounts()
+  const catalog = useAccountsCatalog()
 
   const [allPortfolioOptions, allWatchedOptions] = useMemo((): [
     AccountOption[],
@@ -59,7 +59,7 @@ const Accounts = () => {
       (item: TreeItem): AccountOption | null => {
         const account =
           item.type === "account"
-            ? accounts.find((account) => account.address === item.address)
+            ? accounts.find((account) => isSiltAccount(account) && account.address === item.address)
             : undefined
 
         if (item.type === "account" && !account) return null
@@ -69,7 +69,6 @@ const Accounts = () => {
               type: "account",
               name: account?.name ?? t("Unknown Account"),
               address: item.address,
-              total: unpriced.has(item.address) ? undefined : (balanceTotals[item.address] ?? 0),
               genesisHash: getAccountGenesisHash(account),
               accountType: account?.type,
               isPortfolio: isAccountPortfolio(account),
@@ -80,13 +79,7 @@ const Accounts = () => {
               treeName,
               id: item.id,
               name: item.name,
-              total: item.tree.some((account) => unpriced.has(account.address))
-                ? undefined
-                : item.tree.reduce(
-                    (sum, account) => sum + (balanceTotals[account.address] ?? 0),
-                    0
-                  ),
-              addresses: item.tree.map((account) => account.address),
+              addresses: item.tree.map((account) => account.address).filter(address => unpriced.has(address)),
             }
       }
 
@@ -97,7 +90,7 @@ const Accounts = () => {
       portfolioTree.map(treeItemToOption("portfolio")).filter(filterEmptyFolders),
       watchedTree.map(treeItemToOption("watched")).filter(filterEmptyFolders),
     ]
-  }, [currentFolder, treeName, catalog, accounts, t, balanceTotals])
+  }, [currentFolder, treeName, catalog, accounts, t])
 
   const { genericEvent } = useAnalytics()
   const navigate = useNavigate()
@@ -154,7 +147,6 @@ type FolderAccountOption = {
   treeName: string
   id: string
   name: string
-  total?: number
   addresses: string[]
 }
 
@@ -162,7 +154,6 @@ type AccountAccountOption = {
   type: "account"
   name: string
   address: string
-  total?: number
   genesisHash?: `0x${string}` | null
   accountType?: AccountType
   isPortfolio?: boolean
@@ -192,6 +183,7 @@ const TreeAccounts: FC<{
 }
 
 const AccountOption = ({ option }: { option: AccountAccountOption }) => {
+  const copy = useCopyToClipboard()
   const [searchParams, updateSearchParams] = useSearchParams()
 
   const handleClick = useCallback(() => {
@@ -215,33 +207,17 @@ const AccountOption = ({ option }: { option: AccountAccountOption }) => {
           </div>
         }
         logo={<div className="size-20 shrink-0"></div>}
-        fiat={
-          <>
-            {option.total !== undefined && (
-              <Fiat className="h-8 group-hover:hidden" amount={option.total} isBalance noCountUp />
-            )}
-            <Address
-              className={option.total === undefined ? "block" : "hidden group-hover:block"}
-              address={option.address}
-              genesisHash={option.genesisHash}
-              noTooltip
-              startCharCount={6}
-              endCharCount={6}
-            />
-          </>
-        }
+        fiat={<Address address={option.address} genesisHash={option.genesisHash} noTooltip startCharCount={6} endCharCount={6} />}
         isSelected={isSelected}
         onClick={handleClick}
         right={null}
       />
 
       {/* Absolute positioning based on parent, to prevent a "button inside a button" situation*/}
-      <AccountIconCopyAddressButton
-        address={option.address}
-        genesisHash={option.genesisHash}
-        className="absolute top-4 left-4 text-3xl"
-        tooltipPlacement="bottom"
-      />
+      <button type="button" aria-label={`Copy address for ${option.name}`}
+        onClick={() => copy(option.address)} className="absolute top-4 left-4 text-3xl">
+        <AccountIcon address={option.address} />
+      </button>
     </div>
   )
 }
@@ -264,13 +240,7 @@ const FolderOption = ({ option }: { option: FolderAccountOption }) => {
     <SidebarButtonBase
       label={option.name}
       logo={<AccountFolderIcon />}
-      fiat={
-        option.total === undefined ? (
-          accountCount(option.addresses.length)
-        ) : (
-          <Fiat amount={option.total} isBalance noCountUp />
-        )
-      }
+      fiat={accountCount(option.addresses.length)}
       isSelected={isSelected}
       onClick={handleClick}
       right={<AccountsLogoStack addresses={option.addresses} />}
@@ -282,9 +252,8 @@ const accountCount = (count: number) => (count === 1 ? "1 account" : `${count} a
 
 const AllAccountsOption = () => {
   const { t } = useTranslation()
-  const { accounts, portfolioTotal } = usePortfolioAccounts()
-  const saved = accounts.filter(isAccountNotContact)
-  const hasUnpricedAccounts = saved.some(isSiltAccount)
+  const accounts = useAccounts()
+  const saved = accounts.filter(isSiltAccount)
 
   const [searchParams, updateSearchParams] = useSearchParams()
 
@@ -303,13 +272,7 @@ const AllAccountsOption = () => {
     <SidebarButtonBase
       label={t("All Accounts")}
       logo={<AllAccountsIcon />}
-      fiat={
-        hasUnpricedAccounts ? (
-          accountCount(saved.length)
-        ) : (
-          <Fiat amount={portfolioTotal ?? 0} isBalance noCountUp />
-        )
-      }
+      fiat={accountCount(saved.length)}
       isSelected={isSelected}
       onClick={handleClick}
       right={null}

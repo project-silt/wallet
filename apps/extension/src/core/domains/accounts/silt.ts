@@ -10,6 +10,7 @@ import {
   identityFromSeed,
   signFromKeyring,
 } from "./silt-wallet"
+import { getSiltNetwork } from "./silt-network"
 import { classicalSiltDestinations } from "./silt-addresses"
 import type { SiltAccountRequest, SiltSignatureRequest, SiltTransaction } from "./types"
 
@@ -79,7 +80,7 @@ export async function addSiltAccount(request: SiltAccountRequest): Promise<strin
 }
 
 async function checkNetwork(genesis: unknown) {
-  const { "silt:network": network } = await chrome.storage.local.get("silt:network")
+  const network = await getSiltNetwork()
   if (!network || !/^0x[0-9a-f]{64}$/.test(network.genesis) || network.genesis !== genesis)
     throw new Error("The Silt network changed. Connect and review again.")
 }

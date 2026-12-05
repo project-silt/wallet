@@ -1,12 +1,11 @@
-import { siltSection, useSiltSelection } from "@ui/domains/Silt/selection"
-import { HistoryIcon, SettingsIcon, TalismanHandIcon, TrendingUpIcon } from "@talismn/icons"
+import { siltSection } from "@ui/domains/Silt/selection"
+import { HistoryIcon, SettingsIcon, PocketIcon } from "@talismn/icons"
 import { isTruthy } from "@talismn/util"
-import { type AnalyticsPage, sendAnalyticsEvent } from "@ui/api/analytics"
 import { SuspenseTracker } from "@ui/components/SuspenseTracker"
 import { BuildVersionPill } from "@ui/domains/Build/BuildVersionPill"
 import { TalismanWhiteLogo } from "@ui/theme/logos"
 import { cn } from "@ui/util/cn"
-import { type FC, type ReactNode, Suspense, useCallback, useMemo } from "react"
+import { type FC, type ReactNode, Suspense, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import { matchPath, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 
@@ -106,82 +105,22 @@ const NavButton: FC<{
   )
 }
 
-const ANALYTICS_PAGE: AnalyticsPage = {
-  container: "Fullscreen",
-  feature: "Navigation",
-  featureVersion: 3,
-  page: "Portfolio",
-}
-
 const HorizontalNav = () => {
-  const { isSiltView } = useSiltSelection()
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const location = useLocation()
   const inPortfolio = Boolean(matchPath("/portfolio/*", location.pathname))
   const activity = inPortfolio && searchParams.get("silt") === "activity"
-
   const navigate = useNavigate()
-  const handlePortfolioClick = useCallback(() => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Portfolio button",
-    })
-    navigate(`/portfolio/tokens${searchParams.size ? `?${searchParams}` : ""}`)
-  }, [navigate, searchParams])
-
-  const handleEarnClick = useCallback(() => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Earn button",
-    })
-    navigate(`/earn${searchParams.size ? `?${searchParams}` : ""}`)
-  }, [navigate, searchParams])
-
-  const handleActivityClick = useCallback(() => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Activity button",
-    })
-    navigate(`/tx-history${searchParams.size ? `?${searchParams}` : ""}`)
-  }, [navigate, searchParams])
-
-  const handleSettingsClick = useCallback(() => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Settings button",
-    })
-    navigate("/settings/general")
-  }, [navigate])
 
   return (
-    <div className="flex h-24 gap-16 rounded-lg border border-grey-700 px-8">
-      <NavButton
-        label={t("Portfolio")}
-        current={isSiltView ? inPortfolio && !activity : undefined}
-        onClick={isSiltView ? () => navigate(siltSection("overview", searchParams)) : handlePortfolioClick}
-        icon={TalismanHandIcon}
-        route="/portfolio/*"
-      />
-      {!isSiltView && <NavButton label={t("Earn")} onClick={handleEarnClick} icon={TrendingUpIcon} route="/earn/*" />}
-      <NavButton
-        label={t("Activity")}
-        id={isSiltView ? "silt-activity" : undefined}
-        current={isSiltView ? activity : undefined}
-        onClick={isSiltView ? () => navigate(siltSection("activity",searchParams)) : handleActivityClick}
-        icon={HistoryIcon}
-        route="/tx-history"
-      />
-      <NavButton
-        label={t("Settings")}
-        onClick={handleSettingsClick}
-        icon={SettingsIcon}
-        route={["/settings/*", "/accounts/*"]}
-      />
-    </div>
+    <nav aria-label="Wallet" className="flex h-24 gap-16 rounded-lg border border-grey-700 px-8">
+      <NavButton label={t("Portfolio")} current={inPortfolio && !activity} icon={PocketIcon}
+        onClick={() => navigate(siltSection("overview", searchParams))} />
+      <NavButton label="Latest transaction" id="silt-activity" current={activity} icon={HistoryIcon}
+        onClick={() => navigate(siltSection("activity", searchParams))} />
+      <NavButton label={t("Settings")} icon={SettingsIcon} route={["/settings/*", "/accounts/*"]}
+        onClick={() => navigate("/settings/general")} />
+    </nav>
   )
 }

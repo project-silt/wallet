@@ -4,15 +4,12 @@ import { ArrowUpRightIcon } from "@talismn/icons"
 import { api } from "@ui/api"
 import { type AnalyticsPage, sendAnalyticsEvent } from "@ui/api/analytics"
 import { Toggle } from "@ui/components/Toggle"
-import { currencyConfig } from "@ui/domains/Asset/currencyConfig"
-import { useFavoriteCurrencies } from "@ui/hooks/useFavoriteCurrencies"
 import { useGlobalOpenClose } from "@ui/hooks/useGlobalOpenClose"
 import { useSetting } from "@ui/state/settings"
 import { type FC, type ReactNode, useCallback, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 
 import { AutoLockDrawer, useAutoLockDrawerOpenClose } from "./AutoLockDrawer"
-import { CurrenciesDrawer, useCurrenciesDrawerOpenClose } from "./CurrenciesDrawer"
 import { LanguageDrawer, useLanguageDrawerOpenClose } from "./LanguageDrawer"
 
 const ANALYTICS_PAGE: AnalyticsPage = {
@@ -68,10 +65,8 @@ export const QuickSettingsModal: FC = () => {
         <div className="h-0.5 w-full bg-grey-800"></div>
         <div className="flex w-full flex-col">
           <LanguageRow />
-          <CurrenciesRow />
           <AutoLockRow />
           <HideBalancesRow />
-          <HideSmallBalancesRow />
         </div>
       </TransitionChild>
     </Transition>
@@ -132,38 +127,6 @@ const AutoLockRow = () => {
   )
 }
 
-const CurrenciesRow = () => {
-  const { t } = useTranslation()
-  const { open } = useCurrenciesDrawerOpenClose()
-  const [favorites] = useFavoriteCurrencies()
-
-  const moreLabel = useMemo(() => {
-    const moreItems = favorites.length - 3
-    return moreItems > 0 ? `+${moreItems}` : null
-  }, [favorites])
-
-  return (
-    <SettingRow label={t("Currencies")}>
-      <button type="button" onClick={open} className="opacity-90 hover:opacity-100">
-        {favorites.slice(0, 3).map((currency) => (
-          <img
-            key={currency}
-            className="-ml-2 inline-block size-10 shrink-0 rounded-full border border-0.5 border-grey-800 align-middle"
-            alt={currency}
-            src={currencyConfig[currency]?.icon}
-          />
-        ))}
-        {moreLabel && (
-          <div className="-ml-2 inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-0.5 border-grey-800 bg-black align-middle text-[0.5625rem] text-body-secondary">
-            {moreLabel}
-          </div>
-        )}
-      </button>
-      <CurrenciesDrawer />
-    </SettingRow>
-  )
-}
-
 const HideBalancesRow = () => {
   const { t } = useTranslation()
   const [hideBalances, setHideBalances] = useSetting("hideBalances")
@@ -174,21 +137,6 @@ const HideBalancesRow = () => {
         variant="sm"
         defaultChecked={hideBalances}
         onChange={(e) => setHideBalances(e.target.checked)}
-      />
-    </SettingRow>
-  )
-}
-
-const HideSmallBalancesRow = () => {
-  const { t } = useTranslation()
-  const [hideDust, setHideDust] = useSetting("hideDust")
-
-  return (
-    <SettingRow label={t("Hide small balances")}>
-      <Toggle
-        variant="sm"
-        defaultChecked={hideDust}
-        onChange={(e) => setHideDust(e.target.checked)}
       />
     </SettingRow>
   )

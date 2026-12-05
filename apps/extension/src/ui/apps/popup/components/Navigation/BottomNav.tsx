@@ -1,11 +1,10 @@
-import { siltSection, useSiltSelection } from "@ui/domains/Silt/selection"
+import { siltSection } from "@ui/domains/Silt/selection"
 import {
   CloseIcon,
   ExpandIcon,
   HistoryIcon,
   MenuIcon,
-  TalismanHandIcon,
-  TrendingUpIcon,
+  PocketIcon,
 } from "@talismn/icons"
 import { api } from "@ui/api"
 import { type AnalyticsPage, sendAnalyticsEvent } from "@ui/api/analytics"
@@ -30,42 +29,11 @@ const ANALYTICS_PAGE: AnalyticsPage = {
 }
 
 export const BottomNav = () => {
-  const { isSiltView } = useSiltSelection()
   const navigate = useNavigate()
   const location = useLocation()
   const activity = new URLSearchParams(location.search).get("silt") === "activity"
   const { open } = usePopupNavOpenClose()
   const { close: closeQuickSettings, isOpen: isQuickSettingsOpen } = useQuickSettingsOpenClose()
-
-  const handleHomeClick = useCallback(() => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Home button",
-    })
-    navigate("/portfolio")
-    closeQuickSettings()
-  }, [closeQuickSettings, navigate])
-
-  const handleTxHistoryClick = useCallback(() => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Recent activity button",
-    })
-    navigate("/tx-history")
-    closeQuickSettings()
-  }, [closeQuickSettings, navigate])
-
-  const handleEarnClick = useCallback(() => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Earn button",
-    })
-    navigate("/earn")
-    closeQuickSettings()
-  }, [closeQuickSettings, navigate])
 
   const handleExpandClick = useCallback(() => {
     sendAnalyticsEvent({
@@ -102,32 +70,21 @@ export const BottomNav = () => {
         <div
           className={cn(
             "flex h-13 w-full items-center justify-between rounded border border-grey-800 bg-black/90 px-7 backdrop-blur-[2px]",
-            isSiltView && "silt-popup-navigation"
+            "silt-popup-navigation"
           )}
         >
           <NavButton
             label={t("Portfolio")}
-            current={isSiltView ? !activity : undefined}
-            icon={TalismanHandIcon}
-            onClick={
-              isSiltView
-                ? () => navigate(siltSection("overview", new URLSearchParams(location.search)))
-                : handleHomeClick
-            }
-            route="/portfolio/*"
+            current={!activity}
+            icon={PocketIcon}
+            onClick={() => navigate(siltSection("overview", new URLSearchParams(location.search)))}
           />
-          {!isSiltView && <NavButton label={t("Earn")} icon={TrendingUpIcon} onClick={handleEarnClick} route="/earn/*" />}
           <NavButton
-            label={isSiltView ? t("Activity") : t("History")}
-            id={isSiltView ? "silt-activity" : undefined}
-            current={isSiltView ? activity : undefined}
+            label="Latest transaction"
+            id="silt-activity"
+            current={activity}
             icon={HistoryIcon}
-            onClick={
-              isSiltView
-                ? () => navigate(siltSection("activity", new URLSearchParams(location.search)))
-                : handleTxHistoryClick
-            }
-            route="/tx-history"
+            onClick={() => navigate(siltSection("activity", new URLSearchParams(location.search)))}
           />
           <NavButton label={t("Fullscreen")} icon={ExpandIcon} onClick={handleExpandClick} />
           {isQuickSettingsOpen ? (

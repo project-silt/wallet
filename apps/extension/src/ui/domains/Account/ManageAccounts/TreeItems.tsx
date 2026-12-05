@@ -13,7 +13,6 @@ import { AccountFolderIcon } from "@ui/domains/Account/AccountFolderIcon"
 import { AccountsLogoStack } from "@ui/domains/Account/AccountsLogoStack"
 import { useDeleteFolderModal } from "@ui/domains/Account/DeleteFolderModal"
 import { useRenameFolderModal } from "@ui/domains/Account/RenameFolderModal"
-import { Fiat } from "@ui/domains/Asset/Fiat"
 import { useOpenClose } from "@ui/hooks/useOpenClose"
 import { cn } from "@ui/util/cn"
 import { type FC, Fragment, useMemo } from "react"
@@ -28,8 +27,7 @@ export const TreeItems: FC<{
   parentId: string
   disableFolderDrop?: boolean
   accounts: Account[]
-  balanceTotalPerAccount: Record<string, number>
-}> = ({ treeName, items, parentId, disableFolderDrop, accounts, balanceTotalPerAccount }) => {
+}> = ({ treeName, items, parentId, disableFolderDrop, accounts }) => {
   // disallow dropping folders into folders
   const disableDrop = useMemo(
     () => !!disableFolderDrop && parentId !== "root",
@@ -51,7 +49,6 @@ export const TreeItems: FC<{
                   isDragged={false}
                   disableFolderDrop={!!disableFolderDrop}
                   accounts={accounts}
-                  balanceTotalPerAccount={balanceTotalPerAccount}
                   isInFolder={parentId !== "root"}
                 />
               </TreeDraggable>
@@ -71,14 +68,12 @@ export const TreeItem: FC<{
   isDragged: boolean
   disableFolderDrop: boolean
   accounts: Account[]
-  balanceTotalPerAccount: Record<string, number>
   isInFolder?: boolean
 }> = ({
   item,
   isDragged,
   disableFolderDrop,
   accounts,
-  balanceTotalPerAccount,
   treeName,
   isInFolder,
 }) => {
@@ -88,7 +83,6 @@ export const TreeItem: FC<{
         <TreeItemAccount
           address={item.address}
           accounts={accounts}
-          balanceTotalPerAccount={balanceTotalPerAccount}
           isInFolder={isInFolder}
           noTooltip={isDragged}
         />
@@ -98,7 +92,6 @@ export const TreeItem: FC<{
           treeName={treeName}
           folder={item}
           accounts={accounts}
-          balanceTotalPerAccount={balanceTotalPerAccount}
           disableFolderDrop={disableFolderDrop}
         />
       )}
@@ -126,17 +119,13 @@ const SeparatorDropZone: FC<{
 
 const TreeItemFolder: FC<{
   folder: UiTreeFolder
-  balanceTotalPerAccount: Record<string, number>
   treeName: AccountsCatalogTree
   accounts: Account[]
   disableFolderDrop?: boolean
-}> = ({ folder, balanceTotalPerAccount, treeName, accounts, disableFolderDrop }) => {
+}> = ({ folder, treeName, accounts, disableFolderDrop }) => {
   const { t } = useTranslation()
-  const addresses = useMemo(() => folder.tree.map((item) => item.address), [folder])
-  const balanceTotal = useMemo(
-    () => addresses.reduce((sum, address) => sum + (balanceTotalPerAccount[address] ?? 0), 0),
-    [addresses, balanceTotalPerAccount]
-  )
+  const addresses = useMemo(() => folder.tree.map((item) => item.address).filter(address => accounts.some(account => account.address === address)), [folder, accounts])
+
 
   const { open: renameFolder } = useRenameFolderModal()
   const { open: deleteFolder } = useDeleteFolderModal()
@@ -160,9 +149,7 @@ const TreeItemFolder: FC<{
           </div>
           {addresses.length > 0 && <AccountsLogoStack addresses={addresses} />}
         </div>
-        <div className="@2xl:flex hidden flex-col">
-          <Fiat amount={balanceTotal} isBalance noCountUp />
-        </div>
+
 
         <div data-no-dnd="true">
           <ContextMenu placement="bottom-end">
@@ -192,7 +179,6 @@ const TreeItemFolder: FC<{
               items={folder.tree}
               accounts={accounts}
               disableFolderDrop={disableFolderDrop}
-              balanceTotalPerAccount={balanceTotalPerAccount}
             />
           </div>
         )}

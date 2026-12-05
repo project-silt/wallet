@@ -6,13 +6,15 @@ import type {
 } from "@core/domains/accounts/helpers.catalog"
 import type { Account } from "@core/domains/keyring/exports"
 import { isAddressEqual, normalizeAddress } from "@talismn/crypto"
-import { usePortfolioAccounts } from "@ui/hooks/usePortfolioAccounts"
+import { useAccounts, useAccountsCatalog } from "@ui/state/accounts"
 import { provideContext } from "@ui/util/provideContext"
 import { useCallback, useMemo } from "react"
 import { useSearchParams } from "react-router-dom"
 
 const usePortfolioNavigationProvider = () => {
-  const { accounts: allAccounts, portfolioAccounts, catalog } = usePortfolioAccounts()
+  const allAccounts = useAccounts("all")
+  const portfolioAccounts = useAccounts("portfolio")
+  const catalog = useAccountsCatalog()
   const [searchParams, updateSearchParams] = useSearchParams()
 
   const [accountAddress, folderId] = useMemo(

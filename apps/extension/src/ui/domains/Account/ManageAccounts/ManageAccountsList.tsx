@@ -26,10 +26,9 @@ const DRAGGED_OVERLAY_STYLE: CSSProperties = {
 
 export const ManageAccountsList: FC<{
   accounts: Account[]
-  balanceTotalPerAccount: Record<string, number>
   treeName: AccountsCatalogTree
   tree: UiTree
-}> = ({ accounts, balanceTotalPerAccount, treeName, tree }) => {
+}> = ({ accounts, treeName, tree }) => {
   const { t } = useTranslation()
   const [items, setItems] = useState(() => tree ?? [])
   useEffect(() => {
@@ -97,7 +96,6 @@ export const ManageAccountsList: FC<{
           items={items}
           disableFolderDrop={isDraggingFolder}
           accounts={accounts}
-          balanceTotalPerAccount={balanceTotalPerAccount}
         />
 
         {draggedItem
@@ -110,7 +108,6 @@ export const ManageAccountsList: FC<{
                   isInFolder={isDraggedItemInFolder}
                   disableFolderDrop={true}
                   accounts={accounts}
-                  balanceTotalPerAccount={balanceTotalPerAccount}
                 />
               </DragOverlay>,
               document.getElementById("main") ?? document.body

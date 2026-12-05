@@ -1,244 +1,49 @@
-import { createSiltAccount, useSiltSelection, siltSection } from "@ui/domains/Silt/selection"
-import { useNavigate, useSearchParams } from "react-router-dom"
 import {
-  AlertCircleIcon,
-  CreditCardIcon,
-  GlobeIcon,
-  KeyIcon,
-  LockIcon,
-  PlusIcon,
-  RepeatIcon,
-  SeekEyeIcon,
-  SendIcon,
-  SettingsIcon,
-  UsersIcon,
-  XIcon,
+  EyeOffIcon, GlobeIcon, KeyIcon, LockIcon, PlusIcon, SendIcon, SettingsIcon, UsersIcon, XIcon,
 } from "@talismn/icons"
-import { sleep } from "@talismn/util"
 import { api } from "@ui/api"
-import { type AnalyticsPage, sendAnalyticsEvent } from "@ui/api/analytics"
 import { Drawer } from "@ui/components/Drawer"
 import { IconButton } from "@ui/components/IconButton"
 import { Nav, NavItem } from "@ui/components/Nav"
 import { BuildVersionPill } from "@ui/domains/Build/BuildVersionPill"
-import { useSeekBenefitsModal } from "@ui/domains/Portfolio/SeekBenefits/SeekBenefitsModal"
-import { useRampsModal } from "@ui/domains/Ramps/useRampsModal"
-import { useSwapModal } from "@ui/domains/Swap/hooks/useSwapModal"
-import { useMnemonicsAllBackedUp } from "@ui/hooks/useMnemonicsAllBackedUp"
+import { createSiltAccount, siltSection, useSiltSelection } from "@ui/domains/Silt/selection"
 import { usePopupNavOpenClose } from "@ui/hooks/usePopupNavOpenClose"
-import { useAccounts } from "@ui/state/accounts"
-import { useFeatureFlag } from "@ui/state/remoteConfig"
-import { TalismanWhiteLogo } from "@ui/theme/logos"
-import { type FC, useCallback } from "react"
-import { useTranslation } from "react-i18next"
+import { useNavigate, useSearchParams } from "react-router-dom"
+import { useQuickSettingsOpenClose } from "./QuickSettings"
 
-const ANALYTICS_PAGE: AnalyticsPage = {
-  container: "Popup",
-  feature: "Navigation",
-  featureVersion: 3,
-  page: "Portfolio",
-}
-
-export const NavigationDrawer: FC = () => {
-  const { t } = useTranslation()
+export const NavigationDrawer = () => {
   const { isOpen, close } = usePopupNavOpenClose()
-  const ownedAccounts = useAccounts("owned")
-  const { selected, isSiltView, classicalAddresses } = useSiltSelection()
-  const canSend = isSiltView
-    ? selected?.type === "keypair" && !classicalAddresses.has(selected.address)
-    : ownedAccounts.length > 0
+  const { open: openQuickSettings } = useQuickSettingsOpenClose()
+  const { selected, classicalAddresses } = useSiltSelection()
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const siltPage = (page: string) => {
-    navigate(siltSection(page, params))
-    close()
+  const canSend = selected?.type === "keypair" && !classicalAddresses.has(selected.address)
+  const openDashboard = (path: string) => {
+    api.dashboardOpen(path)
+    window.close()
   }
-
-  const handleLock = useCallback(async () => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Interact",
-      action: "Lock wallet",
-    })
-    api.lock()
-    window.close()
-  }, [])
-
-  const handleAddAccountClick = useCallback(() => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Add account button",
-    })
-    api.dashboardOpen("/accounts/add")
-    window.close()
-  }, [])
-
-  const handleAddressBookClick = useCallback(() => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Address Book button",
-    })
-    api.dashboardOpen("/settings/address-book")
-    window.close()
-  }, [])
-
-  const handleSendFundsClick = useCallback(async () => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Send Funds button",
-    })
-    await api.sendFundsOpen()
-    window.close()
-  }, [])
-
-  const { open: openSwapModal } = useSwapModal()
-  const handleSwapClick = useCallback(async () => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Swap button",
-    })
-
-    openSwapModal({})
-    await sleep(150)
-    close()
-  }, [openSwapModal, close])
-
-  const allBackedUp = useMnemonicsAllBackedUp()
-  const handleBackupClick = useCallback(() => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Backup Wallet button",
-    })
-    api.dashboardOpen("/settings/mnemonics")
-    window.close()
-  }, [])
-
-  const handleSettingsClick = useCallback(() => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Settings button",
-    })
-    api.dashboardOpen("/settings/general")
-    window.close()
-  }, [])
-
-  const handleManageNetworksClick = useCallback(() => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Manage Networks button",
-    })
-    api.dashboardOpen("/settings/networks-tokens/networks")
-    window.close()
-  }, [])
-
-  const showBuySell = useFeatureFlag("BUY_CRYPTO")
-  const { open: openRampsModal } = useRampsModal()
-  const handleBuySellClick = useCallback(() => {
-    sendAnalyticsEvent({
-      ...ANALYTICS_PAGE,
-      name: "Goto",
-      action: "Buy/Sell button",
-    })
-    openRampsModal()
-    close()
-  }, [openRampsModal, close])
-
-  const showSeekBenefits = useFeatureFlag("SEEK_BENEFITS")
-  const { open: openSeekBenefitsModal } = useSeekBenefitsModal()
-  const handleSeekBenefitsClick = useCallback(() => {
-    sendAnalyticsEvent({ ...ANALYTICS_PAGE, name: "Goto", action: "Seek Benefits" })
-    openSeekBenefitsModal()
-    close()
-  }, [openSeekBenefitsModal, close])
 
   return (
     <Drawer className="h-full" containerId="main" anchor="bottom" isOpen={isOpen} onDismiss={close}>
       <div className="flex h-full w-full flex-col bg-black">
-        <header className="box-border flex h-36 w-full items-center justify-between gap-6 border-grey-800 border-b px-12">
-          <TalismanWhiteLogo className="h-6.25 w-auto" />
-          <BuildVersionPill className="bg-primary/20 text-primary hover:bg-primary/30" />
-          <div className="grow"></div>
-          <IconButton onClick={close} aria-label={t("Close menu")}>
-            <XIcon />
-          </IconButton>
+        <header className="flex h-36 w-full items-center gap-6 border-grey-800 border-b px-12">
+          <span className="grow font-bold">Silt Wallet</span>
+          <BuildVersionPill className="bg-primary/20 text-primary" />
+          <IconButton onClick={close} aria-label="Close menu"><XIcon /></IconButton>
         </header>
-        <div className="w-full grow overflow-hidden">
-          {/* buttons must shrink height if necessary */}
-          <Nav className="flex size-full flex-col overflow-hidden p-4">
-            <NavItem
-              icon={<PlusIcon />}
-              onClick={isSiltView ? createSiltAccount : handleAddAccountClick}
-            >
-              {t("Add Account")}
-            </NavItem>
-            {canSend && (
-              <NavItem
-                icon={<SendIcon />}
-                onClick={isSiltView ? () => siltPage("send") : handleSendFundsClick}
-              >
-                {t("Send Funds")}
-              </NavItem>
-            )}
-            <NavItem
-              icon={<RepeatIcon />}
-              onClick={isSiltView ? () => siltPage("markets") : handleSwapClick}
-            >
-              {isSiltView ? "Markets" : t("Swap")}
-            </NavItem>
-            {!isSiltView && !!showBuySell && (
-              <NavItem icon={<CreditCardIcon />} onClick={handleBuySellClick}>
-                {t("Buy/Sell")}
-              </NavItem>
-            )}
-            <NavItem icon={<UsersIcon />} onClick={handleAddressBookClick}>
-              {t("Address Book")}
-            </NavItem>
-            <NavItem
-              icon={<GlobeIcon />}
-              onClick={isSiltView ? () => siltPage("network") : handleManageNetworksClick}
-            >
-              {t("Manage Networks")}
-            </NavItem>
-            <NavItem icon={<KeyIcon />} onClick={handleBackupClick}>
-              <span className="flex items-center">
-                {t("Backup Wallet")}
-                {!allBackedUp && <AlertCircleIcon className="ml-2 inline text-primary text-sm" />}
-              </span>
-            </NavItem>
-            {!isSiltView && !!showSeekBenefits && (
-              <NavItem
-                className="hover:bg-primary/10"
-                icon={<SeekEyeIcon className="text-primary" />}
-                onClick={handleSeekBenefitsClick}
-              >
-                <span className="font-bold text-primary">SEEK</span>
-              </NavItem>
-            )}
-            <NavItem icon={<SettingsIcon />} onClick={handleSettingsClick}>
-              {t("All Settings")}
-            </NavItem>
-          </Nav>
-        </div>
-        <footer>
-          <button
-            type="button"
-            className="flex w-full flex-col items-center text-body-secondary hover:bg-grey-800 hover:text-body"
-            onClick={handleLock}
-          >
-            <div className="h-0 w-11/12 border border-grey-800 border-t" />
-            <div className="flex w-full items-center justify-center gap-4 p-10">
-              <LockIcon className="text-md" />
-              <span>{t("Lock Wallet")}</span>
-            </div>
-          </button>
-        </footer>
+        <Nav className="w-full grow overflow-y-auto p-4">
+          <NavItem icon={<PlusIcon />} onClick={() => { close(); void createSiltAccount() }}>Add Account</NavItem>
+          <NavItem icon={<UsersIcon />} onClick={() => { close(); navigate("/manage-accounts") }}>Manage Accounts</NavItem>
+          {canSend && <NavItem icon={<SendIcon />} onClick={() => { close(); navigate(siltSection("send", params)) }}>Send Funds</NavItem>}
+          <NavItem icon={<GlobeIcon />} onClick={() => { close(); navigate(siltSection("network", params)) }}>Silt Network</NavItem>
+          <NavItem icon={<KeyIcon />} onClick={() => openDashboard("/settings/mnemonics")}>Recovery Phrases</NavItem>
+          <NavItem icon={<EyeOffIcon />} onClick={() => { close(); openQuickSettings() }}>Quick Settings</NavItem>
+          <NavItem icon={<SettingsIcon />} onClick={() => openDashboard("/settings/general")}>All Settings</NavItem>
+        </Nav>
+        <button type="button" className="flex w-full items-center justify-center gap-4 border-t border-grey-800 p-10"
+          onClick={async () => { await api.lock(); window.close() }}>
+          <LockIcon /> Lock Wallet
+        </button>
       </div>
     </Drawer>
   )

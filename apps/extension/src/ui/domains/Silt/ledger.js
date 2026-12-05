@@ -1,3 +1,4 @@
+import { getSiltNetwork, publicSiltNetwork, siltNetworkKey } from "@core/domains/accounts/silt-network"
 // Silt extensions to Talisman's wallet. Only encrypted-keyring code in the background signs.
 import { decodeAddress, encodeAddress } from "@polkadot/util-crypto"
 import { u8aToHex } from "@polkadot/util"
@@ -21,8 +22,8 @@ import { minerRewards } from "./chain/miner-rewards.js"
 import { finishTracking } from "./chain/tracking.js"
 
 export { formatUnits }
-export const networkKey = "silt:network"
-const publicNetwork = typeof __SILT_PUBLIC_NETWORK__ === "undefined" ? null : __SILT_PUBLIC_NETWORK__
+export const networkKey = siltNetworkKey
+export const publicNetwork = publicSiltNetwork
 export const networkPresets = [
   ...(publicNetwork ? [publicNetwork] : []),
   { name: "Personal localnet", endpoint: "http://127.0.0.1:9944/" },
@@ -59,7 +60,7 @@ export async function connect(endpoint, pin) {
 }
 
 async function connectedSnapshot() {
-  const config = (await db.get(networkKey))[networkKey]
+  const config = await getSiltNetwork()
   if (!config) return null
   const checked = checkEndpoint(config.endpoint, config.genesis)
   if (!checked.genesis) throw new Error("Reconnect and pin the Silt network.")
@@ -81,7 +82,7 @@ export async function portfolioFreeBalances(addresses, isCurrent) {
       }
     }))
   }
-  return { balances, snap }
+  return { balances, snap, endpoint: connection.endpoint }
 }
 
 export async function ledgerView(address, tab, ticker, subnetCursor, validatorCursor) {
@@ -300,7 +301,7 @@ export async function submit(prepared, password, sign, stillSelected) {
     if (!lock || (await db.get(key))[key])
       throw new Error("This account already has a pending transaction.")
     async function checkSelection() {
-      const config = (await db.get(networkKey))[networkKey]
+      const config = await getSiltNetwork()
       if (!stillSelected() || config?.genesis !== review.genesis || config.endpoint !== endpoint)
         throw new Error("Account or network changed. Review the transaction again.")
     }

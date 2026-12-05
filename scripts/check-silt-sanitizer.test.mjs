@@ -39,3 +39,15 @@ test("a release must contain exactly the locked sanitizer in the notices and Jav
     assert.match(mismatch.stderr, /DOMPurify version mismatch/)
   }
 })
+
+test("a Silt-only build rejects a sanitizer in either the bundle or notices", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "silt-no-sanitizer-"))
+  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  for (const [hasNotice, hasCode] of [[false, false], [true, false], [false, true]]) {
+    writeFileSync(join(directory, "THIRD-PARTY-LICENSES.json"),
+      JSON.stringify(hasNotice ? [{ name: "dompurify", version: expected }] : []))
+    writeFileSync(join(directory, "chunk.js"), hasCode ? `p.version="${expected}",p.removed=[]` : "")
+    const result = spawnSync(process.execPath, [verifier, directory, "--expect-absent"], { encoding: "utf8" })
+    assert.equal(result.status, hasNotice || hasCode ? 1 : 0, result.stderr)
+  }
+})

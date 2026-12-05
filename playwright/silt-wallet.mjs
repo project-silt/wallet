@@ -118,6 +118,7 @@ async function readAddress(page) {
 async function connect(session, config) {
   const page = await session.open("dashboard.html#/portfolio")
   await page.locator("#silt-network").click()
+  if (!(await page.locator("#silt-endpoint").isVisible())) await page.getByText("Advanced", {exact:true}).click()
   await page.locator("#silt-endpoint").fill(config.endpoint)
   await page.locator("#silt-genesis").fill(config.genesis)
   await page.locator("#silt-connect").click()
@@ -303,9 +304,8 @@ try {
   await expect(importPage.getByRole("alert")).toContainText("Historical sr25519 backup")
   await expect(restoreFile).toBeDisabled()
   const exportPage = await first.open("dashboard.html#/settings/accounts")
-  await exportPage.getByRole("button", { name: "Get Started", exact: true }).click()
   await exportPage.locator("[data-no-dnd] button").first().click()
-  await exportPage.getByText("Export as JSON", { exact: true }).click()
+  await exportPage.getByText("Export encrypted backup", { exact: true }).click()
   await exportPage.getByPlaceholder("Enter password", { exact: true }).fill(password)
   await exportPage.getByRole("button", { name: "Submit", exact: true }).click()
   const exportPassword = pass()
@@ -450,6 +450,7 @@ try {
     const active = () => watched.evaluate(async () => (await chrome.storage.local.get("silt:network"))["silt:network"])
     const preset = async (name) => {
       await watched.locator("#silt-network").click()
+      if (!(await watched.locator("#silt-network-preset").isVisible())) await watched.getByText("Advanced", {exact:true}).click()
       await watched.locator("#silt-network-preset").selectOption({ label: name })
     }
     const submitNetwork = () => watched.locator("#silt-connect").click()
@@ -503,14 +504,12 @@ try {
         assert.equal(rpc.status, 200)
         await route.fulfill({json: await rpc.json()})
       })
-      await preset("Public testnet")
-      await expect(watched.locator("#silt-genesis")).toHaveValue(privateNetwork.genesis)
-      await expect(watched.locator("#silt-genesis")).toHaveAttribute("readonly", "")
-      await submitNetwork()
+      await watched.locator("#silt-network").click()
+      await watched.locator("#silt-use-mainnet").click()
       await expect(watched.getByText(/Genesis mismatch/)).toBeVisible()
       assert.deepEqual(await active(), selected)
       wrongGenesis = false
-      await submitNetwork()
+      await watched.locator("#silt-use-mainnet").click()
       await expect(watched.getByText(/Finalized · Block/)).toBeVisible()
       assert.deepEqual(await active(), {endpoint, genesis: privateNetwork.genesis})
       result.testPublicProfile = {endpoint, localRpcRelay: true, correctGenesisAccepted: true, wrongGenesisRejected: true}

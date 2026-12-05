@@ -5,7 +5,6 @@ import {
   ManageAccountsLists,
   ManageAccountsProvider,
   ManageAccountsToolbar,
-  ManageAccountsWelcome,
 } from "@ui/domains/Account/ManageAccounts"
 import { NewFolderModal } from "@ui/domains/Account/NewFolderModal"
 import { useCallback } from "react"
@@ -50,6 +49,5 @@ export const ManageAccountsPage = () => (
       </ManageAccountsProvider>
     </PopupContent>
     <NewFolderModal />
-    <ManageAccountsWelcome />
   </PopupLayout>
 )

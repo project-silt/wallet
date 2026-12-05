@@ -1,12 +1,6 @@
-import { FolderPlusIcon, MoreHorizontalIcon, PlusIcon } from "@talismn/icons"
+import { FolderPlusIcon, PlusIcon } from "@talismn/icons"
 import { api } from "@ui/api"
 import type { AnalyticsPage } from "@ui/api/analytics"
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from "@ui/components/ContextMenu"
 import { SearchInput } from "@ui/components/SearchInput"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui/components/Tooltip"
 import { useNewFolderModal } from "@ui/domains/Account/NewFolderModal"
@@ -17,7 +11,6 @@ import { type FC, type ReactNode, useCallback } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 
-import { ExportAllAccountsModal, useExportAllAccountsModal } from "../ExportAllAccountsModal"
 import { useManageAccounts } from "./ManageAccountsProvider"
 
 export const ManageAccountsToolbar: FC<{
@@ -60,7 +53,6 @@ export const ManageAccountsToolbar: FC<{
       </div>
       <ToolbarButton icon={FolderPlusIcon} onClick={openNewFolderModal} label={t("Add Folder")} />
       <ToolbarButton icon={PlusIcon} onClick={addNewAccountClick} label={t("Add Account")} />
-      <AccountsContextMenu />
     </div>
   )
 }
@@ -86,32 +78,3 @@ const ToolbarButton: FC<{
     {IS_POPUP && !label && <TooltipContent>{label}</TooltipContent>}
   </Tooltip>
 )
-
-const AccountsContextMenu = () => {
-  const { t } = useTranslation()
-
-  const { isOpenExportAll, canExportAll, openExportAll, closeExportAll } =
-    useExportAllAccountsModal()
-
-  if (!canExportAll) return null
-
-  return (
-    <>
-      <ContextMenu placement="bottom-end">
-        <ContextMenuTrigger
-          className={cn(
-            "flex items-center justify-center rounded-sm border-content bg-grey-900 text-body-secondary hover:bg-grey-800",
-            "border border-transparent ring-transparent focus-visible:border-grey-700",
-            "@2xl:size-[2.75rem] size-[2.25rem]"
-          )}
-        >
-          <MoreHorizontalIcon />
-        </ContextMenuTrigger>
-        <ContextMenuContent>
-          <ContextMenuItem onClick={openExportAll}>{t("Export all as JSON")}</ContextMenuItem>
-        </ContextMenuContent>
-      </ContextMenu>
-      <ExportAllAccountsModal isOpen={isOpenExportAll} onClose={closeExportAll} />
-    </>
-  )
-}

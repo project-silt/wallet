@@ -96,7 +96,7 @@ cpSync(join(root, "SILT-NOTICE"), join(built, "SILT-NOTICE"))
 for (const name of ["SILT-APACHE-2.0", "SILT-CHAIN-NOTICE", "SILT-CRYPTO-LICENSES.txt", "THIRD-PARTY-LICENSES.json", "SILT-PACKAGE-NOTICES.txt"]) {
   if (!existsSync(join(built, name))) throw new Error("Missing Silt wallet notice: " + name)
 }
-execFileSync(process.execPath, [join(root, "scripts/check-silt-sanitizer.mjs"), built], { stdio: "inherit" })
+execFileSync(process.execPath, [join(root, "scripts/check-silt-sanitizer.mjs"), built, "--expect-absent"], { stdio: "inherit" })
 writeFileSync(
   join(built, marker),
   JSON.stringify(

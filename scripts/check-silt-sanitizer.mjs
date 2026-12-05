@@ -4,8 +4,9 @@ import { readdirSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { parse } from "yaml"
 
-if (process.argv.length !== 3)
-  throw new Error("Usage: node scripts/check-silt-sanitizer.mjs EXTENSION_DIR")
+const expectAbsent = process.argv[3] === "--expect-absent"
+if (process.argv.length !== (expectAbsent ? 4 : 3))
+  throw new Error("Usage: node scripts/check-silt-sanitizer.mjs EXTENSION_DIR [--expect-absent]")
 const directory = resolve(process.argv[2])
 const lock = parse(readFileSync(new URL("../pnpm-lock.yaml", import.meta.url), "utf8"))
 const expected = lock.importers["apps/extension"].dependencies.dompurify.version
@@ -22,7 +23,10 @@ for (const entry of readdirSync(directory, { withFileTypes: true, recursive: tru
   const source = readFileSync(join(entry.parentPath, entry.name), "utf8")
   for (const match of source.matchAll(initialization)) bundled.add(match[2])
 }
-if (
+if (expectAbsent) {
+  if (declared.length || bundled.size) throw new Error("DOMPurify unexpectedly present in the Silt bundle.")
+  console.log("DOMPurify is absent from the compiled Silt bundle and notices.")
+} else if (
   typeof expected !== "string" ||
   declared.length !== 1 ||
   declared[0] !== expected ||
@@ -33,4 +37,4 @@ if (
     `DOMPurify version mismatch. Lock: ${expected}. Notices: ${declared.join(", ") || "missing"}. JS: ${[...bundled].join(", ") || "missing"}.`
   )
 }
-console.log(`DOMPurify ${expected} matches the lock, notices and compiled JavaScript.`)
+else console.log(`DOMPurify ${expected} matches the lock, notices and compiled JavaScript.`)

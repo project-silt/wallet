@@ -14,9 +14,9 @@ import { OnboardLayout } from "../OnboardLayout"
 type Mode = "choose" | "create" | "verify" | "restore" | "backup" | "watch"
 type Backup = { type: "silt-wallet"; version: number }
 
-function AccountForm() {
+export function SiltAccountForm({ onOnboarded }: { onOnboarded?: () => void }) {
+  const onboarding = !!onOnboarded
   const [params] = useSearchParams()
-  const { setOnboarded } = useOnboard()
   const [mode, setMode] = useState<Mode>("choose")
   const [name, setName] = useState("Silt account")
   const [words, setWords] = useState("")
@@ -30,6 +30,7 @@ function AccountForm() {
   const [answer, setAnswer] = useState("")
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [includeInPortfolio, setIncludeInPortfolio] = useState(true)
   const [existing, setExisting] = useState(false)
 
   useEffect(
@@ -68,6 +69,7 @@ function AccountForm() {
     if (next === "create") setIndex(crypto.getRandomValues(new Uint32Array(1))[0] % 24)
     setAnswer("")
     setAddress("")
+    setIncludeInPortfolio(onboarding && params.get("add") !== "1")
     setName(next === "watch" ? "Watched account" : "Silt account")
     setParsed(undefined)
     setFile(undefined)
@@ -77,15 +79,11 @@ function AccountForm() {
     setMode(next)
   }
   const complete = (savedAddress?: string) => {
-    if (params.get("add") === "1" && savedAddress)
+    if ((!onboarding || params.get("add") === "1") && savedAddress)
       location.href = "dashboard.html#/portfolio?" + new URLSearchParams({ account: savedAddress })
-    else setOnboarded()
+    else onOnboarded?.()
   }
-  const watchAddress = () => {
-    if (params.get("add") === "1")
-      location.href = "dashboard.html#/accounts/add/watched?platform=polkadot&silt=watch"
-    else enter("watch")
-  }
+  const watchAddress = () => enter("watch")
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (busy) return
@@ -103,7 +101,7 @@ function AccountForm() {
           throw new Error("Enter a valid Silt receiving address starting with 5.")
         }
         const [added] = await api.accountAddExternal([
-          { type: "watch-only", silt: true, address: publicAddress, name: name.trim(), isPortfolio: true },
+          { type: "watch-only", silt: true, address: publicAddress, name: name.trim(), isPortfolio: includeInPortfolio },
         ])
         savedAddress = added
       } else if (mode === "backup") {
@@ -144,26 +142,27 @@ function AccountForm() {
     watch: "Watch a Silt address",
   }[mode]
   return (
-    <OnboardDialog title={title}>
+    <OnboardDialog title={title} className="max-w-full">
       {mode === "choose" ? (
         <div className="flex flex-col gap-8">
-          <p>Silt accounts use quantum-resistant ML-DSA-65 signatures.</p>
+          {onboarding && <p>Silt accounts use quantum-resistant ML-DSA-65 signatures.</p>}
           <Button primary data-testid="silt-create-account" onClick={() => enter("create")}>
-            Create a new account
+            Create a Silt account
           </Button>
           <Button data-testid="silt-restore-pq" onClick={() => enter("restore")}>
-            Restore Silt recovery phrase
+            Restore a recovery phrase
           </Button>
           <Button data-testid="silt-restore-file" onClick={() => enter("backup")}>
             Import encrypted Silt backup
           </Button>
           <Button
+            id="silt-watch-add"
             data-testid="silt-watch-account"
             onClick={watchAddress}
           >
             Watch a Silt address
           </Button>
-          {existing && params.get("add") !== "1" && (
+          {existing && onboarding && params.get("add") !== "1" && (
             <Button onClick={() => complete()}>Continue with saved account</Button>
           )}
         </div>
@@ -212,6 +211,12 @@ function AccountForm() {
                 autoCapitalize="none"
                 onChange={(e) => { setAddress(e.target.value); setError("") }}
               />
+            </label>
+          )}
+          {mode === "watch" && (!onboarding || params.get("add") === "1") && (
+            <label className="flex items-center gap-3">
+              <input type="checkbox" checked={includeInPortfolio} onChange={(event) => setIncludeInPortfolio(event.target.checked)} />
+              Include this balance in my portfolio total
             </label>
           )}
           {mode === "verify" && (
@@ -324,6 +329,7 @@ function AccountForm() {
 }
 
 export function SiltAccountPage() {
+  const { setOnboarded } = useOnboard()
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null)
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
@@ -337,7 +343,7 @@ export function SiltAccountPage() {
   return (
     <OnboardLayout className="min-h-150 min-w-150">
       {loggedIn === true ? (
-        <AccountForm />
+        <SiltAccountForm onOnboarded={setOnboarded} />
       ) : loggedIn === false ? (
         <OnboardDialog title="Unlock Silt Wallet">
           <form

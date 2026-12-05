@@ -1,7 +1,8 @@
 import type { Account } from "@core/domains/keyring/exports"
 import { isSs58Address, normalizeAddress } from "@talismn/crypto"
 import { EyeIcon, TalismanHandIcon } from "@talismn/icons"
-import { usePortfolioAccounts } from "@ui/hooks/usePortfolioAccounts"
+import { isSiltAccount } from "@ui/domains/Silt/selection"
+import { useAccounts, useAccountsCatalog } from "@ui/state/accounts"
 import { cn } from "@ui/util/cn"
 import { type FC, type ReactNode, useMemo } from "react"
 import { useTranslation } from "react-i18next"
@@ -13,7 +14,9 @@ import { dataTreeToUiTree } from "./util"
 
 export const ManageAccountsLists: FC<{ className?: string }> = ({ className }) => {
   const { t } = useTranslation()
-  const { balanceTotals, catalog, accounts } = usePortfolioAccounts()
+  const saved = useAccounts()
+  const accounts = useMemo(() => saved.filter(isSiltAccount), [saved])
+  const catalog = useAccountsCatalog()
 
   const accountsMap = useMemo(
     () => Object.fromEntries(accounts.map((account) => [account.address, account])),
@@ -50,7 +53,6 @@ export const ManageAccountsLists: FC<{ className?: string }> = ({ className }) =
       {!!watchedUiTree.length && <Separator icon={TalismanHandIcon} label={t("My portfolio")} />}
       <ManageAccountsList
         accounts={accounts}
-        balanceTotalPerAccount={balanceTotals}
         treeName="portfolio"
         tree={portfolioTree}
       />
@@ -60,7 +62,6 @@ export const ManageAccountsLists: FC<{ className?: string }> = ({ className }) =
           <Separator icon={EyeIcon} label={t("Followed only")} />
           <ManageAccountsList
             accounts={accounts}
-            balanceTotalPerAccount={balanceTotals}
             treeName="watched"
             tree={watchedTree}
           />

@@ -1,4 +1,3 @@
-import { bind } from "@react-rxjs/core"
 import type { AnalyticsPage } from "@ui/api/analytics"
 import { DashboardLayout } from "@ui/apps/dashboard/layout"
 import { HeaderBlock } from "@ui/components/HeaderBlock"
@@ -7,14 +6,10 @@ import {
   ManageAccountsLists,
   ManageAccountsProvider,
   ManageAccountsToolbar,
-  ManageAccountsWelcome,
 } from "@ui/domains/Account/ManageAccounts"
 import { NewFolderModal } from "@ui/domains/Account/NewFolderModal"
 import { useAnalyticsPageView } from "@ui/hooks/useAnalyticsPageView"
-import { accounts$, accountsCatalog$ } from "@ui/state/accounts"
-import { balancesHydrate$ } from "@ui/state/balances"
 import { useTranslation } from "react-i18next"
-import { combineLatest } from "rxjs"
 
 const ANALYTICS_PAGE: AnalyticsPage = {
   container: "Fullscreen",
@@ -23,11 +18,9 @@ const ANALYTICS_PAGE: AnalyticsPage = {
   page: "Settings - Accounts",
 }
 
-const [usePreload] = bind(combineLatest([accounts$, accountsCatalog$, balancesHydrate$]))
 
 const Content = () => {
   const { t } = useTranslation()
-  usePreload()
   useAnalyticsPageView(ANALYTICS_PAGE)
 
   return (
@@ -40,7 +33,6 @@ const Content = () => {
         <ManageAccountsLists />
       </ManageAccountsProvider>
       <NewFolderModal />
-      <ManageAccountsWelcome />
     </>
   )
 }
