@@ -256,7 +256,7 @@ try {
   await expect(promote.getByTestId("silt-save-account")).toBeDisabled()
   await promote.getByTestId("silt-import-phrase").fill(words.join(" "))
   await promote.getByTestId("silt-save-account").click()
-  await expect(promote.locator("#silt-send")).toBeEnabled({ timeout })
+  await expect(promote.locator("#silt-watch-only")).toHaveCount(0)
   assert.equal(await readAddress(promote), address)
   const afterRecovery = await promote.evaluate(async () => {
     const { keyring } = await chrome.storage.local.get("keyring")

@@ -401,6 +401,7 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
   const [receiptTracking, setReceiptTracking] = useState(false),
     [readError, setReadError] = useState("")
   const historical = classicalAddresses.has(account.address)
+  const signingOpen = Boolean(view?.snap.pos && !view.snap.provisional)
   const watchOnly = account.type === "watch-only" || historical
   const address = account.address,
     kind = { send: "transfer", markets: "trade", stake: "stake", plans: "plan" }[area]
@@ -614,9 +615,18 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
           <PortfolioAction id="silt-receive" analyticsPage={analyticsPage} analyticsName="Goto" label={historical ? "Address" : "Receive"}
             icon={ArrowDownLeftIcon} disabled={busy} onClick={() => setArea("receive")} />
           <PortfolioAction id="silt-send" analyticsPage={analyticsPage} analyticsName="Goto" label="Send" icon={ArrowUpRightIcon}
-            disabled={watchOnly || busy} disabledReason={watchOnly ? "This account is watch only" : undefined} onClick={() => setArea("send")} />
+            disabled={watchOnly || busy || !signingOpen} disabledReason={watchOnly ? "This account is watch only" :
+              !view ? "Connect to a Silt network to check signing availability" :
+              !signingOpen ? "Sending opens after the first finalized staking block" : undefined} onClick={() => setArea("send")} />
         </div>
       </PortfolioHeaderCard>
+
+      {view && !signingOpen && !settingsOpen && (
+        <p className="text-sm text-body-secondary">
+          Receive SILT and track mining rewards here. Wallet signing opens after the first finalized staking block.
+          During mining, use siltcli to send spendable SILT, self-bond, or nominate a validator.
+        </p>
+      )}
 
       <nav className="silt-page-nav" aria-label="Silt portfolio pages">
         {[
@@ -800,10 +810,19 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
                         Review the full cost before signing.
                       </p>
                     )}
-                    {!view.snap.pos && (
-                      <p className="text-body-secondary">
-                        The wallet opens signing after the first finalized NPoS block. During mining,
-                        use siltcli to manage SILT.
+                    {["markets", "plans"].includes(area) && !displayedTokens.length && (
+                      <p className="text-sm text-body-secondary">
+                        {signingOpen ? "A registered subnet is required." : "Subnet registration opens after the first finalized staking block."}
+                        {" "}Trading also requires funded orders.{" "}
+                        <a className="underline" href="https://localnet.siltapp.io/#trade" target="_blank" rel="noopener noreferrer">
+                          View the localnet trading replay with test tokens
+                        </a>. To practice, connect your own staking localnet under Silt Network → Advanced.
+                      </p>
+                    )}
+                    {area === "stake" && view.snap.version < 34 && (
+                      <p className="text-sm text-body-secondary">
+                        Runtime v{view.snap.version} pays SILT staking rewards to your free balance.
+                        Automatic restaking requires runtime v34 or later.
                       </p>
                     )}
                     {area === "rewards" && view.rewards && (
@@ -844,7 +863,7 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
                     </>}
                     {kind &&
                     !watchOnly &&
-                    view.snap.pos &&
+                    signingOpen &&
                     (tickers.length || (area === "plans" && view.plan)) ? (
                       <form className="silt-transaction-form flex flex-col" onSubmit={reviewAction}>
                         {modes && (
@@ -1019,7 +1038,7 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
                         </Button>
                       </form>
                     ) : (
-                      !tickers.length && (
+                      !tickers.length && !["markets", "plans", "rewards"].includes(area) && (
                         <p className="text-body-secondary">No subnet tokens are registered.</p>
                       )
                     )}
@@ -1109,7 +1128,9 @@ function AllAccounts({ all, classicalAddresses, area, go, setAccount, folderName
       </PortfolioHeaderCard>
       {settingsOpen && <SiltNetworkSettings onConnected={() => go("overview")} />}
       {!settingsOpen && area === "activity" && <p>Choose an account to view its recent transactions.</p>}
-      {!settingsOpen && area === "markets" && <p>Choose an account to view its markets.</p>}
+      {!settingsOpen && area === "markets" && <p>Choose an account to view its markets. Mainnet markets require a registered subnet after the first finalized staking block.{" "}
+        <a className="underline" href="https://localnet.siltapp.io/#trade" target="_blank" rel="noopener noreferrer">View the localnet trading replay</a>.
+      </p>}
       {all.length === 0 && <p>No Silt accounts in this folder.</p>}
       <ul className="silt-account-list">
         {all.map((a) => (

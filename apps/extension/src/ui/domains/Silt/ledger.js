@@ -60,7 +60,7 @@ export async function connect(endpoint, pin) {
   await db.set(updates)
 }
 
-async function connectedSnapshot() {
+export async function connectedSnapshot() {
   const config = await getSiltNetwork()
   if (!config) return null
   const checked = checkEndpoint(config.endpoint, config.genesis)

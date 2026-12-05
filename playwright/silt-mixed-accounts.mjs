@@ -121,7 +121,12 @@ try {
     await surface.getByLabel("Silt account", {exact:true}).selectOption({label:"All Accounts"})
     directory = await checkDirectory(surface)
     await directory.getByRole("button", {name:/Everyday/}).click()
-    await expect(surface.locator("#silt-send")).toBeEnabled()
+    const phase = surface.locator(".silt-snapshot")
+    await expect(phase).toBeVisible()
+    if ((await phase.innerText()).includes("Mined")) {
+      await expect(surface.locator("#silt-send")).toBeDisabled()
+      await expect(surface.getByText(/Receive SILT and track mining rewards here/)).toBeVisible()
+    }
     await surface.locator("#silt-receive").click()
     await expect(surface.locator("#silt-address")).toHaveText(signing)
     await surface.reload()

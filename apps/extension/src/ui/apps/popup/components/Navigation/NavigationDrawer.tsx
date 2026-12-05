@@ -7,9 +7,10 @@ import { Drawer } from "@ui/components/Drawer"
 import { IconButton } from "@ui/components/IconButton"
 import { Nav, NavItem } from "@ui/components/Nav"
 import { BuildVersionPill } from "@ui/domains/Build/BuildVersionPill"
+import { connectedSnapshot } from "@ui/domains/Silt/ledger.js"
 import { createSiltAccount, siltSection, useSiltSelection } from "@ui/domains/Silt/selection"
 import { usePopupNavOpenClose } from "@ui/hooks/usePopupNavOpenClose"
-import { useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { useQuickSettingsOpenClose } from "./QuickSettings"
 
@@ -21,6 +22,21 @@ export const NavigationDrawer = () => {
   const navigate = useNavigate()
   const closeButton = useRef<HTMLButtonElement>(null)
   const canSend = selected?.type === "keypair" && !classicalAddresses.has(selected.address)
+  const [sending, setSending] = useState<"checking" | "open" | "mining" | "offline">("checking")
+  useEffect(() => {
+    if (!isOpen || !canSend) return
+    let current = true
+    const read = async () => {
+      try {
+        const network = await connectedSnapshot()
+        if (current) setSending(!network ? "offline" : network.snap.pos ? "open" : "mining")
+      } catch {
+        if (current) setSending("offline")
+      }
+    }
+    void read()
+    return () => { current = false; setSending("checking") }
+  }, [isOpen, canSend])
   const openDashboard = (path: string) => {
     api.dashboardOpen(path)
     window.close()
@@ -60,7 +76,11 @@ export const NavigationDrawer = () => {
         <Nav className="w-full grow overflow-y-auto p-4">
           <NavItem icon={<PlusIcon />} onClick={() => { close(); void createSiltAccount() }}>Add Account</NavItem>
           <NavItem icon={<UsersIcon />} onClick={() => { close(); navigate("/manage-accounts", { state: { fromWallet: true } }) }}>Manage Accounts</NavItem>
-          {canSend && <NavItem icon={<SendIcon />} onClick={() => { close(); navigate(siltSection("send", params)) }}>Send Funds</NavItem>}
+          {canSend && sending === "open" && <NavItem icon={<SendIcon />} onClick={() => { close(); navigate(siltSection("send", params)) }}>Send Funds</NavItem>}
+          {canSend && sending !== "open" && <p className="px-6 py-4 text-sm text-body-secondary" role="status">
+            {sending === "mining" ? "Sending opens after the first finalized staking block." :
+              sending === "checking" ? "Checking sending availability…" : "Connect a Silt network to check sending availability."}
+          </p>}
           <NavItem icon={<GlobeIcon />} onClick={() => { close(); navigate(siltSection("network", params)) }}>Silt Network</NavItem>
           <NavItem icon={<KeyIcon />} onClick={() => openDashboard("/settings/mnemonics")}>Recovery Phrases</NavItem>
           <NavItem icon={<EyeOffIcon />} onClick={() => { close(); openQuickSettings() }}>Quick Settings</NavItem>

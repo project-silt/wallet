@@ -379,10 +379,18 @@ try {
   await popup.setViewportSize({width:400,height:600})
   await portfolio(popup,"Primary test")
   await check("Popup / More sends from the current account and opens network settings", async () => {
+    const send = popup.locator("#silt-send")
+    await expect(popup.locator(".silt-snapshot")).toBeVisible()
+    const available = await send.isEnabled()
     await button(popup,"More").click()
-    await button(popup,"Send Funds").click()
-    await expect(popup).toHaveURL(/silt=send/)
-    await button(popup,"More").click()
+    if (available) {
+      await button(popup,"Send Funds").click()
+      await expect(popup).toHaveURL(/silt=send/)
+      await button(popup,"More").click()
+    } else {
+      await expect(popup.getByRole("status").filter({hasText:"Sending opens"})).toBeVisible()
+      await expect(button(popup,"Send Funds")).toHaveCount(0)
+    }
     await button(popup,"Silt Network").click()
     await expect(heading(popup,"Silt Network")).toBeVisible()
     await gear(popup).click()
