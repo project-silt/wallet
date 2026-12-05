@@ -1,0 +1,65 @@
+name: Wallet release notes
+
+on:
+  release:
+    types: [published, released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published wallet tag to preview
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: wallet-release-notes
+  queue: max
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      id: ${{ steps.prepare.outputs.id }}
+      updated: ${{ steps.prepare.outputs.updated }}
+      payload: ${{ steps.prepare.outputs.payload }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '26'
+      - run: node --test scripts/wallet-release-notes.test.mjs
+      - name: Verify public assets and prepare release notes
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WALLET_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: node scripts/wallet-release-notes.mjs
+
+  publish:
+    if: github.event_name == 'release'
+    needs: notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Update the verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.notes.outputs.id }}
+          VERIFIED_UPDATE: ${{ needs.notes.outputs.updated }}
+          RELEASE_PAYLOAD: ${{ needs.notes.outputs.payload }}
+        run: |
+          endpoint="repos/project-silt/wallet/releases/$RELEASE_ID"
+          if [ "$(gh api "$endpoint" --jq .updated_at)" != "$VERIFIED_UPDATE" ]; then
+            echo "Release changed after verification. Rerun to use the current notes and assets."
+            exit 1
+          fi
+          printf '%s' "$RELEASE_PAYLOAD" | gh api --method PATCH "$endpoint" --input - --silent

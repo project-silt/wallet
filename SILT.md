@@ -57,6 +57,9 @@ For finalized transaction tests, also set `SILT_CHAIN_ROOT` to the matching Silt
 
 Every build writes `silt-wxt-inventory.json` with the SHA-256 of each packaged file. Publish the distribution’s own hash in the signed release manifest. Ship the license, dependency notices and corresponding source alongside the distribution. The ML-DSA-65 signing module can be rebuilt from its Rust source. [Signing module](crypto/README.md) · [Release verification](https://github.com/project-silt/silt/blob/main/packages/silt-testnet/RELEASE-MANIFEST.md)
 
+For a GitHub wallet release, write the changelog and upload the signed ZIP, its `.sha256` and `.sha256.sig` companions, and `release-public.pem` to the draft before publishing. The **Wallet release notes** workflow verifies the public files against the founding key, writes the verification commands, and marks the newest stable release **Latest**. Use **Run workflow** for a read-only preview of an existing published tag. Publish from GitHub or an authenticated maintainer CLI. Releases created by another workflow’s built-in `GITHUB_TOKEN` do not trigger downstream release workflows.
+
+
 Review both the production and build dependency trees before publication. Execute these commands in order. The registry audit exits with code 1 when it reports advisories. Inspect both JSON reports before proceeding.
 
 ```sh
