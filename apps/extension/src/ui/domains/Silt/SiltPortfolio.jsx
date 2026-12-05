@@ -915,6 +915,11 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
                             onChange={update("destination")}
                           />
                         )}
+                        {kind === "trade" && operation === "ask" &&
+                          view.asset === symbol && view.book?.balance != null && (
+                            <Rows entries={[["Available to sell", privateUnits(view.book.balance) + " " + symbol,
+                              "Your free token balance before any trading fee."]]} />
+                          )}
                         {kind !== "plan" && !["cancelOrder", "withdraw", "setPayee"].includes(operation) && (
                           <Field
                             label={"Amount in " + symbol}
