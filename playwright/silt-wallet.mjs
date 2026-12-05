@@ -234,11 +234,31 @@ try {
     restoredPassword = pass()
   const restore = await passwordStep(second, restoredPassword)
   await restore.getByTestId("silt-restore-pq").click()
-  await restore.getByTestId("silt-import-phrase").fill(words.join(" "))
-  await restore.getByTestId("silt-save-account").click()
+  const phraseField = restore.getByTestId("silt-import-phrase")
+  const restoreButton = restore.getByTestId("silt-save-account")
+  const phraseError = restore.locator("#silt-account-error")
+  async function rejectPhrase(entries, message) {
+    // Use a bounded equality result so an unexpected error cannot echo phrase content in a test log.
+    await phraseField.fill(entries.join(" "))
+    await restoreButton.click()
+    await expect(restore.getByRole("alert").filter({ hasText: /recovery|word|Unknown letter/i })).toBeVisible()
+    assert.equal(await phraseError.textContent({timeout: 1000}).then(text => text === message).catch(() => false), true,
+      "Restore should display only the short validation message")
+    await expect(restoreButton).toBeEnabled()
+  }
+  const misspelled = [...words]
+  misspelled[6] = "duc"
+  await rejectPhrase(misspelled, "Word 7 is misspelled or unrecognized. Check your backup.")
+  await rejectPhrase(words.slice(0, 23), "Enter all 24 recovery words. You entered 23.")
+  await rejectPhrase(Array(24).fill("abandon"),
+    "These 24 words do not match the recovery phrase checksum. Check the spelling and order.")
+  await phraseField.fill("  " + words.map(word => word.toUpperCase()).join(" \n ") + "  ")
+  await expect(phraseError).toHaveCount(0)
+  await restoreButton.click()
   const restored = await finish(restore, second)
   assert.equal(await readAddress(restored), address)
   result.recoveredInSecondProfile = true
+  result.recoveryErrors = { missingWord: true, misspelling: true, invalidChecksum: true }
   await second.ctx.close()
 
   let popup = await first.open(manifest.action.default_popup, 400)

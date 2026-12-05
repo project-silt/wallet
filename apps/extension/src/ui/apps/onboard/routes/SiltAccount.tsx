@@ -238,7 +238,12 @@ function AccountForm() {
                 spellCheck={false}
                 autoCapitalize="none"
                 value={words}
-                onChange={(e) => setWords(e.target.value)}
+                onChange={(e) => {
+                  setWords(e.target.value)
+                  setError("")
+                }}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "silt-account-error" : undefined}
               />
             </label>
           )}
@@ -294,7 +299,7 @@ function AccountForm() {
             </>
           )}
           {error && (
-            <p role="alert" className="text-alert-warn">
+            <p id="silt-account-error" role="alert" className="text-alert-warn">
               {error}
             </p>
           )}

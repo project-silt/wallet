@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { encodeAddress } from "@polkadot/util-crypto"
+import { wordlist } from "@scure/bip39/wordlists/english.js"
 import { mnemonicToEntropy } from "@talismn/crypto"
 import { passwordStore } from "../app/store.password"
 import { keyringStore } from "../keyring/store"
@@ -54,12 +55,22 @@ export async function addSiltAccount(request: SiltAccountRequest): Promise<strin
     }
   }
   const words = request.mnemonic?.trim().toLowerCase().split(/\s+/u).join(" ")
-  if (!words || words.length > 256) throw new Error("Enter a valid recovery phrase.")
+  const entries = words ? words.split(" ") : []
+  if (entries.length !== 24)
+    throw new Error(`Enter all 24 recovery words. You entered ${entries.length}.`)
+  const unknownWord = entries.findIndex((word) => !wordlist.includes(word))
+  if (unknownWord !== -1)
+    throw new Error(`Word ${unknownWord + 1} is misspelled or unrecognized. Check your backup.`)
   // A quantum wallet recovery phrase encodes exactly the 32-byte Silt ML-DSA seed
   // as 24 English BIP39 words with checksum. A CLI key therefore round-trips exactly.
   if (request.path || request.phrasePassword)
     throw new Error("Silt quantum phrases use a single receiving account.")
-  const key = mnemonicToEntropy(words)
+  let key: Uint8Array
+  try {
+    key = mnemonicToEntropy(words)
+  } catch {
+    throw new Error("These 24 words do not match the recovery phrase checksum. Check the spelling and order.")
+  }
   try {
     return await save(key, words)
   } finally {
