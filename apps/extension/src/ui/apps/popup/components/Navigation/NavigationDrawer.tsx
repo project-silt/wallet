@@ -43,7 +43,10 @@ export const NavigationDrawer: FC = () => {
   const { t } = useTranslation()
   const { isOpen, close } = usePopupNavOpenClose()
   const ownedAccounts = useAccounts("owned")
-  const { selected } = useSiltSelection()
+  const { selected, isSiltView, classicalAddresses } = useSiltSelection()
+  const canSend = isSiltView
+    ? selected?.type === "keypair" && !classicalAddresses.has(selected.address)
+    : ownedAccounts.length > 0
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const siltPage = (page: string) => {
@@ -171,25 +174,25 @@ export const NavigationDrawer: FC = () => {
           <Nav className="flex size-full flex-col overflow-hidden p-4">
             <NavItem
               icon={<PlusIcon />}
-              onClick={selected ? createSiltAccount : handleAddAccountClick}
+              onClick={isSiltView ? createSiltAccount : handleAddAccountClick}
             >
               {t("Add Account")}
             </NavItem>
-            {!!ownedAccounts.length && (
+            {canSend && (
               <NavItem
                 icon={<SendIcon />}
-                onClick={selected ? () => siltPage("send") : handleSendFundsClick}
+                onClick={isSiltView ? () => siltPage("send") : handleSendFundsClick}
               >
                 {t("Send Funds")}
               </NavItem>
             )}
             <NavItem
               icon={<RepeatIcon />}
-              onClick={selected ? () => siltPage("markets") : handleSwapClick}
+              onClick={isSiltView ? () => siltPage("markets") : handleSwapClick}
             >
-              {selected ? "Markets" : t("Swap")}
+              {isSiltView ? "Markets" : t("Swap")}
             </NavItem>
-            {!selected && !!showBuySell && (
+            {!isSiltView && !!showBuySell && (
               <NavItem icon={<CreditCardIcon />} onClick={handleBuySellClick}>
                 {t("Buy/Sell")}
               </NavItem>
@@ -199,7 +202,7 @@ export const NavigationDrawer: FC = () => {
             </NavItem>
             <NavItem
               icon={<GlobeIcon />}
-              onClick={selected ? () => siltPage("network") : handleManageNetworksClick}
+              onClick={isSiltView ? () => siltPage("network") : handleManageNetworksClick}
             >
               {t("Manage Networks")}
             </NavItem>
@@ -209,7 +212,7 @@ export const NavigationDrawer: FC = () => {
                 {!allBackedUp && <AlertCircleIcon className="ml-2 inline text-primary text-sm" />}
               </span>
             </NavItem>
-            {!selected && !!showSeekBenefits && (
+            {!isSiltView && !!showSeekBenefits && (
               <NavItem
                 className="hover:bg-primary/10"
                 icon={<SeekEyeIcon className="text-primary" />}

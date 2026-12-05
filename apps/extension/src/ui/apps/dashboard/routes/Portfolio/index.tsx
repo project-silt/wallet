@@ -18,8 +18,8 @@ import { PortfolioNfts } from "./PortfolioNfts"
 import { PortfolioLayout } from "./Shared/PortfolioLayout"
 
 export const PortfolioRoutes = () => {
-  const { selected } = useSiltSelection()
-  if (selected)
+  const { isSiltView } = useSiltSelection()
+  if (isSiltView)
     return (
       <PortfolioNavigationProvider>
         <DashboardLayout sidebar="accounts" siltPortfolio>

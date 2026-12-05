@@ -1,3 +1,4 @@
+import { isAccountPortfolio } from "@core/domains/keyring/exports"
 import { encodeAddress } from "@polkadot/util-crypto"
 import { ArrowDownLeftIcon, ArrowUpRightIcon, AwardIcon, BarChart2Icon, ClockIcon, EyeIcon, InfoIcon, LayersIcon, PlusIcon, PocketIcon, RepeatIcon, SettingsIcon, ShieldIcon } from "@talismn/icons"
 import { PortfolioHeaderCard } from "@ui/domains/Portfolio/DashboardPortfolioHeader"
@@ -20,11 +21,12 @@ import {
   ledgerView,
   networkKey,
   networkPresets,
+  portfolioFreeBalances,
   prepare,
   submit,
 } from "./ledger"
 import { orderPageView, turnOrderPage } from "./chain/network.js"
-import { createSiltAccount, useSiltSelection } from "./selection"
+import { createSiltAccount, isSiltAccount, useSiltSelection } from "./selection"
 
 import "./portfolio.css"
 
@@ -340,7 +342,7 @@ function OpenOrderPicker({ book, ticker, value, onChange }) {
   </>
 }
 
-function SiltAccountView({ account, available, classicalAddresses, area, go, setAccount }) {
+function SiltAccountView({ account, available, hasMultipleAccounts, classicalAddresses, area, go, setAccount }) {
   const [ticker, setTicker] = useState(""),
     [subnetCursors, setSubnetCursors] = useState([null]),
     [validatorCursors, setValidatorCursors] = useState([null])
@@ -539,6 +541,7 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
           <div className="silt-account-picker">
             <select aria-label="Silt account" title={account.name || "Silt account"} value={address}
               onChange={(event) => setAccount(event.target.value)}>
+              {hasMultipleAccounts && <option value="">All Accounts</option>}
               {available.map((a) => <option key={a.address} value={a.address}>{a.name || "Silt account"}</option>)}
             </select>
             <span className="silt-address-short" title={address}>{address.slice(0, 8)}…{address.slice(-8)}</span>
@@ -982,8 +985,81 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
   )
 }
 
+function AllAccounts({ all, classicalAddresses, area, go, setAccount }) {
+  const [revision, refresh] = useState(0)
+  const [snapshot, setSnapshot] = useState(null)
+  const [status, setStatus] = useState("")
+  const [loading, setLoading] = useState(false)
+  useEffect(() => {
+    if (area !== "overview") return
+    let current = true
+    const addresses = all.filter(isSiltAccount).map(a => a.address)
+    setSnapshot(null)
+    setLoading(true)
+    setStatus("Reading balances…")
+    portfolioFreeBalances(addresses, () => current).then(result => {
+      if (!current) return
+      setSnapshot(result)
+      setStatus(result ? "" : "Connect a Silt network to view balances.")
+    }).catch(error => {
+      if (current) setStatus(human(error))
+    }).finally(() => {
+      if (current) setLoading(false)
+    })
+    return () => { current = false }
+  }, [all, area, revision])
+  const included = all.filter(a => isSiltAccount(a) && isAccountPortfolio(a))
+  const total = snapshot && included.every(a => typeof snapshot.balances.get(a.address) === "bigint")
+    ? included.reduce((sum, a) => sum + snapshot.balances.get(a.address), 0n) : null
+  return (
+    <section id="silt-portfolio" aria-labelledby="silt-all-title" className="flex w-full min-w-0 flex-col">
+      <div className="silt-identity">
+        <h1 id="silt-all-title" className="grow font-bold text-xl">All Accounts</h1>
+        <button className="silt-icon-action" type="button" aria-label="Create or import account" onClick={createSiltAccount}><PlusIcon /></button>
+        <button className="silt-icon-action" type="button" aria-label="Silt network settings" onClick={() => go("network")}><SettingsIcon /></button>
+      </div>
+      {area === "network" && <Network onConnected={() => go("overview")} />}
+      {area === "activity" && <p>Choose an account to view its activity.</p>}
+      {area === "markets" && <p>Choose an account to view its markets.</p>}
+      {area === "overview" && <div className="silt-position-card">
+        <h2>SILT portfolio free balance</h2>
+        <strong>{total === null ? "—" : formatUnits(total) + " SILT"}</strong>
+        <div className="silt-muted" role="status">{snapshot
+          ? snapshot.snap.name + " · " + (snapshot.snap.provisional ? "Mined" : "Finalized") + " · Block " + snapshot.snap.height.toLocaleString()
+          : status}</div>
+        {snapshot && total === null && <p className="silt-muted">Some balances are unavailable.</p>}
+        <button type="button" className="underline" disabled={loading} onClick={() => refresh(n => n + 1)}>Refresh balances</button>
+      </div>}
+      <ul className="silt-account-list">
+        {all.map((a) => (
+          <li key={a.address}>
+            <button type="button" onClick={() => setAccount(a.address)}>
+              <AccountIcon address={a.address} className="silt-identicon" />
+              <span className="min-w-0">
+                <strong className="block truncate">{a.name || "Account"}</strong>
+                <span className="silt-address-short" title={a.address}>{a.address.slice(0, 8)}…{a.address.slice(-8)}</span>
+              </span>
+              <span className="silt-account-access">{
+                isSiltAccount(a) && classicalAddresses.has(a.address) ? "Historical · read only"
+                  : a.type === "watch-only" ? "Watch only" : isSiltAccount(a) ? "Signing account" : "Account"
+              }
+                {area === "overview" && isSiltAccount(a) && <span className="block">{
+                  typeof snapshot?.balances.get(a.address) === "bigint"
+                    ? formatUnits(snapshot.balances.get(a.address)) + " SILT"
+                    : snapshot ? "Unavailable" : "—"
+                }</span>}
+                {isSiltAccount(a) && !isAccountPortfolio(a) && <span className="block">Excluded from total</span>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export function SiltPortfolio() {
-  const { selected, available, classicalAddresses } = useSiltSelection()
+  const { all, selected, available, showAll, classicalAddresses } = useSiltSelection()
   const [params, setParams] = useSearchParams()
   const [networkRevision, setNetworkRevision] = useState(0)
   useLayoutEffect(() => {
@@ -996,26 +1072,30 @@ export function SiltPortfolio() {
     chrome.storage.onChanged.addListener(onNetworkChange)
     return () => chrome.storage.onChanged.removeListener(onNetworkChange)
   }, [])
-  if (!selected) return null
   const requested = params.get("silt"),
     area = areas.includes(requested) ? requested : "overview"
   function go(value) {
     const next = new URLSearchParams(params)
-    next.set("account", selected.address)
+    if (selected) next.set("account", selected.address)
     next.set("silt", value)
     setParams(next)
   }
   function setAccount(address) {
     const next = new URLSearchParams(params)
-    next.set("account", address)
+    if (address) next.set("account", address)
+    else next.delete("account")
     next.delete("folder")
-    next.delete("silt")
+    if (!showAll || !["activity", "markets"].includes(area)) next.delete("silt")
     setParams(next)
   }
+  if (showAll) return <AllAccounts key={networkRevision} all={all} classicalAddresses={classicalAddresses}
+    area={area} go={go} setAccount={setAccount} />
+  if (!selected) return null
   return (
     <SiltAccountView
       key={selected.address + "/" + area + "/" + networkRevision}
       account={selected}
+      hasMultipleAccounts={all.length > 1}
       available={available}
       classicalAddresses={classicalAddresses}
       area={area}

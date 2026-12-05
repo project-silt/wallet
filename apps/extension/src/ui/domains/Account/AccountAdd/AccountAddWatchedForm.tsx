@@ -232,7 +232,7 @@ export const AccountAddWatchedForm = ({ onSuccess }: AccountAddPageProps) => {
                   )}
                 </div>
               </div>
-              <Toggle {...register("isPortfolio")} />
+              <Toggle aria-label={t("Include in my portfolio")} {...register("isPortfolio")} />
             </div>
           </div>
         </div>

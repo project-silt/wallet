@@ -3,6 +3,7 @@ import type { AccountType } from "@core/domains/keyring/exports"
 import {
   getAccountGenesisHash,
   getAccountSignetUrl,
+  isAccountNotContact,
   isAccountPortfolio,
 } from "@core/domains/keyring/exports"
 import { CheckIcon, EyeIcon, PencilIcon, PlusIcon } from "@talismn/icons"
@@ -117,7 +118,7 @@ const Accounts = () => {
         <div className="grow pl-4 font-bold text-[1.25rem]">{t("Accounts")}</div>
         <Tooltip>
           <TooltipTrigger asChild>
-            <IconButton onClick={handleManageAccountsClick} className="p-3">
+            <IconButton aria-label={t("Manage Accounts")} onClick={handleManageAccountsClick} className="p-3">
               <PencilIcon className="size-10" />
             </IconButton>
           </TooltipTrigger>
@@ -125,7 +126,7 @@ const Accounts = () => {
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
-            <IconButton onClick={handleAddAccountClick} className="p-3">
+            <IconButton aria-label={t("Add Account")} onClick={handleAddAccountClick} className="p-3">
               <PlusIcon className="size-10" />
             </IconButton>
           </TooltipTrigger>
@@ -196,6 +197,7 @@ const AccountOption = ({ option }: { option: AccountAccountOption }) => {
   const handleClick = useCallback(() => {
     searchParams.delete("folder")
     searchParams.set("account", option.address)
+    searchParams.delete("silt")
     updateSearchParams(searchParams, { replace: true })
   }, [option.address, searchParams, updateSearchParams])
 
@@ -250,6 +252,7 @@ const FolderOption = ({ option }: { option: FolderAccountOption }) => {
   const handleClick = useCallback(() => {
     searchParams.delete("account")
     searchParams.set("folder", option.id)
+    searchParams.delete("silt")
     updateSearchParams(searchParams, { replace: true })
   }, [option.id, searchParams, updateSearchParams])
 
@@ -279,16 +282,16 @@ const accountCount = (count: number) => (count === 1 ? "1 account" : `${count} a
 
 const AllAccountsOption = () => {
   const { t } = useTranslation()
-  const { accounts, portfolioAccounts, portfolioTotal } = usePortfolioAccounts()
-  const hasUnpricedAccounts = (portfolioAccounts.length ? portfolioAccounts : accounts).some(
-    isSiltAccount
-  )
+  const { accounts, portfolioTotal } = usePortfolioAccounts()
+  const saved = accounts.filter(isAccountNotContact)
+  const hasUnpricedAccounts = saved.some(isSiltAccount)
 
   const [searchParams, updateSearchParams] = useSearchParams()
 
   const handleClick = useCallback(() => {
     searchParams.delete("account")
     searchParams.delete("folder")
+    searchParams.delete("silt")
     updateSearchParams(searchParams, { replace: true })
   }, [searchParams, updateSearchParams])
 
@@ -302,7 +305,7 @@ const AllAccountsOption = () => {
       logo={<AllAccountsIcon />}
       fiat={
         hasUnpricedAccounts ? (
-          accountCount(portfolioAccounts.length)
+          accountCount(saved.length)
         ) : (
           <Fiat amount={portfolioTotal ?? 0} isBalance noCountUp />
         )

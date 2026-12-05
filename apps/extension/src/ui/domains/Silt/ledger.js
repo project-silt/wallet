@@ -2,6 +2,7 @@
 import { decodeAddress, encodeAddress } from "@polkadot/util-crypto"
 import { u8aToHex } from "@polkadot/util"
 import {
+  accountHoldings,
   accounts,
   endpointConfig,
   formatUnits,
@@ -57,12 +58,36 @@ export async function connect(endpoint, pin) {
   await db.set(updates)
 }
 
-export async function ledgerView(address, tab, ticker, subnetCursor, validatorCursor) {
+async function connectedSnapshot() {
   const config = (await db.get(networkKey))[networkKey]
   if (!config) return null
   const checked = checkEndpoint(config.endpoint, config.genesis)
   if (!checked.genesis) throw new Error("Reconnect and pin the Silt network.")
-  const snap = await snapshot(checked)
+  return { endpoint: checked.endpoint, snap: await snapshot(checked) }
+}
+
+// All rows in the overview use the same block. Limit concurrent reads for larger wallets.
+export async function portfolioFreeBalances(addresses, isCurrent) {
+  const connection = await connectedSnapshot()
+  if (!connection) return null
+  const { snap } = connection
+  const balances = new Map()
+  for (let i = 0; i < addresses.length && isCurrent(); i += 4) {
+    await Promise.all(addresses.slice(i, i + 4).map(async (address) => {
+      try {
+        balances.set(address, (await accountHoldings(snap, idFor(address))).free)
+      } catch {
+        balances.set(address, null)
+      }
+    }))
+  }
+  return { balances, snap }
+}
+
+export async function ledgerView(address, tab, ticker, subnetCursor, validatorCursor) {
+  const connection = await connectedSnapshot()
+  if (!connection) return null
+  const { endpoint, snap } = connection
   const id = idFor(address)
   const [wallet, tokens] = await Promise.all([
     accounts(snap, id),
@@ -82,7 +107,7 @@ export async function ledgerView(address, tab, ticker, subnetCursor, validatorCu
     snap.pos && tab === "rewards" && asset ? await minerRewards(snap, asset, id) : null
   const { pending, receipt } = await readReceipt(snap, id)
   return {
-    endpoint: checked.endpoint,
+    endpoint,
     snap,
     wallet,
     tokens,

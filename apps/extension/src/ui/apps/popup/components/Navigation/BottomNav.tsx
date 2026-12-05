@@ -30,7 +30,7 @@ const ANALYTICS_PAGE: AnalyticsPage = {
 }
 
 export const BottomNav = () => {
-  const { selected } = useSiltSelection()
+  const { isSiltView } = useSiltSelection()
   const navigate = useNavigate()
   const location = useLocation()
   const activity = new URLSearchParams(location.search).get("silt") === "activity"
@@ -102,28 +102,28 @@ export const BottomNav = () => {
         <div
           className={cn(
             "flex h-13 w-full items-center justify-between rounded border border-grey-800 bg-black/90 px-7 backdrop-blur-[2px]",
-            selected && "silt-popup-navigation"
+            isSiltView && "silt-popup-navigation"
           )}
         >
           <NavButton
             label={t("Portfolio")}
-            current={selected ? !activity : undefined}
+            current={isSiltView ? !activity : undefined}
             icon={TalismanHandIcon}
             onClick={
-              selected
+              isSiltView
                 ? () => navigate(siltSection("overview", new URLSearchParams(location.search)))
                 : handleHomeClick
             }
             route="/portfolio/*"
           />
-          {!selected && <NavButton label={t("Earn")} icon={TrendingUpIcon} onClick={handleEarnClick} route="/earn/*" />}
+          {!isSiltView && <NavButton label={t("Earn")} icon={TrendingUpIcon} onClick={handleEarnClick} route="/earn/*" />}
           <NavButton
-            label={selected ? t("Activity") : t("History")}
-            id={selected ? "silt-activity" : undefined}
-            current={selected ? activity : undefined}
+            label={isSiltView ? t("Activity") : t("History")}
+            id={isSiltView ? "silt-activity" : undefined}
+            current={isSiltView ? activity : undefined}
             icon={HistoryIcon}
             onClick={
-              selected
+              isSiltView
                 ? () => navigate(siltSection("activity", new URLSearchParams(location.search)))
                 : handleTxHistoryClick
             }

@@ -239,7 +239,7 @@ async function pendingMining(s, account, maturity) {
   return {immature, nextMiningReward, through, complete: true};
 }
 
-export async function accounts(s, account) {
+export async function accountHoldings(s, account) {
   const id = fromHex("0x" + account); check(id.length === 32, "Invalid account identifier.");
   const r = await query(s, 1, id);
   const free = r.u64(), nonce = r.u64(), bonded = r.u64();
@@ -247,9 +247,14 @@ export async function accounts(s, account) {
   let unlocking = 0n;
   for (let n = r.count(64); n > 0; n--) { r.u32(); unlocking += r.u64(); }
   r.take(32); r.opt(() => r.take(32)); r.u64(); r.opt(() => r.u64()); r.done();
+  return {free, nonce, bonded, nominated, unlocking};
+}
+
+export async function accounts(s, account) {
+  const holdings = await accountHoldings(s, account);
   const {maturity} = await readBondParameters(s);
-  const pending = await pendingMining(s, toHex(id).slice(2), maturity);
-  return {free, nonce, bonded, nominated, unlocking, ...pending};
+  const pending = await pendingMining(s, account.toLowerCase(), maturity);
+  return {...holdings, ...pending};
 }
 
 export async function subnetPage(s, after = null, limit = 32) {

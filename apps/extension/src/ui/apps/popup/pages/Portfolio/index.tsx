@@ -53,19 +53,19 @@ const Content: FC<PropsWithChildren> = ({ children }) => {
 }
 
 export const Portfolio = () => {
-  const { selected } = useSiltSelection()
+  const { isSiltView } = useSiltSelection()
   const content = (
     <div id="main" className="relative size-full overflow-hidden">
       <Content>
         <div className="flex size-full flex-col gap-4 py-8">
-          {selected ? <SiltPortfolio /> : <PortfolioRoutes />}
+          {isSiltView ? <SiltPortfolio /> : <PortfolioRoutes />}
           <BottomNav />
         </div>
       </Content>
       <NavigationDrawer />
     </div>
   )
-  return selected ? (
+  return isSiltView ? (
     <PortfolioNavigationProvider>{content}</PortfolioNavigationProvider>
   ) : (
     <PortfolioContainer renderWhileLoading>{content}</PortfolioContainer>

@@ -19,12 +19,12 @@ export function useSiltSelection() {
   const [params] = useSearchParams()
   const available = all.filter(isSiltAccount)
   const explicit = params.get("account")
+  const unfiltered = !params.has("account") && !params.has("folder")
+  const showAll = unfiltered && available.length > 0 && all.length > 1
   const selected = explicit
     ? available.find((a) => a.address === explicit)
-    : params.has("folder")
-      ? undefined
-      : available[0]
-  return { available, selected, classicalAddresses: classicalSiltDestinations(all) }
+    : unfiltered && all.length === 1 ? available[0] : undefined
+  return { all, available, selected, showAll, isSiltView: !!selected || showAll, classicalAddresses: classicalSiltDestinations(all) }
 }
 
 export const siltSection = (area: string, params: URLSearchParams) => {

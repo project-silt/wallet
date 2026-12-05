@@ -76,8 +76,9 @@ function AccountForm() {
     setRevealed(false)
     setMode(next)
   }
-  const complete = () => {
-    if (params.get("add") === "1") location.href = "dashboard.html#/portfolio"
+  const complete = (savedAddress?: string) => {
+    if (params.get("add") === "1" && savedAddress)
+      location.href = "dashboard.html#/portfolio?" + new URLSearchParams({ account: savedAddress })
     else setOnboarded()
   }
   const watchAddress = () => {
@@ -93,6 +94,7 @@ function AccountForm() {
     try {
       if (mode === "verify" && answer.trim().toLowerCase() !== words.split(" ")[index])
         throw new Error("That word does not match. Check your written recovery phrase.")
+      let savedAddress: string
       if (mode === "watch") {
         const publicAddress = address.trim()
         try {
@@ -100,13 +102,14 @@ function AccountForm() {
         } catch {
           throw new Error("Enter a valid Silt receiving address starting with 5.")
         }
-        await api.accountAddExternal([
+        const [added] = await api.accountAddExternal([
           { type: "watch-only", silt: true, address: publicAddress, name: name.trim(), isPortfolio: true },
         ])
+        savedAddress = added
       } else if (mode === "backup") {
         if (!parsed || file !== parsed.file || !backupPassword)
           throw new Error("Choose an encrypted backup and enter its backup password.")
-        await api.siltAddAccount({
+        savedAddress = await api.siltAddAccount({
           source: "backup",
           name,
           scheme: "ml-dsa-65",
@@ -114,7 +117,7 @@ function AccountForm() {
           backupPassword,
         })
       } else {
-        await api.siltAddAccount({
+        savedAddress = await api.siltAddAccount({
           source: "mnemonic",
           name,
           scheme: "ml-dsa-65",
@@ -125,7 +128,7 @@ function AccountForm() {
       setAnswer("")
 
       setBackupPassword("")
-      complete()
+      complete(savedAddress)
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save this account.")
     } finally {
@@ -161,7 +164,7 @@ function AccountForm() {
             Watch a Silt address
           </Button>
           {existing && params.get("add") !== "1" && (
-            <Button onClick={complete}>Continue with saved account</Button>
+            <Button onClick={() => complete()}>Continue with saved account</Button>
           )}
         </div>
       ) : mode === "create" ? (
