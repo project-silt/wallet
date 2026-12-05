@@ -50,6 +50,7 @@ const options = {
   plans: { configure: "Set purchase plan", cancel: "Cancel purchase plan" },
   native: {
     nominate: "Nominate validator",
+    setPayee: "Change reward destination",
     unbond: "Unstake nominated SILT",
     withdraw: "Collect unlocked SILT",
     unbondSelf: "Unstake validator self-bond",
@@ -58,6 +59,7 @@ const options = {
 }
 const empty = {
   amount: "",
+  destination: "",
   limit: "",
   to: "",
   orderId: "",
@@ -310,9 +312,13 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
   const symbol = ticker || (area === "send" || area === "stake" ? "SILT" : view?.asset || "")
   const modes = area === "stake" ? options[symbol === "SILT" ? "native" : "alpha"] : options[area]
   const availableModes = Object.entries(modes || {}).filter(([action]) =>
-    action !== "withdraw" || !view?.stake?.instantExit || BigInt(view.stake.withdrawable) > 0n)
+    (action !== "setPayee" || view?.stake?.canChoosePayee &&
+      (BigInt(view.stake.bonded) > 0n || BigInt(view.stake.nominated) > 0n)) &&
+    (action !== "withdraw" || !view?.stake?.instantExit || BigInt(view.stake.withdrawable) > 0n))
   const operation = availableModes.some(([action]) => action === selectedOp)
     ? selectedOp : availableModes[0]?.[0] || "transfer"
+  const showPayee = symbol === "SILT" && view?.stake?.canChoosePayee && ["nominate","setPayee"].includes(operation)
+  const destination = showPayee ? form.destination || view.stake.rewardDestination : null
   const validators = view?.stake?.validators || []
   const validator = validators.some((v) => v.account === form.validator)
     ? form.validator
@@ -407,6 +413,7 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
           ticker: symbol,
           operation,
           validator: ["nominate", "delegate", "undelegate"].includes(operation) ? validator : null,
+          destination,
           after: validatorCursor,
         },
         classicalAddresses
@@ -797,6 +804,7 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
                       <Rows
                         entries={[
                           ["Active backing", formatUnits(view.stake.active) + " SILT"],
+                          ["Staking rewards", view.stake.rewardDestination === "Staked" ? "Automatically restake" : "Free balance"],
                           ...(!view.stake.instantExit || BigInt(view.stake.withdrawable) > 0n
                             ? [["Available to collect", formatUnits(view.stake.withdrawable) + " SILT"]]
                             : []),
@@ -882,7 +890,16 @@ function SiltAccountView({ account, available, classicalAddresses, area, go, set
                               )}
                             </>
                           )}
-                        {kind !== "plan" && !["cancelOrder", "withdraw"].includes(operation) && (
+                        {showPayee && (
+                          <Select
+                            id="silt-reward-destination"
+                            label="Future SILT staking rewards"
+                            value={destination}
+                            choices={[["Free", "Keep in free balance"], ["Staked", "Automatically add to my stake"]]}
+                            onChange={update("destination")}
+                          />
+                        )}
+                        {kind !== "plan" && !["cancelOrder", "withdraw", "setPayee"].includes(operation) && (
                           <Field
                             label={"Amount in " + symbol}
                             id="silt-amount"

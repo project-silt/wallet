@@ -30,6 +30,12 @@ Unpacked extensions update manually. Verify the replacement wallet first, rebuil
 
 Chrome Web Store installs receive updates after the publisher uploads a higher-numbered release to the same listing, Google approves it and the release is published. Pushing source to GitHub alone does not trigger this process. The mainnet build requires desktop Chrome 131 or later for its connection to the wallet endpoint. [Updating a Chrome Web Store item](https://developer.chrome.com/docs/webstore/update/)
 
+## Choose where staking rewards go
+
+On a network with configurable staking payouts, open **Staking**, choose **SILT** and select a validator. Under **Future SILT staking rewards**, choose **Keep in free balance** to receive spendable SILT or **Automatically add to my stake** to compound. Review and sign once. The chain applies the choice even when the wallet is closed.
+
+To change an existing position, choose **Change reward destination** in the same tab. The choice applies to the account's chain staking rewards. If a purchase plan is active, its share is reserved first. Subnet alpha keeps its own staking rules.
+
 ## Test the release build
 
 The installed-browser test creates a temporary profile, walks through password setup, restores an account and checks that a watch-only account cannot sign. Set `SILT_CHROMIUM` to the executable of a Chromium browser that permits unpacked extensions.

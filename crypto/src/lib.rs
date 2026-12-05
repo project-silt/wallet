@@ -195,6 +195,20 @@ pub extern "C" fn sign_stake(operation: u32, nonce: u64, amount: u64, ticker_len
             payload[18..50].copy_from_slice(&io[80..112]);
             50
         }
+        7 | 8 if ticker.is_empty() && amount == 0 => {
+            // Stake::SetPayee; Free=0, Staked=1.
+            payload[8..13].copy_from_slice(&[3, 0, 6, 8, (operation - 7) as u8]);
+            13
+        }
+        9 | 10 if ticker.is_empty() && amount > 0 => {
+            // Stake::NominateWithPayee, including the reviewed reward destination.
+            payload[8..12].copy_from_slice(&[3, 0, 6, 9]);
+            payload[12..20].copy_from_slice(&amount.to_le_bytes());
+            payload[20] = 4;
+            payload[21..53].copy_from_slice(&io[80..112]);
+            payload[53] = (operation - 9) as u8;
+            54
+        }
         1 | 6 if ticker.is_empty() && amount > 0 => {
             let kind = if operation == 6 { 1 } else { 2 }; // Stake::{UnbondSelf, UnbondNomination}
             payload[8..12].copy_from_slice(&[3, 0, 6, kind]);

@@ -186,12 +186,15 @@ export async function prepare(view, address, input, classicalAddresses) {
     review = await reviewStake(snap.call, {
       ...base,
       validator: validator || null,
+      destination: input.destination ?? null,
       amountInput: amount,
       after,
     })
     rows = [
-      ["Action", operation],
-      ["Amount", formatUnits(review.amount) + " " + ticker],
+      ["Action", operation === "setPayee" ? "Change reward destination" : operation],
+      ...(operation === "setPayee" ? [] : [["Amount", formatUnits(review.amount) + " " + ticker]]),
+      ...(review.destination ? [["Future SILT staking rewards", review.destination === "Staked"
+        ? "Automatically add to my stake" : "Keep in free balance"]] : []),
     ]
     if (validator) rows.push(["Validator", encodeAddress("0x" + validator, 42)])
     if (review.commission != null)

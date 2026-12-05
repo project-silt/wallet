@@ -11,7 +11,7 @@ function check(ok, message) {
 }
 
 export function supportsRuntime(version, minimum = 11) {
-  return Number.isInteger(version) && version >= minimum && version <= 33;
+  return Number.isInteger(version) && version >= minimum && version <= 34;
 }
 
 export function supportsSpec(version, minimum = 11) {
