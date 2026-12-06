@@ -62,7 +62,10 @@ test('the staking view queries the destination only after activation at the sele
   const load=()=>readStake({call,at:block,height:42,version:state.version,pos:true,provisional:false},account);
   assert.equal(supportsSpec({specVersion:33,specName:'silt-pq'}),true);
   assert.equal(supportsSpec({specVersion:34,specName:'silt-pq'}),true);
-  assert.equal(supportsSpec({specVersion:35,specName:'silt-pq'}),false);
+  assert.equal(supportsSpec({specVersion:35,specName:'silt-pq'}),true);
+  assert.equal(supportsSpec({specVersion:42,specName:'silt-scp-lab'}),true);
+  assert.equal(supportsSpec({specVersion:42,specName:'silt-pq'}),false);
+  assert.equal(supportsSpec({specVersion:43,specName:'silt-scp-lab'}),false);
   const current=await load();
   assert.equal(current.canChoosePayee,false);
   assert.equal(current.rewardDestination,'Free');

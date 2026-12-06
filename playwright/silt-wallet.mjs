@@ -10,6 +10,7 @@ import { tmpdir } from "node:os"
 import { createInterface } from "node:readline"
 import { fileURLToPath } from "node:url"
 import { chromium, expect } from "@playwright/test"
+import { checkTradeTicket } from "./silt-trade-ticket.mjs"
 import { checkPortfolio } from "./silt-portfolio.mjs"
 import { checkNetworkRace } from "./silt-network-race.mjs"
 
@@ -160,6 +161,55 @@ async function startFixture(wallet) {
       await done
     },
   }
+}
+
+// A signed transaction establishes continued access to the original private
+// key after updating an unpacked wallet at the same installation path.
+async function checkNativeUpgrade(fixture, previous) {
+  const installation = join(profiles, "native-upgrade-installation")
+  await cp(previous, installation, {recursive:true})
+  let session = await installed("native-upgrade", installation)
+  const oldOrigin = session.origin
+  const pin = pass()
+  const create = await passwordStep(session, pin)
+  await create.getByTestId("silt-create-account").click()
+  const reveal = create.getByTestId("silt-recovery-words")
+  await reveal.locator("button").first().click()
+  const words = await reveal.locator("span.notranslate").allTextContents()
+  await create.getByTestId("silt-verify-backup").click()
+  const index = Number(await create.getByTestId("silt-verify-index").innerText()) - 1
+  // The initial creation ceremony requires one word. Keep it in this session only.
+  await create.getByTestId("silt-verify-word").fill(words[index])
+  await create.getByTestId("silt-save-account").click()
+  const address = await readAddress(await finish(create, session))
+  await session.ctx.close()
+  await rm(installation, {recursive:true})
+  await cp(extension, installation, {recursive:true})
+  session = await installed("native-upgrade", installation)
+  assert.equal(session.origin, oldOrigin)
+  const upgraded = await session.open(manifest.action.default_popup, 400)
+  const unlock = upgraded.getByRole("button", {name:"Unlock", exact:true})
+  await unlock.or(upgraded.locator("#silt-receive")).first().waitFor({state:"visible", timeout})
+  if (await unlock.isVisible()) {
+    await upgraded.locator('input[type=password]').fill(pin)
+    await unlock.click()
+  }
+  assert.equal(await readAddress(upgraded), address)
+  const page = await connect(session, fixture.config)
+  await fixture.request("fund", address)
+  const from = await fixture.request("balance", address)
+  const to = await fixture.request("balance", fixture.config.recipient)
+  await transfer(page, fixture.config.recipient, "0.01")
+  await sign(page, pin)
+  await expect(page.locator("#silt-receipt")).toContainText("Transaction finalized", {timeout:60000})
+  const after = await fixture.request("balance", address)
+  const received = await fixture.request("balance", fixture.config.recipient)
+  assert.equal(after.nonce, from.nonce + 1)
+  assert.equal(after.free, from.free - 11_000_000)
+  assert.equal(received.free, to.free + 10_000_000)
+  await session.ctx.close()
+  return {previous: JSON.parse(await readFile(join(previous, "manifest.json"), "utf8")).version,
+    candidate:manifest.version, sameOrigin:true, sameAddress:true, recoveryReentry:false, finalizedTransfer:after.height}
 }
 
 let fixture
@@ -421,6 +471,9 @@ try {
 
   if (process.env.SILT_WALLET_BIN) {
     fixture = await startFixture(process.env.SILT_WALLET_BIN)
+    if (process.env.SILT_PREVIOUS_PQ_EXTENSION) {
+      result.nativeUpgrade = await checkNativeUpgrade(fixture, resolve(process.env.SILT_PREVIOUS_PQ_EXTENSION))
+    }
     const { genesis, recipient, specVersion, specName } = fixture.config
     if (!process.env.SILT_WALLET_TEST_IMAGE || specVersion >= 32) {
       assert.equal(specName, "silt-pq")
@@ -514,6 +567,7 @@ try {
       "The wallet declined an empty book, then a funded bid covered the fee for a one-grain transfer."
     )
     result.portfolio = await checkPortfolio(page, fixture, address, password)
+    result.tradeTicket = await checkTradeTicket(page, fixture, address, password, root)
   }
   const privateNetwork = process.env.SILT_OBSERVER_MANIFEST
     ? JSON.parse(await readFile(process.env.SILT_OBSERVER_MANIFEST, "utf8")) : null

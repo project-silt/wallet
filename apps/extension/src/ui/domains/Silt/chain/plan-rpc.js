@@ -1,4 +1,4 @@
-import {supportsSpec, supportsRuntime, Reader, fromHex, query, tickerBytes, toHex} from "./network.js";
+import {scpWalletState, supportsSpec, supportsRuntime, Reader, fromHex, query, tickerBytes, toHex} from "./network.js";
 import {reviewFee} from "./fee-payment.js";
 
 function requireValue(ok, message) {
@@ -46,8 +46,12 @@ export async function reviewPlan(call, {genesis, account, operation, ticker, fee
     "Plan signing requires a supported Silt runtime and transaction format.");
   const consensus = new Reader(state);
   consensus.opt(() => consensus.u32()); consensus.opt(() => consensus.u32());
-  requireValue(consensus.flag(), "Purchase plans open after the first finalized NPoS block.");
+  requireValue(consensus.flag(), "Purchase plans open after the first finalized consensus block.");
   const id = hash(account);
+  const scp = await scpWalletState(s, id.slice(2), version);
+  requireValue(operation === "cancel" || !scp.active || version.specVersion >= 41,
+    "Attendance purchase plans require SCP v41.");
+  const source = scp.active ? "attendance" : "staking";
   const [supply, wallet, plan, subnet] = await Promise.all([
     query(s, 0), query(s, 1, fromHex(id)), readBuyPlan(call, id, s.at),
     operation === "configure" ? query(s, 3, tickerBytes(ticker)) : null
@@ -66,7 +70,7 @@ export async function reviewPlan(call, {genesis, account, operation, ticker, fee
     requireValue(lot > 0n && 1000000000n % lot === 0n, "Invalid alpha market lot.");
     lotSize = String(lot);
   }
-  return {operation, ticker: operation === "configure" ? ticker : null, genesis: hash(genesis), account: id.slice(2),
+  return {operation, source, ticker: operation === "configure" ? ticker : null, genesis: hash(genesis), account: id.slice(2),
     height: s.height, block: s.at, nonce: String(nonce), free: String(free), fee: String(fee), lotSize, plan,
     ...(payment ? {feeQuote:payment} : {})};
 }
@@ -78,7 +82,7 @@ export async function submitPlan(call, review, signed) {
       hash(await call("chain_getBlockHash", review.height)) === hash(review.block),
       "This node does not confirm the finalized block you reviewed.");
     requireValue(hash(signed.account) === hash(review.account) && fresh.nonce === review.nonce &&
-      fresh.fee === review.fee && fresh.lotSize === review.lotSize,
+      fresh.fee === review.fee && fresh.lotSize === review.lotSize && fresh.source === review.source,
       "Your account or the fee changed. Review the transaction again.");
     requireValue(["ticker", "bps", "maxPrice", "maxSpend"].every(field =>
       fresh.plan?.[field] === review.plan?.[field]), "Your purchase plan changed. Review the transaction again.");

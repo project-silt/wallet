@@ -395,7 +395,7 @@ export default defineConfig({
   filterEntrypoints: ["background", "popup", "dashboard", "onboarding", "support"],
 
   // Output directory - WXT appends browser name (e.g., dist/chrome-mv3)
-  outDir: "dist",
+  outDir: process.env.SILT_BUILD_DIR || "dist",
 
   // Build hooks
   hooks: {
@@ -404,7 +404,7 @@ export default defineConfig({
     // to prevent exposing source code in the distributed extension, and keep the package small
     "zip:extension:start": (wxt) => {
       if (["production", "canary"].includes(BUILD_TYPE ?? "")) {
-        const outputDir = resolve(__dirname, "dist", `${wxt.config.browser}-mv3`)
+        const outputDir = resolve(__dirname, process.env.SILT_BUILD_DIR || "dist", `${wxt.config.browser}-mv3`)
         deleteSourcemaps(outputDir)
       }
     },
@@ -502,7 +502,7 @@ export default defineConfig({
       author: "Silt contributors",
 
       permissions: ["storage", "alarms"],
-      host_permissions: ["http://127.0.0.1/*", "http://localhost/*", ...(publicNetwork ? [publicNetwork.origin + "/*"] : [])],
+      host_permissions: publicNetwork ? [] : ["http://127.0.0.1/*", "http://localhost/*"],
 
       icons: {
         16: `/favicon16x16${iconSuffix}.png`,
@@ -530,7 +530,7 @@ export default defineConfig({
           "default-src 'self'",
           "script-src 'self' 'wasm-unsafe-eval'",
           "object-src 'none'",
-          "connect-src 'self' data: blob: http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*" + (publicNetwork ? " " + publicNetwork.origin : ""),
+          publicNetwork ? "connect-src 'self' " + publicNetwork.origin.replace("https:", "wss:") : "connect-src 'self' data: blob: http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*",
           "img-src 'self' data: blob:",
           "style-src 'self' 'unsafe-inline'",
           "font-src 'self' data:",
