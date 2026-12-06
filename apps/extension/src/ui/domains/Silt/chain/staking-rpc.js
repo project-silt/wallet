@@ -1,4 +1,4 @@
-import {supportsSpec, supportsRuntime, formatUnits, fromHex, query, readBondParameters, Reader, tickerBytes, toHex} from "./network.js";
+import {scpWalletState, supportsSpec, supportsRuntime, formatUnits, fromHex, query, readBondParameters, Reader, tickerBytes, toHex} from "./network.js";
 import {finalizedState} from "./plan-rpc.js";
 import {feeInstruction, reviewFee} from "./fee-payment.js";
 
@@ -58,6 +58,12 @@ async function rewardDestination(s, account) {
 
 async function nativeStake(s, account, after) {
   const instantExit = await instantExitActive(s);
+  if (s.scp?.active) {
+    const state = await accountState(s, account, instantExit);
+    const minimum = s.scp.migrated && BigInt(state.bonded) > 0n ? (await readBondParameters(s)).minimum : 0n;
+    return {...state, scp:s.scp, canChoosePayee:false, height:s.height, instantExit,
+      elected:false, committeeSize:0, minimumBond:String(minimum), validators:[], next:null};
+  }
   const [state, wire, params, payee] = await Promise.all([accountState(s, account, instantExit),
     s.call("state_getStorage", ELECTED, s.at),readBondParameters(s),rewardDestination(s,account)]);
   const r = new Reader(wire ?? "0x00"), rows = [];
@@ -131,13 +137,13 @@ async function alphaStake(s, account, ticker, after) {
 }
 
 export async function readStake(s, account, ticker = "SILT", after = null) {
-  check(s.pos && !s.provisional && supportsRuntime(s.version), "Staking requires a supported Silt network with finalized NPoS blocks.");
+  check(s.pos && !s.provisional && supportsRuntime(s.version), "Staking requires a supported Silt network with finalized consensus blocks.");
   return ticker === "SILT" ? nativeStake(s,account,after) : alphaStake(s,account,ticker,after);
 }
 
 export async function reviewStake(call, {genesis, account, ticker, operation, destination = null, validator = null, amountInput = "", after = null, feeChoice, feeQuote}) {
   const native = ticker === "SILT";
-  check((native ? ["nominate","unbond","unbondSelf","withdraw","setPayee"] : ["delegate","undelegate"]).includes(operation), "Invalid staking operation for this asset.");
+  check((native ? ["join","nominate","unbond","unbondSelf","withdraw","setPayee"] : ["delegate","undelegate"]).includes(operation), "Invalid staking operation for this asset.");
   const s = await finalizedState(call,genesis);
   const [version, consensusWire, supply] = await Promise.all([
     call("state_getRuntimeVersion",s.at), call("state_call","SiltApi_consensus_state","0x",s.at),query(s,0)]);
@@ -145,6 +151,16 @@ export async function reviewStake(call, {genesis, account, ticker, operation, de
   const consensus = new Reader(consensusWire);
   consensus.opt(() => consensus.u32()); consensus.opt(() => consensus.u32());
   const snapshot = {...s, pos:consensus.flag(), version:version.specVersion};
+  snapshot.scp = await scpWalletState(s, account, version);
+  if (native && snapshot.scp.active) {
+    check(operation === "join" || snapshot.scp.migrated && ["unbond","unbondSelf","withdraw"].includes(operation),
+      "Native nomination and auto-restaking are closed on SCP.");
+  }
+  if (operation === "join") {
+    check(snapshot.scp.active && version.specVersion >= 41 && snapshot.scp.bondedAt === null && destination === null,
+      "Participation requires an unenrolled account on active SCP v41.");
+    check(!feeQuote && (!feeChoice || ["auto","native"].includes(feeChoice.mode)), "Pay the participation fee in SILT.");
+  }
   const withPayee = operation === "setPayee" || destination !== null;
   if (withPayee) {
     check(native && ["nominate","setPayee"].includes(operation) && snapshot.version >= 34,
@@ -157,12 +173,15 @@ export async function reviewStake(call, {genesis, account, ticker, operation, de
   if (operation === "nominate") {
     check(!feeQuote && (!feeChoice || ["auto","native"].includes(feeChoice.mode)), "The native nomination call requires a SILT fee.");
   }
-  const payment = await reviewFee(s,{account,free:payer.free,fee,choice:operation === "nominate" ? null : feeChoice,
+  const payment = await reviewFee(s,{account,free:payer.free,fee,choice:["nominate","join"].includes(operation) ? {mode:"native"} : feeChoice,
     previous:feeQuote,withdrawal:operation === "undelegate" ? {ticker,validator} : null});
   const request = {operation,genesis,nonce:payer.nonce,...feeInstruction(payment)};
   let amount, all = false, row = null, selfExit = null;
   if (withPayee) request.destination = destination;
-  if (operation === "setPayee") {
+  if (operation === "join") {
+    amount = 10_000_000_000n;
+    check(BigInt(position.free) >= amount + fee, "Participation requires 10 SILT plus the network fee.");
+  } else if (operation === "setPayee") {
     check(destination !== position.rewardDestination, "This reward destination is already selected.");
     check(destination === "Free" || BigInt(position.bonded) + BigInt(position.nominated) > 0n,
       "Bond or nominate SILT before choosing automatic restaking.");

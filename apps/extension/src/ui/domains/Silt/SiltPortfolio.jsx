@@ -1,6 +1,7 @@
 import { getSiltNetwork } from "@core/domains/accounts/silt-network"
 import { useSetting } from "@ui/state/settings"
 import { isAccountPortfolio } from "@core/domains/keyring/exports"
+import { privatePreset, privateProfile } from "./chain/private-profile.js"
 import { encodeAddress } from "@polkadot/util-crypto"
 import { ArrowDownLeftIcon, ArrowUpRightIcon, AwardIcon, BarChart2Icon, ChevronDownIcon, ClockIcon, EyeIcon, InfoIcon, LayersIcon, PlusIcon, PocketIcon, RepeatIcon, SettingsIcon, ShieldIcon } from "@talismn/icons"
 import { PortfolioHeaderCard } from "@ui/domains/Portfolio/DashboardPortfolioHeader"
@@ -25,9 +26,11 @@ import {
   networkPresets,
   portfolioFreeBalances,
   publicNetwork,
+  publicOnly,
   prepare,
   submit,
 } from "./ledger"
+import { parseTradeTicket } from "./trade-ticket.js"
 import { orderPageView, turnOrderPage } from "./chain/network.js"
 import { createSiltAccount, useSiltSelection } from "./selection"
 
@@ -55,9 +58,10 @@ const areas = [
   "activity",
 ]
 const options = {
-  markets: { buy: "Buy now", bid: "Place bid", ask: "Place ask", cancelOrder: "Cancel order" },
+  markets: { buy: "Buy now", sell: "Sell now", bid: "Place bid", ask: "Place ask", cancelOrder: "Cancel order" },
   plans: { configure: "Set purchase plan", cancel: "Cancel purchase plan" },
   native: {
+    join: "Join SCP attendance · permanent 10 SILT bond",
     nominate: "Nominate validator",
     setPayee: "Change reward destination",
     unbond: "Unstake nominated SILT",
@@ -211,6 +215,9 @@ function ValidatorPositions({ stake, asset, onPrevious, onNext }) {
 }
 
 export function SiltNetworkSettings({ onConnected = () => {} }) {
+  const [imported, setImported] = useState(null)
+  const [savedCert, setSavedCert] = useState("")
+  const [replaceCertificate, setReplaceCertificate] = useState(false)
   const [saved, setSaved] = useState(null)
   const [endpoint, setEndpoint] = useState("")
   const [pin, setPin] = useState("")
@@ -219,6 +226,8 @@ export function SiltNetworkSettings({ onConnected = () => {} }) {
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const localPresets = networkPresets.filter(item => item.endpoint !== publicNetwork?.endpoint)
+  const isPrivate = !publicOnly && endpoint === privatePreset
+  const changingCert = isPrivate && imported && savedCert && savedCert !== imported.cert
   const activePreset = networkPresets.find(item => item.endpoint === saved?.endpoint)
   const preset = localPresets.find(item => item.endpoint === endpoint)
 
@@ -228,7 +237,9 @@ export function SiltNetworkSettings({ onConnected = () => {} }) {
       if (!current) return
       setSaved(config)
       if (config && config.endpoint !== publicNetwork?.endpoint) {
-        setEndpoint(config.endpoint)
+        setEndpoint(config.privateProfile ? privatePreset : config.endpoint)
+        setImported(config.privateProfile || null)
+        setSavedCert(config.privateProfile?.cert || "")
         setPin(config.genesis)
       }
     }).catch(error => { if (current) setError(human(error)) })
@@ -237,6 +248,7 @@ export function SiltNetworkSettings({ onConnected = () => {} }) {
 
   const chooseEndpoint = (value) => {
     setError("")
+    setReplaceCertificate(false)
     setEndpoint(value)
     setPin(value === saved?.endpoint ? saved.genesis : "")
   }
@@ -245,7 +257,10 @@ export function SiltNetworkSettings({ onConnected = () => {} }) {
     setBusy(true)
     setError("")
     try {
-      await connect(url, genesis)
+      if (url === privatePreset) {
+        if (!imported) throw new Error("Choose browser-wallet.json from your private Silt launcher.")
+        await connect(imported.endpoint, imported.genesis, imported, replaceCertificate)
+      } else await connect(url, genesis)
       setSaved(await getSiltNetwork())
       onConnected()
     } catch (error) {
@@ -266,7 +281,7 @@ export function SiltNetworkSettings({ onConnected = () => {} }) {
           {activePreset?.endpoint === publicNetwork.endpoint ? `Retry ${publicNetwork.name}` : `Use ${publicNetwork.name}`}
         </Button>
       )}
-      <div>
+      {!publicOnly && <div>
         <button type="button" className="flex items-center gap-2 py-2" aria-expanded={advanced}
           aria-controls="silt-network-advanced" onClick={() => setAdvancedChoice(!advanced)}>
           <ChevronDownIcon className={advanced ? "rotate-180" : ""} aria-hidden="true" />Advanced
@@ -280,14 +295,41 @@ export function SiltNetworkSettings({ onConnected = () => {} }) {
               value={preset?.endpoint || "custom"}
               choices={[["custom", "Custom local node"], ...localPresets.map(item => [item.endpoint, item.name])]}
               onChange={value => chooseEndpoint(value === "custom" ? "" : value)} />
-            <Field id="silt-endpoint" label="Local RPC endpoint" value={endpoint}
+      {isPrivate && (
+        <label className="flex flex-col gap-2">
+          Private launcher profile
+          <input id="silt-private-profile" type="file" accept=".json,application/json" onChange={async event => {
+            const file = event.target.files?.[0]
+            setImported(null)
+            setReplaceCertificate(false)
+            setError("")
+            if (!file) return
+            try {
+              if (file.size > 1048576) throw new Error("Private wallet profile exceeds 1 MiB.")
+              const profile = privateProfile(JSON.parse(await file.text()))
+              const storageKey = "silt:private-profile:" + profile.endpoint
+              const saved = (await chrome.storage.local.get(storageKey))[storageKey]
+              setSavedCert(saved?.cert || "")
+              setImported(profile)
+            } catch (cause) {
+              setError(human(cause))
+            }
+          }} />
+          <span className="text-sm">Choose browser-wallet.json from your private launcher directory.</span>
+        </label>
+      )}
+      {changingCert && (
+        <label><input type="checkbox" id="silt-replace-pin" checked={replaceCertificate}
+          onChange={event => setReplaceCertificate(event.target.checked)} /> Replace the saved RPC certificate with the one in this profile</label>
+      )}
+            <Field id="silt-endpoint" label="Local RPC endpoint" value={isPrivate ? imported?.endpoint || "" : endpoint} readOnly={isPrivate}
               onChange={chooseEndpoint} placeholder="http://127.0.0.1:9944/" required />
-            <Field id="silt-genesis" label="Genesis hash" value={pin} onChange={setPin}
+            <Field id="silt-genesis" label="Genesis hash" value={isPrivate ? imported?.genesis || "" : pin} readOnly={isPrivate} onChange={setPin}
               placeholder="Optional for a new local endpoint" />
             <Button primary small type="submit" id="silt-connect" processing={busy}>Connect local node</Button>
           </form>
         </div>
-      </div>
+      </div>}
       <p className="text-sm text-body-secondary">The selected Silt node receives the public addresses you look up.</p>
       {error && <p role="alert" className="text-alert-error">{error}</p>}
     </section>
@@ -411,6 +453,12 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
   const symbol = ticker || (area === "send" || area === "stake" ? "SILT" : view?.asset || "")
   const modes = area === "stake" ? options[symbol === "SILT" ? "native" : "alpha"] : options[area]
   const availableModes = Object.entries(modes || {}).filter(([action]) =>
+    (action !== "join" || view?.snap?.version >= 41 && view?.stake?.scp?.active && view.stake.scp.bondedAt === null) &&
+    (!view?.snap?.scp?.active || action !== "configure" || view.snap.version >= 41) &&
+    (!view?.stake?.scp?.active || action === "join" || view.stake.scp.migrated && (
+      action === "unbond" && BigInt(view.stake.nominated) > 0n ||
+      action === "unbondSelf" && BigInt(view.stake.bonded) > 0n ||
+      action === "withdraw" && BigInt(view.stake.withdrawable) > 0n)) &&
     (action !== "setPayee" || view?.stake?.canChoosePayee &&
       (BigInt(view.stake.bonded) > 0n || BigInt(view.stake.nominated) > 0n)) &&
     (action !== "withdraw" || !view?.stake?.instantExit || BigInt(view.stake.withdrawable) > 0n))
@@ -508,6 +556,8 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
     setBusy(true)
     setError("")
     try {
+      if (form.ticket && (form.ticket.genesis !== view.snap.genesis || form.ticket.symbol !== symbol))
+        throw new Error("The network or market changed. Import the order again.")
       const checked = await prepare(
         view,
         address,
@@ -693,6 +743,7 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
                 <span><span className="silt-status-dot" aria-hidden="true" />{view.endpoint === publicNetwork?.endpoint ? publicNetwork.name : view.snap.name}</span>
                 <span>{view.snap.provisional ? "Mined" : "Finalized"} · Block {view.snap.height.toLocaleString()}</span>
               </div>
+              {view.snap.verifiedScp && <p id="silt-scp-finality">Quorum verified through block {view.snap.finalHeight.toLocaleString()}.</p>}
               {area === "overview" && (
                 <>
                   <BalancePositions view={view} />
@@ -803,6 +854,24 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
                       />
                     )}
                     {assetPager}
+                    {area === "markets" && view.book && !watchOnly && (
+                      <label className="text-body-secondary">
+                        Import Siltapp order
+                        <input type="file" accept=".json,application/json" className="block w-full text-sm"
+                          onChange={async event => {
+                            const file = event.target.files?.[0]
+                            event.target.value = ""
+                            if (!file) return
+                            try {
+                              if (file.size > 2048) throw new Error("Choose a Siltapp order ticket under 2 KB.")
+                              const ticket = parseTradeTicket(await file.text(), view.snap.genesis, symbol)
+                              setOp(ticket.operation)
+                              setForm({...empty, amount:ticket.quantity, limit:ticket.limit, ticket:{genesis:ticket.genesis, symbol:ticket.ticker}})
+                              setError("")
+                            } catch (err) { setError(err.message) }
+                          }} />
+                      </label>
+                    )}
                     {area === "markets" && <MarketDepth book={view.book} ticker={symbol} />}
                     {area === "markets" && view.book?.pages && operation === "buy" && (
                       <p className="text-sm text-body-secondary">
@@ -841,12 +910,16 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
                     {area === "plans" && view.plan && (
                       <Rows
                         entries={[
+                          ...(view.snap.scp?.active ? [["Funding", view.snap.scp.attendancePlan ? "Future SCP attendance earnings" : "Existing escrow only"]] : []),
                           ["Current plan", view.plan.bps / 100 + "% into " + view.plan.ticker],
                           ["Reserved", privateUnits(view.plan.pending) + " SILT"],
                         ]}
                       />
                     )}
-                    {area === "stake" && view.stake && <>
+                    {area === "stake" && view.stake?.scp?.active && view.snap.version >= 41 && (
+                      <Rows entries={[["SCP attendance", view.stake.scp.bondedAt === null ? "Not enrolled" : "Bonded at block " + view.stake.scp.bondedAt]]} />
+                    )}
+                    {area === "stake" && view.stake && !view.stake.scp?.active && <>
                       {symbol === "SILT" && <PositionCard title="SILT staking" icon={LayersIcon}>
                         <Rows entries={[
                           ["Active backing", privateUnits(view.stake.active) + " SILT", "This account’s share of stake assigned to validators in the current election."],
@@ -953,23 +1026,25 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
                           <OpenOrderPicker key={[view.snap.genesis,address,symbol].join("/")} book={view.book}
                             ticker={symbol} value={form.orderId} onChange={update("orderId")} />
                         )}
-                        {["bid", "ask", "configure"].includes(operation) && (
+                        {["buy", "sell", "bid", "ask", "configure"].includes(operation) && (
                           <Field
                             id="silt-price"
                             label={
-                              operation === "configure"
+                              operation === "buy" ? "Maximum SILT per token (optional)"
+                                : operation === "sell" ? "Minimum SILT per token (optional)"
+                                : operation === "configure"
                                 ? "Maximum SILT per token"
                                 : "Limit price in SILT per token"
                             }
                             value={form.limit}
                             onChange={update("limit")}
-                            required
+                            required={!["buy","sell"].includes(operation)}
                           />
                         )}
                         {operation === "configure" && (
                           <>
                             <Field
-                              label="Percentage of future SILT staking rewards"
+                              label={view.snap.scp?.active ? "Percentage of future SCP attendance earnings" : "Percentage of future SILT staking rewards"}
                               id="silt-percent"
                               value={form.percent}
                               onChange={update("percent")}
@@ -984,7 +1059,7 @@ function SiltAccountView({ account, available, hasMultipleAccounts, classicalAdd
                             />
                           </>
                         )}
-                        {operation !== "nominate" && (
+                        {!["nominate","join"].includes(operation) && (
                           <details>
                             <summary className="text-sm text-body-secondary">
                               Network fee ·{" "}

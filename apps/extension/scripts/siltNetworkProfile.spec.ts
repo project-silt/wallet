@@ -1,28 +1,35 @@
-import { describe, expect, it } from "vitest"
-
+import { execFileSync } from "node:child_process"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { siltNetworkProfile } from "./siltNetworkProfile"
 
-const rpc = "https://rpc.example.invalid/silt"
+const directory = mkdtempSync(join(tmpdir(), "silt-rpc-profile-"))
+const rpc = "https://rpc.example.invalid/"
 const genesis = `0x${"ab".repeat(32)}`
-describe("Silt wallet public network configuration", () => {
-  it("ships a loopback-only build when no deployment is configured", () => {
+const env = { SILT_MAINNET_RPC: rpc, SILT_MAINNET_GENESIS: genesis, SILT_MAINNET_RPC_CERT: join(directory, "pq.pem") }
+describe("public RPC release pins", () => {
+  beforeAll(() => {
+    for (const [name, algorithm] of [["pq", "ML-DSA-65"], ["legacy", "ed25519"]]) {
+      execFileSync("openssl", ["req", "-x509", "-newkey", algorithm, "-noenc", "-days", "1", "-subj", "/CN=rpc.example.invalid",
+        "-addext", "subjectAltName=DNS:rpc.example.invalid", "-addext", "basicConstraints=CA:FALSE",
+        "-keyout", join(directory, name + ".key"), "-out", join(directory, name + ".pem")], { stdio: "pipe" })
+    }
+  })
+  afterAll(() => rmSync(directory, { recursive: true }))
+  it("pins the released endpoint identity and chain", () => {
+    expect(siltNetworkProfile(env)).toMatchObject({ name: "Silt mainnet", endpoint: rpc, genesis, cert: expect.any(String) })
+    expect(siltNetworkProfile({ SILT_TESTNET_RPC: rpc, SILT_TESTNET_GENESIS: genesis, SILT_TESTNET_RPC_CERT: env.SILT_MAINNET_RPC_CERT })?.name).toBe("Public testnet")
     expect(siltNetworkProfile({})).toBeNull()
   })
-  it("pins exactly the configured mainnet path and genesis", () => {
-    expect(siltNetworkProfile({ SILT_MAINNET_RPC: rpc, SILT_MAINNET_GENESIS: genesis })).toEqual({
-      name: "Silt mainnet", endpoint: rpc, genesis, origin: "https://rpc.example.invalid",
-    })
-  })
-  it("preserves explicitly selected public test builds", () => {
-    expect(siltNetworkProfile({ SILT_TESTNET_RPC: rpc, SILT_TESTNET_GENESIS: genesis })?.name).toBe("Public testnet")
-  })
-  it("rejects empty, incomplete, ambiguous and insecure public configurations", () => {
-    for (const env of [
-      { SILT_MAINNET_RPC: "" }, { SILT_MAINNET_RPC: rpc }, { SILT_MAINNET_GENESIS: genesis },
-      { SILT_MAINNET_RPC: rpc, SILT_MAINNET_GENESIS: "0x12" },
-      { SILT_MAINNET_RPC: rpc, SILT_MAINNET_GENESIS: genesis, SILT_TESTNET_RPC: rpc },
-      { SILT_MAINNET_RPC: "http://rpc.example.invalid", SILT_MAINNET_GENESIS: genesis },
-      { SILT_MAINNET_RPC: "https://127.0.0.1", SILT_MAINNET_GENESIS: genesis },
-    ]) expect(() => siltNetworkProfile(env)).toThrow()
+  it("requires one valid public identity and one network", () => {
+    for (const change of [
+      { SILT_MAINNET_RPC_CERT: "" }, { SILT_MAINNET_RPC_CERT: join(directory, "legacy.pem") },
+      { SILT_MAINNET_RPC_CERT: join(directory, "pq.key") }, { SILT_MAINNET_RPC: "https://other.example.invalid/" },
+      { SILT_MAINNET_GENESIS: "" }, { SILT_MAINNET_RPC: "http://rpc.example.invalid/" },
+      { SILT_MAINNET_RPC: "https://127.0.0.1/" }, { SILT_MAINNET_RPC: rpc + "path" },
+      { SILT_MAINNET_PQ_CONNECTOR: "1" }, { SILT_TESTNET_RPC: rpc },
+    ]) expect(() => siltNetworkProfile({ ...env, ...change })).toThrow()
   })
 })

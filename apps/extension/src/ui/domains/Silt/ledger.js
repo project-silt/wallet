@@ -1,4 +1,5 @@
 import { getSiltNetwork, publicSiltNetwork, siltNetworkKey } from "@core/domains/accounts/silt-network"
+import { privatePreset, privateProfile, scpTrustId } from "./chain/private-profile.js"
 // Silt extensions to Talisman's wallet. Only encrypted-keyring code in the background signs.
 import { decodeAddress, encodeAddress } from "@polkadot/util-crypto"
 import { u8aToHex } from "@polkadot/util"
@@ -16,6 +17,7 @@ import { feeRows, feeInstruction } from "./chain/fee-payment.js"
 import { reviewTransfer, submitTransfer } from "./chain/send-rpc.js"
 import { reviewTrade, submitTrade } from "./chain/trade-rpc.js"
 import { readStake, reviewStake, submitStake } from "./chain/staking-rpc.js"
+import { scpWalletState } from "./chain/network.js"
 import { readBuyPlan, reviewPlan, submitPlan, locatePlanReceipt } from "./chain/plan-rpc.js"
 import { buyTerms } from "./chain/plan-input.js"
 import { minerRewards } from "./chain/miner-rewards.js"
@@ -25,17 +27,26 @@ import { indexedAccountHistory, scanAccountHistory } from "./chain/account-histo
 export { formatUnits }
 export const networkKey = siltNetworkKey
 export const publicNetwork = publicSiltNetwork
-export const networkPresets = [
-  ...(publicNetwork ? [publicNetwork] : []),
+export const publicOnly = Boolean(publicNetwork)
+export const networkPresets = publicNetwork ? [publicNetwork] : [
   { name: "Personal localnet", endpoint: "http://127.0.0.1:9944/" },
-  { name: "Private testnet", endpoint: "http://127.0.0.1:19945/" },
+  { name: "Private testnet", endpoint: privatePreset },
 ]
 const db = chrome.storage.local
 
-function checkEndpoint(endpoint, pin) {
+function checkEndpoint(endpoint, pin, profile) {
   const config = endpointConfig(endpoint, pin)
-  if (!config.loopback && (config.endpoint !== publicNetwork?.endpoint || config.genesis !== publicNetwork.genesis))
+  if (publicNetwork && (config.endpoint !== publicNetwork.endpoint || config.genesis !== publicNetwork.genesis))
+    throw new Error("Use the genesis pinned in this Silt wallet build.")
+  if (!config.loopback && config.endpoint !== publicNetwork?.endpoint)
     throw new Error("Select a configured Silt network or enter an HTTP loopback endpoint.")
+  if (!publicNetwork && config.endpoint.startsWith("https:")) {
+    config.privateProfile = privateProfile(profile)
+    if (config.privateProfile.endpoint !== config.endpoint || config.privateProfile.genesis !== config.genesis)
+      throw new Error("The private endpoint or genesis differs from the imported profile.")
+  } else if (!publicNetwork && new URL(config.endpoint).port === "19945") {
+    throw new Error("Select Private testnet and import browser-wallet.json to use authenticated RPC.")
+  }
   return config
 }
 
@@ -46,15 +57,37 @@ export function idFor(address) {
   return u8aToHex(publicKey).slice(2)
 }
 
-export async function connect(endpoint, pin) {
-  const config = checkEndpoint(endpoint, pin)
+export async function connect(endpoint, pin, profile, replaceCertificate = false) {
+  return navigator.locks.request("silt:connect-network", () => connectPinned(endpoint, pin, profile, replaceCertificate))
+}
+
+async function connectPinned(endpoint, pin, profile, replaceCertificate) {
+  const config = checkEndpoint(endpoint, pin, profile)
+  // A saved private pin covers the socket, including localhost aliases and other URL paths.
+  const url = new URL(config.endpoint)
+  const identityEndpoint = config.loopback && url.port ? `https://127.0.0.1:${url.port}/` : config.endpoint
+  const identityKey = "silt:private-profile:" + identityEndpoint
   const pinKey = "silt:pin:" + config.endpoint
-  const saved = await db.get([networkKey, pinKey])
+  const saved = await db.get([networkKey, pinKey, identityKey])
   const previous = saved[networkKey]
   const oldPin = saved[pinKey] || (previous?.endpoint === config.endpoint ? previous.genesis : "")
+  const previousIdentity = saved[identityKey]
+  if (previousIdentity) {
+    if (!config.privateProfile) throw new Error("This private endpoint requires its authenticated wallet profile.")
+    if (previousIdentity.genesis !== config.genesis) throw new Error("A different private genesis is pinned at this endpoint.")
+    if (previousIdentity.scp && scpTrustId(previousIdentity.scp) !== scpTrustId(config.privateProfile.scp))
+      throw new Error("The saved SCP quorum and terminal checkpoint differ from the replacement profile.")
+    if (previousIdentity.cert !== config.privateProfile.cert && !replaceCertificate)
+      throw new Error("Confirm replacing the saved RPC certificate before connecting.")
+  }
   if (!config.genesis) config.genesis = oldPin
   const info = await identify(config)
+  if (config.privateProfile) await snapshot(config)
   const updates = { [networkKey]: { endpoint: config.endpoint, genesis: info.genesis }, [pinKey]: info.genesis }
+  if (config.privateProfile) {
+    updates[networkKey].privateProfile = config.privateProfile
+    updates[identityKey] = config.privateProfile
+  }
   if (previous?.endpoint && previous.genesis && previous.endpoint !== config.endpoint)
     updates["silt:pin:" + previous.endpoint] = previous.genesis
   await db.set(updates)
@@ -63,9 +96,9 @@ export async function connect(endpoint, pin) {
 export async function connectedSnapshot() {
   const config = await getSiltNetwork()
   if (!config) return null
-  const checked = checkEndpoint(config.endpoint, config.genesis)
+  const checked = checkEndpoint(config.endpoint, config.genesis, config.privateProfile)
   if (!checked.genesis) throw new Error("Reconnect and pin the Silt network.")
-  return { endpoint: checked.endpoint, snap: await snapshot(checked) }
+  return { endpoint: checked.endpoint, privateProfile: checked.privateProfile, snap: await snapshot(checked) }
 }
 
 // Address lookups go only to the active Silt endpoint. A private node is scanned
@@ -73,7 +106,7 @@ export async function connectedSnapshot() {
 export async function transactionHistory(address, cursor, signal, blockCache) {
   const config = await getSiltNetwork()
   if (!config) throw new Error("Connect a Silt network to view transaction history.")
-  const network = checkEndpoint(config.endpoint, config.genesis)
+  const network = checkEndpoint(config.endpoint, config.genesis, config.privateProfile)
   if (!network.genesis) throw new Error("Reconnect and pin the Silt network.")
   const account = "0x" + idFor(address)
   if (!network.loopback)
@@ -105,6 +138,7 @@ export async function ledgerView(address, tab, ticker, subnetCursor, validatorCu
   if (!connection) return null
   const { endpoint, snap } = connection
   const id = idFor(address)
+  snap.scp = await scpWalletState(snap, id, snap.runtime)
   const [wallet, tokens] = await Promise.all([
     accounts(snap, id),
     subnetPage(snap, subnetCursor, 16),
@@ -124,6 +158,7 @@ export async function ledgerView(address, tab, ticker, subnetCursor, validatorCu
   const { pending, receipt } = await readReceipt(snap, id)
   return {
     endpoint,
+    privateProfile: connection.privateProfile,
     snap,
     wallet,
     tokens,
@@ -217,6 +252,7 @@ export async function prepare(view, address, input, classicalAddresses) {
       ["Quantity", formatUnits(review.quantity) + " " + ticker],
       ["Limit price", formatUnits(review.pricePerWhole) + " SILT per " + ticker],
     ]
+    if (operation === "sell") rows.push(["Quoted proceeds", formatUnits(review.total) + " SILT"], ["Minimum proceeds", formatUnits(review.maxTotal) + " SILT"])
     if (operation === "buy") rows.push(["Quoted cost", formatUnits(review.total) + " SILT"])
     if (operation === "buy" || operation === "bid")
       rows.push(["Maximum order value", formatUnits(review.maxTotal) + " SILT"])
@@ -232,12 +268,13 @@ export async function prepare(view, address, input, classicalAddresses) {
       after,
     })
     rows = [
-      ["Action", operation === "setPayee" ? "Change reward destination" : operation],
+      ["Action", operation === "join" ? "Permanently bond 10 SILT for attendance" : operation === "setPayee" ? "Change reward destination" : operation],
       ...(operation === "setPayee" ? [] : [["Amount", formatUnits(review.amount) + " " + ticker]]),
       ...(review.destination ? [["Future SILT staking rewards", review.destination === "Staked"
         ? "Automatically add to my stake" : "Keep in free balance"]] : []),
     ]
-    if (validator) rows.push(["Validator", encodeAddress("0x" + validator, 42)])
+    if (operation === "join") rows.push(["Attendance", "A credited receipt earns a share. The bond cannot be withdrawn. Quorum membership is authorized separately."])
+    if (validator && ["delegate", "undelegate", "nominate"].includes(operation)) rows.push(["Validator", encodeAddress("0x" + validator, 42)])
     if (review.commission != null)
       rows.push(["Validator commission", ((review.commission * 100) / 65535).toFixed(2) + "%"])
     if (operation === "unbond" || operation === "unbondSelf") {
@@ -275,13 +312,14 @@ export async function prepare(view, address, input, classicalAddresses) {
       const terms = buyTerms(percent, limit, cap, review.lotSize)
       Object.assign(request, {
         ticker,
+        ...(review.source === "attendance" ? {source:"attendance"} : {}),
         bps: terms.bps,
         maxPrice: terms.maxPrice,
         maxSpend: terms.maxSpend,
       })
       rows = [
         ["Buy", ticker],
-        ["Share of SILT staking rewards", String(terms.bps / 100) + "%"],
+        [review.source === "attendance" ? "Share of future SCP attendance earnings" : "Share of SILT staking rewards", String(terms.bps / 100) + "%"],
         ["Price ceiling", formatUnits(terms.perWhole) + " SILT"],
         ["Purchase cap", formatUnits(terms.maxSpend) + " SILT"],
       ]
@@ -291,6 +329,7 @@ export async function prepare(view, address, input, classicalAddresses) {
     kind,
     address,
     endpoint: view.endpoint,
+    privateProfile: view.privateProfile,
     review,
     request: request || review.request,
     rows: [
@@ -317,7 +356,7 @@ export async function submit(prepared, password, sign, stillSelected) {
       throw new Error("This account already has a pending transaction.")
     async function checkSelection() {
       const config = await getSiltNetwork()
-      if (!stillSelected() || config?.genesis !== review.genesis || config.endpoint !== endpoint)
+      if (!stillSelected() || config?.genesis !== review.genesis || config.endpoint !== endpoint || config.privateProfile?.cert !== prepared.privateProfile?.cert)
         throw new Error("Account or network changed. Review the transaction again.")
     }
     await checkSelection()
@@ -325,7 +364,7 @@ export async function submit(prepared, password, sign, stillSelected) {
     if (signed.account !== review.account)
       throw new Error("The signer returned a different account.")
     await checkSelection()
-    const snap = await snapshot(endpointConfig(endpoint, review.genesis))
+    const snap = await snapshot(checkEndpoint(endpoint, review.genesis, prepared.privateProfile))
     const pending = {
       kind,
       account: review.account,

@@ -230,7 +230,8 @@ function bookFee(request) {
 
 export async function signBuyPlan(vault, password, request) {
   const configure = request?.operation === "configure";
-  const fields = ["genesis", "nonce", "operation", ...(configure ? ["ticker", "bps", "maxPrice", "maxSpend"] : []),
+  const attendance = configure && request.source === "attendance";
+  const fields = ["genesis", "nonce", "operation", ...(attendance ? ["source"] : []), ...(configure ? ["ticker", "bps", "maxPrice", "maxSpend"] : []),
     ...(request && Object.hasOwn(request,"fee") ? ["fee"] : [])];
   if ((!configure && request?.operation !== "cancel") || !hasExactFields(request,fields)) {
     throw new Error("Expected a Silt buy-plan configuration or cancellation.");
@@ -245,11 +246,11 @@ export async function signBuyPlan(vault, password, request) {
   const price = configure ? integer(request.maxPrice, "price ceiling", 1n, U64) : 0n;
   const spend = configure ? integer(request.maxSpend, "spending cap", 1n, U64) : 0n;
   return signLocally(vault, password, genesis, ticker, bookFee(request),
-    wasm => wasm.sign_buy_plan(configure ? 0 : 1, nonce, bps, price, spend, ticker.length));
+    wasm => wasm.sign_buy_plan(attendance ? 2 : configure ? 0 : 1, nonce, bps, price, spend, ticker.length));
 }
 
 export async function signTrade(vault, password, request) {
-  const operations = ["buy", "bid", "ask", "cancelOrder"];
+  const operations = ["buy", "bid", "ask", "cancelOrder", "sell"];
   const op = operations.indexOf(request?.operation);
   const cancel = op === 3;
   const fields = ["genesis", "nonce", "operation", "ticker", ...(cancel ? ["orderId"] : ["quantity", "price"]),
@@ -267,13 +268,14 @@ export async function signTrade(vault, password, request) {
 }
 
 export async function signStake(vault, password, request) {
-  const codes = {nominate:0,unbond:1,withdraw:2,delegate:3,undelegate:4,unbondSelf:6,setPayee:7};
+  const codes = {nominate:0,unbond:1,withdraw:2,delegate:3,undelegate:4,unbondSelf:6,setPayee:7,join:11};
   const op = typeof request?.operation === "string" && Object.hasOwn(codes,request.operation) ? codes[request.operation] : -1;
   const alpha = op === 3 || op === 4, target = op === 0 || alpha;
+  if (op === 11 && Object.hasOwn(request, "fee")) throw new Error("SCP participation requires a native fee.");
   const withPayee = op === 7 || (op === 0 && Object.hasOwn(request, "destination"));
   if (withPayee && !["Free","Staked"].includes(request.destination)) throw new Error("Choose a staking reward destination.");
   const fields = ["operation","genesis","nonce", ...(target ? ["validator"] : []),
-    ...(op === 2 || op === 7 ? [] : ["amount"]), ...(withPayee ? ["destination"] : []), ...(alpha ? ["ticker"] : []), ...(request && Object.hasOwn(request,"fee") ? ["fee"] : [])];
+    ...(op === 2 || op === 7 || op === 11 ? [] : ["amount"]), ...(withPayee ? ["destination"] : []), ...(alpha ? ["ticker"] : []), ...(request && Object.hasOwn(request,"fee") ? ["fee"] : [])];
   if (op < 0 || !hasExactFields(request, fields)) throw new Error("Expected a Silt staking instruction.");
   if (target && (typeof request.validator !== "string" || !/^[a-f0-9]{64}$/.test(request.validator))) {
     throw new Error("Expected a validator account.");
@@ -282,7 +284,7 @@ export async function signStake(vault, password, request) {
     throw new Error("Expected a subnet alpha ticker.");
   }
   const all = op === 4 && request.amount === null;
-  const amount = op === 2 || op === 7 || all ? 0n : integer(request.amount, "staking amount", 1n, U64);
+  const amount = op === 2 || op === 7 || op === 11 || all ? 0n : integer(request.amount, "staking amount", 1n, U64);
   const nonce = integer(request.nonce, "account nonce", 0n, U64 - 1n);
   const ticker = alpha ? encoder.encode(request.ticker) : new Uint8Array();
   const validator = target ? hashBytes(request.validator) : null;

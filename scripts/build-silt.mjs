@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const extension = join(root, "apps/extension")
-const built = join(extension, "dist/chrome-mv3")
+const built = resolve(extension, process.env.SILT_BUILD_DIR || "dist", "chrome-mv3")
 const marker = "silt-wxt-inventory.json"
 const args = process.argv.slice(2)
 if (args.length && (args.length !== 2 || args[0] !== "--output")) {

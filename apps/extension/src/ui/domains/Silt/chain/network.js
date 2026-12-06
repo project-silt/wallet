@@ -11,12 +11,13 @@ function check(ok, message) {
 }
 
 export function supportsRuntime(version, minimum = 11) {
-  return Number.isInteger(version) && version >= minimum && version <= 34;
+  return Number.isInteger(version) && version >= minimum && version <= 42;
 }
 
 export function supportsSpec(version, minimum = 11) {
-  return supportsRuntime(version?.specVersion, minimum) &&
-    (version.specVersion >= 32 ? version.specName === "silt-pq" : version.specName === "silt-sdk");
+  if (!supportsRuntime(version?.specVersion, minimum)) return false;
+  if (version.specVersion >= 39) return version.specName === "silt-scp-lab";
+  return (version.specVersion >= 32 ? version.specName === "silt-pq" : version.specName === "silt-sdk");
 }
 
 export function endpointConfig(input, genesis = "") {
@@ -112,10 +113,32 @@ export async function readJsonResponse(response, limit) {
 }
 
 export async function rpc(endpoint, method, ...params) {
-  const response = await fetch(endpoint, {
+  const profile = typeof __SILT_PUBLIC_NETWORK__ === "undefined" ? null : __SILT_PUBLIC_NETWORK__;
+  if (profile) check(endpoint === profile.endpoint, "This wallet requires its release-pinned RPC endpoint.");
+  else check(/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(endpoint), "Public RPC requires the release-pinned wallet.");
+  return rpcWithIdentity(endpoint, profile, method, params);
+}
+
+function networkRequest(network) {
+  if (!network.privateProfile) return rpc;
+  const profile = network.privateProfile;
+  return async (endpoint, method, ...params) => {
+    check(endpoint === profile.endpoint && network.genesis === profile.genesis, "Private wallet profile mismatch.");
+    const raw = (m,...p) => rpcWithIdentity(endpoint,profile,m,p);
+    const result = await raw(method,...params);
+    if (method === "chain_getFinalizedHead" && profile.scp) {
+      return (await import("./scp-finality.js")).verifiedHead(raw,profile,result);
+    }
+    return result;
+  };
+}
+
+async function rpcWithIdentity(endpoint, profile, method, params) {
+  const body = JSON.stringify({jsonrpc: "2.0", id: 1, method, params});
+  const response = profile ? await (await import("./pq-rpc.js")).publicRpc(profile, body) : await fetch(endpoint, {
     method: "POST", headers: {"Content-Type": "application/json"}, credentials: "omit", redirect: "error",
     referrerPolicy: "no-referrer", cache: "no-store", signal: AbortSignal.timeout(8000),
-    body: JSON.stringify({jsonrpc: "2.0", id: 1, method, params})
+    body
   });
   check(response.ok, "RPC request failed (HTTP " + response.status + ").");
   const reply = await readJsonResponse(response, RPC_LIMIT);
@@ -134,7 +157,7 @@ export async function rpc(endpoint, method, ...params) {
   return reply.result;
 }
 
-export async function identify(network, request = rpc) {
+export async function identify(network, request = networkRequest(network)) {
   const call = (method, ...params) => request(network.endpoint, method, ...params);
   const genesis = hash(await call("chain_getBlockHash", 0));
   check(!network.genesis || network.genesis === genesis, "Genesis mismatch. Check the node and its published hash in Settings.");
@@ -155,7 +178,23 @@ async function consensus(call, at) {
   return {terminal: r.opt(() => r.u32()), pos: r.flag()};
 }
 
-export async function snapshot(network, request = rpc) {
+export async function scpWalletState(s, account, version) {
+  if (version.specName !== "silt-scp-lab") return {active:false};
+  if (version.specVersion >= 41) {
+    check(/^[a-f0-9]{64}$/.test(account), "Invalid SCP account.");
+    const r = new Reader(await s.call("state_call", "SiltScpApi_wallet_state", "0x" + account, s.at));
+    const result = {active:r.flag(), migrated:r.flag(), bondedAt:r.opt(() => r.u32()), attendancePlan:r.flag()};
+    r.done();
+    return result;
+  }
+  const [roster, migration] = await Promise.all([
+    s.call("state_getStorage", "0x3d30ea58d4dd7a2dcbceb236422523573d30ea58d4dd7a2dcbceb23642252357", s.at),
+    s.call("state_getStorage", toHex(encoder.encode("silt/private-scp/pow-transition/v1")), s.at),
+  ]);
+  return {active:roster != null || migration != null, migrated:migration != null};
+}
+
+export async function snapshot(network, request = networkRequest(network)) {
   const info = await identify(network, request);
   check(network.genesis === info.genesis, "Connect and pin the network in Settings first.");
   const call = (m, ...p) => request(network.endpoint, m, ...p);
@@ -170,7 +209,8 @@ export async function snapshot(network, request = rpc) {
   }
   const version = await call("state_getRuntimeVersion", at);
   check(supportsSpec(version, 10), "Unsupported Silt runtime at the selected block.");
-  return {...info, call, at, height, version: version.specVersion, finalHeight: headerNumber(fHeader), provisional: at !== final, ...chosen};
+  check(version.specVersion < 41 || network.privateProfile?.scp, "Import the private wallet profile with its agreed SCP quorum before using this SCP runtime.");
+  return {...info, call, at, height, verifiedScp:!!network.privateProfile?.scp && at === final, runtime:version, version: version.specVersion, finalHeight: headerNumber(fHeader), provisional: at !== final, ...chosen};
 }
 
 export async function query(s, kind, payload = [], answerTag = kind) {
@@ -349,22 +389,34 @@ async function pagedMarket(s, ticker, account, asset, lot, holding, usesEpochs) 
 // Price a single signed immediate buy against exactly the portion the runtime can inspect.
 // Page further only while the requested amount still needs liquidity.
 export async function pagedBuyQuote(book, quantity) {
-  let page = book.pages.Sell, scanned = 0, fills = 0, remaining = quantity, total = 0n;
+  return pagedImmediateQuote(book, quantity, "Sell");
+}
+
+// A fee sale in the same pair consumes the earliest eligible bid lots before the trade.
+export async function pagedImmediateQuote(book, quantity, makers, feeQuantity = 0n) {
+  check(makers === "Buy" || makers === "Sell", "Invalid maker side.");
+  const buy = makers === "Sell";
+  let feeRemaining = feeQuantity;
+  let page = book.pages[makers], scanned = 0, fills = 0, remaining = quantity, total = 0n;
   while (true) {
     for (const row of page.rows) {
       scanned++;
       if (row.owner === book.account) continue;
-      check(fills < 256, "One buy can fill up to 256 makers. Choose a smaller quantity.");
+      const paid = feeRemaining < row.quantity ? feeRemaining : row.quantity;
+      feeRemaining -= paid;
+      const available = row.quantity - paid;
+      if (!available) continue;
+      check(fills < 256, "One trade can fill up to 256 makers. Choose a smaller quantity.");
       fills++;
-      const take = remaining < row.quantity ? remaining : row.quantity;
+      const take = remaining < available ? remaining : available;
       total += take / book.lot * row.price;
       remaining -= take;
       if (!remaining) return {price:row.price, total};
     }
-    if (!page.next) throw new Error("There are not enough funded asks from other accounts to fill that quantity.");
-    check(scanned < 1024, "This buy exceeds the 1,024-order inspection limit. Choose a smaller quantity.");
-    page = await book.readPage("Sell",page.next,Math.min(64,1024-scanned));
-    check(page.total === book.counts.Sell && page.lastId === book.pages.Sell.lastId && page.rows.length > 0,
+    if (!page.next) throw new Error("There are not enough funded " + (buy ? "asks" : "bids") + " from other accounts to fill that quantity.");
+    check(scanned < 1024, "This trade exceeds the 1,024-order inspection limit. Choose a smaller quantity.");
+    page = await book.readPage(makers,page.next,Math.min(64,1024-scanned));
+    check(page.total === book.counts[makers] && page.lastId === book.pages[makers].lastId && page.rows.length > 0,
       "Market page changed within the selected block.");
   }
 }
