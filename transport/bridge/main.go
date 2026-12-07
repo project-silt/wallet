@@ -18,7 +18,15 @@ func main() {
 	id := flag.String("extension-id", "", "allowed Chrome extension ID")
 	site := flag.String("site-origin", "", "exact reader site origin, mutually exclusive with extension-id")
 	loopback := flag.String("listen-loopback", "", "optional numeric loopback address for a private reader carrier")
+	unpacked := flag.Bool("unpacked-wallets", false, "accept unpacked Chrome wallet origins on a loopback-only public RPC carrier")
 	flag.Parse()
+	if *unpacked {
+		if *id != "" || *site != "" || *loopback == "" {
+			log.Fatal("unpacked mode requires a dedicated loopback carrier")
+		}
+		start(*listen, *loopback, browserbridge.Server(*target, ""))
+		return
+	}
 	if *site != "" {
 		u, err := url.Parse(*site)
 		if err != nil || u.Hostname() == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.String() != u.Scheme+"://"+u.Host || (u.Scheme != "https" && !(u.Scheme == "http" && u.Hostname() == "127.0.0.1")) || *id != "" {

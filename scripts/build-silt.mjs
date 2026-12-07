@@ -81,6 +81,11 @@ for (const name of [
 ]) {
   if (!existsSync(join(built, name))) throw new Error("Missing upstream entrypoint: " + name)
 }
+if (environment.SILT_MAINNET_RPC || environment.SILT_TESTNET_RPC) {
+  for (const name of ["worker.js", "client.wasm", "wasm_exec.js", "GO-LICENSE.txt", "WEBSOCKET-LICENSE.txt"]) {
+    if (!existsSync(join(built, "silt-pq", name))) throw new Error("Missing wallet transport asset: " + name)
+  }
+}
 const manifest = JSON.parse(readFileSync(join(built, "manifest.json"), "utf8"))
 if (
   manifest.name !== "Silt Wallet" ||

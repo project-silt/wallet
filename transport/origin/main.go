@@ -27,7 +27,11 @@ func main() {
 	privatePort := flag.Int("private-port", 0, "allow the private launcher host and loopback host on this explicit port")
 	browserSocket := flag.String("private-browser-socket", "", "local wallet carrier Unix socket")
 	reader := flag.String("reader-backend-socket", "", "fixed private Unix socket of a read-only explorer backend")
+	publicWallet := flag.Bool("public-wallet", false, "restrict public RPC to wallet operations and the local account history index")
 	flag.Parse()
+	if *publicWallet && (*privatePort != 0 || *reader != "" || *browserSocket != "") {
+		log.Fatal("public wallet requires a dedicated origin")
+	}
 	if *privatePort < 0 || *privatePort > 65535 {
 		log.Fatal("invalid private RPC port")
 	}
@@ -82,7 +86,10 @@ func main() {
 			http.Error(w, "invalid RPC body", 413)
 			return
 		}
-		if *privatePort != 0 && *reader == "" {
+		if *publicWallet && serveWalletHistory(w, r, local, body) {
+			return
+		}
+		if *publicWallet || (*privatePort != 0 && *reader == "") {
 			body, err = privateWalletRequest(body)
 			if err != nil {
 				http.Error(w, "method unavailable on private wallet gateway", http.StatusForbidden)

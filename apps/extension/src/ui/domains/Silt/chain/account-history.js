@@ -1,5 +1,5 @@
 import { blake2AsU8a } from "@polkadot/util-crypto"
-import { query, Reader, readJsonResponse, toHex } from "./network.js"
+import { query, Reader, readJsonResponse, rpc, toHex } from "./network.js"
 
 const HASH = /^0x[0-9a-f]{64}$/
 const GRAINS = /^(?:0|[1-9][0-9]{0,19})$/
@@ -34,7 +34,15 @@ function accountRow(tx, account) {
   }
 }
 
-export async function indexedAccountHistory(endpoint, genesis, account, cursor, signal, read = fetch) {
+async function readPinnedHistory(url, {signal}) {
+  signal.throwIfAborted()
+  const account = url.pathname.split("/").pop()
+  const result = await rpc(url.origin + "/", "silt_walletAccountHistory", account, url.searchParams.get("cursor"))
+  signal.throwIfAborted()
+  return new Response(JSON.stringify(result.page), {status: result.status})
+}
+
+export async function indexedAccountHistory(endpoint, genesis, account, cursor, signal, read = readPinnedHistory) {
   const url = new URL("/history/v1/accounts/" + account, endpoint)
   url.searchParams.set("kind", "transaction")
   url.searchParams.set("limit", String(PAGE_SIZE))

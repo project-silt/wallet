@@ -6,22 +6,22 @@ The same account holds SILT and subnet alpha. Its 24 recovery words restore the 
 
 Install Node.js 24 and pnpm 11.6.0. Run `pnpm install --frozen-lockfile` from the wallet repository root. To build for a node on this computer, run `node scripts/build-silt.mjs`. The unpacked extension is in `apps/extension/dist/chrome-mv3`. In the chain workspace, `node scripts/build-silt.mjs --output ../../dist/silt-wallet` from this wallet directory rebuilds the local extension in `dist/silt-wallet`.
 
-For a mainnet distribution, obtain the HTTPS RPC URL and full genesis hash from the verified chain release. Set `SILT_MAINNET_RPC` and `SILT_MAINNET_GENESIS` to those two values in your shell. The command below stops if either value is missing.
+The mainnet build pins both the genesis hash and the observer’s ML-DSA-65 certificate. Build from the reviewed release checkout. The public certificate is in this repository.
 
 ```sh
-: "${SILT_MAINNET_RPC:?Set the release HTTPS RPC URL}"
-: "${SILT_MAINNET_GENESIS:?Set the verified 32-byte mainnet genesis}"
-export SILT_MAINNET_RPC SILT_MAINNET_GENESIS
+export SILT_MAINNET_RPC=https://rpc.siltnetwork.org/
+export SILT_MAINNET_GENESIS=0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b
+export SILT_MAINNET_RPC_CERT="$PWD/transport/deploy/rpc-mainnet-public.pem"
 node scripts/build-silt.mjs --output ./dist/silt-mainnet-wallet
 ```
 
-The portfolio connects to the pinned **Silt mainnet** endpoint automatically unless the user has selected a different Silt node. Open **Silt Network → Advanced** for localnet and private testnet. The wallet grants network permission to that HTTPS origin and the local loopback hosts. Before reading the ledger or asking for a signature it checks the node’s genesis. A redirect, missing pin or different chain prevents the connection. An operator rehearsing with a separate public network can use `SILT_TESTNET_RPC` and `SILT_TESTNET_GENESIS` instead. Each distribution accepts one public network.
+The extension opens a WebSocket to `/pq-rpc` and establishes a second TLS 1.3 connection all the way to the observer. That connection requires the release certificate and X25519MLKEM768 key exchange for balances, indexed history and signed submissions. A certificate mismatch stops the request. Replacing the observer certificate requires a wallet update. Mainnet users need no connector. For a local node, build a separate local wallet without the three release variables.
 
 ## Install and recover
 
 1. In Chrome or Brave, open **Extensions**, enable **Developer mode** and select **Load unpacked**. Choose the output directory containing the wallet’s `manifest.json`.
 2. Choose **Get Started** and set a browser vault password. To follow a mining wallet, select **Watch a Silt address** and paste its public receiving address. To create an account, select **Create a Silt account**, write down the 24 recovery words privately and complete the word check.
-3. Open **Receive** to copy the Silt address. The mainnet distribution verifies the pinned genesis automatically. To select a local node, open **Silt Network → Advanced** and enter its loopback RPC endpoint.
+3. Open **Receive** to copy the Silt address. The mainnet distribution verifies the pinned genesis automatically. A local build lets you choose a loopback node under **Silt Network → Advanced**.
 4. To verify a backup, install the wallet in a separate browser profile. Choose **Restore a recovery phrase** and check that the entire address matches before funding it.
 
 The individual account menu exports an encrypted Silt JSON backup. To import it, select **Choose backup file** and enter the password you chose at export. For a mining account created in siltcli, select **Watch a Silt address** on either the account setup or backup import screen, then paste the public receiving address. The CLI holds its key. A Bittensor account holder can create a Silt account and register its public address with the subnet they participate in.
