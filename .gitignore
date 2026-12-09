@@ -72,3 +72,7 @@ review
 .env.*
 !.env.sample
 /crypto/target/
+rehearsal/lib/
+rehearsal/screenshots/
+rehearsal/.chrome-profile/
+rehearsal/.core-node/

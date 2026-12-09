@@ -1,30 +1,60 @@
-# Silt Wallet
+# Silt Wallet v2
 
-Silt Wallet is a Chromium extension for SILT and subnet tokens. Its popup and dashboard share an encrypted vault, and signing accounts use ML-DSA-65 keys.
+Silt Wallet is a browser wallet for Silt and nothing else. It holds SILT and subnet alpha, shows free and staked alpha per subnet, stakes and unstakes, trades on Silt's native order book, and bonds consensus seats. Every account signs with ML-DSA-65, a post-quantum signature scheme.
 
-**During mainnet mining**, you can create or restore an account, receive mining rewards at its address, and check free SILT and pending rewards. You can also watch a public address while its signing key stays in siltcli. The released extension opens transaction signing after the first finalized staking block. During mining, use siltcli for supported transactions such as transfers, bonding and nomination. [Wallet guide](https://siltnetwork.org/docs/browser-wallet.html) · [Mainnet CLI guide](https://siltnetwork.org/docs/siltcli.html)
+Version 2 (package version 4.0) targets the Silt v2 chain, the Subtensor-based chain that starts at block 400,001. Silt Wallet 3.x targeted the proof-of-work chain.
 
-**On a practice chain** that has reached staking, you can try nomination, subnet alpha staking and trading where the needed subnets and orders exist. The hosted localnet demos let you explore recorded payouts and preview trades with test tokens. [Explore the recorded demos](https://localnet.siltapp.io/)
+## What it does
 
-The wallet privacy policy explains what stays on your device, what the node receives when you connect, and what a transaction publishes. [Silt Wallet privacy policy](PRIVACY.md)
+- **Accounts.** Create a Silt v2 account (24-word recovery phrase, ML-DSA-65). Import a v2 phrase, a legacy Silt Wallet 3.x / siltcli v1 phrase, or a 3.x encrypted backup file. Watch any address. Show a recovery phrase or export a 3.x backup behind your password.
+- **Portfolio.** SILT (free and held), and alpha per subnet split into staked and free. Alpha is valued at the order book's last trade price, read from the chain. There are no third-party price feeds.
+- **Send and receive.** Send SILT or free alpha. Receive with a QR code.
+- **Stake.** Stake free alpha to a validator or unstake it back to free. Neither trades.
+- **Trade.** Silt's order book for each subnet: depth, last price, limit orders, "take best offers", your open orders and cancel. Buys are staked by default. There are no pools and no swaps. The book's design credits Stellar's DEX.
+- **Seat.** Bond a consensus seat (10 SILT, permanent) using the seat key and proof of possession your validator node prints, then follow its status.
+- **Activity.** Transactions sent from this wallet, plus an account's mainnet history (to block 400,000) from the Silt history API, with links to siltapp.io.
+- **Fees.** Paid in SILT only. Every review shows the most the fee can be and warns when the account doesn't hold enough SILT.
+
+**Legacy accounts.** A Silt Wallet 3.x account keeps its address on Silt v2, and its balance shows here. It can't sign on v2 until the runtime adds legacy ML-DSA signatures (planned in the v2 migration, signing context `silt-v2/legacy-mldsa65/v1`). The wallet already signs in that format and enables these accounts once the chain supports them.
 
 ## Install
 
-For a standalone mainnet wallet, download the ZIP from [Silt Wallet releases](https://github.com/project-silt/wallet/releases) and verify its signed checksum using the release instructions. The original chain bundle has a separate signed manifest. In Chrome or Brave, open **Extensions**, enable **Developer mode**, and choose **Load unpacked**. Select the directory that directly contains `manifest.json`. Choose **Get Started** and set a vault password. You can then watch an address, create an account, or restore a browser wallet backup. To watch a CLI mining account, paste its public receiving address. [Wallet user guide](https://siltnetwork.org/docs/browser-wallet.html) · [Verify a Silt release](https://github.com/project-silt/silt/blob/main/packages/silt-testnet/RELEASE-MANIFEST.md)
+Build it (below), then in Chrome or Brave open **Extensions**, turn on **Developer mode**, choose **Load unpacked** and pick `apps/extension/dist/chrome-mv3`. Setup opens in a tab: choose a password, then create, import or watch an account. In **Settings → Network**, enter a Silt v2 node. The public v2 node is published with the signed v2 genesis; pin that genesis hash so the wallet refuses any other chain.
 
 ## Build
 
-Use Node.js 24 and pnpm 11.6.0. From the repository root run
+Node.js 24 or newer and pnpm 11.6.0:
 
 ```sh
 pnpm install --frozen-lockfile
 node scripts/build-silt.mjs
 ```
 
-Load `apps/extension/dist/chrome-mv3` into the browser. This build connects to local nodes. To produce a mainnet wallet, pin the public HTTPS endpoint and the genesis hash from the signed chain release before building. [Network configuration and verification](SILT.md)
+The build writes `apps/extension/dist/chrome-mv3` and a SHA-256 inventory of every file (`silt-wxt-inventory.json`). Type-check with `pnpm --filter extension typecheck`.
 
-## Source and license
+## How it is built
 
-The wallet uses Talisman’s extension, account vault and dashboard under GPL-3.0-or-later. The source and notices accompany the wallet. [License](LICENSE) · [Upstream attribution](SILT-NOTICE) · [Signing module](crypto/README.md)
+| Part | Where | Notes |
+| --- | --- | --- |
+| Extension shell, vault, password, auto-lock | `apps/extension/src/core`, `packages/keyring` | From Talisman v3.7.1. Keys are encrypted at rest and never leave the background worker. |
+| Silt v2 signer | `apps/extension/src/core/silt/keys.ts` | bittensor-core (WebAssembly), ML-DSA-65 registration-free profile (`MlDsa65Fixed`, HashedAccounts profile 5). |
+| Legacy signer and 3.x backups | `apps/extension/src/core/silt/legacy.ts` | `@noble/post-quantum` ML-DSA-65; same addresses as Silt Wallet 3.x. |
+| Chain client | `apps/extension/src/ui/silt/chain` | JSON-RPC over WebSocket; SCALE and metadata through bittensor-core. Reads `System.Account`, `SubtensorModule.FreeAlpha`, `StakeInfoRuntimeApi`, `OrderBookRuntimeApi`, `Seats`. |
+| Screens | `apps/extension/src/ui/silt` | One React app for the popup, the full-tab dashboard and setup. |
+| bittensor-core WebAssembly | `apps/extension/src/vendor/bittensor-core`, `apps/extension/public/bittensor_core_wasm_bg.wasm` | Apache-2.0, built from the Silt Subtensor fork's SDK; see `BUILD.md` there. |
 
-The upstream developer guide covers the wider extension workspace, translations and test commands. [Talisman developer documentation](https://github.com/TalismanSociety/talisman/blob/125ff52b45a3be8d57707cf7980b4ac8f08866f5/README.md)
+Pages build the exact bytes to sign; only the background holds keys and signs, after you confirm. The full payload (`call ++ extra ++ additional`) is signed, never a hash of it.
+
+## Tested
+
+`rehearsal/` drives the built extension in Chromium against a private Silt v2 dev node with throwaway wallets: setup, funding, buying alpha on the book, a resting limit order and its cancel, unstake, stake, sending SILT and alpha, bonding a seat with a node-generated key, importing a legacy phrase, watching an address, locking and unlocking. Every transaction lands in a block. See `rehearsal/README.md`.
+
+## Source and licence
+
+Silt Wallet is free software under the **GNU General Public License v3.0 or later**. See [LICENSE](LICENSE).
+
+It is based on **[Talisman Wallet v3.7.1](https://github.com/TalismanSociety/talisman/tree/125ff52b45a3be8d57707cf7980b4ac8f08866f5)** (commit `125ff52b`, 30 June 2026), the last Talisman release under GPL-3.0. Later Talisman releases changed licence; nothing here comes from them. Thank you to the Talisman team. We kept Talisman's extension shell, encrypted vault and password handling. We removed Ethereum/EVM, Solana, Polkadot and every other chain, NFTs, cross-chain swaps, price feeds, Ledger and other hardware wallets, dapp connections, analytics and error reporting. Silt accounts, signing, staking, the order book and seats are new. [Attribution and notices](SILT-NOTICE) · [Upstream README](UPSTREAM.md)
+
+Bundled third-party code keeps its own licence: bittensor-core (Apache-2.0), `@noble/post-quantum` and the other `@noble`/`@scure` libraries (MIT), and the Inter typeface (SIL OFL 1.1). The build lists every bundled package in `THIRD-PARTY-LICENSES.json`.
+
+[Privacy](PRIVACY.md)

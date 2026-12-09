@@ -1,12 +1,3 @@
-import type { TokenId } from "@talismn/chaindata-provider"
-
-import type { ValidRequests } from "../../libs/requests/types"
-import type { Address } from "../../types/base"
-import type { PostHogCaptureProperties } from "../analytics/types"
-import type { RemoteConfigData } from "./remote-config/fetchRemoteConfig"
-
-export type RemoteConfigStoreData = RemoteConfigData
-
 export interface RequestOnboardCreatePassword {
   pass: string
   passConfirm: string
@@ -19,20 +10,6 @@ export interface RequestLogin {
 export interface RequestRoute {
   route: string
 }
-
-export type SendFundsOpenRequest = {
-  from?: Address
-  tokenId?: TokenId
-  tokenSymbol?: string
-  to?: Address
-}
-
-export interface AnalyticsCaptureRequest {
-  eventName: string
-  options?: PostHogCaptureProperties
-}
-
-export type FeatureFlag = keyof RemoteConfigStoreData["featureFlags"]
 
 type FALSE = "FALSE"
 type TRUE = "TRUE"
@@ -85,10 +62,6 @@ export interface AppMessages {
   "pri(app.dashboardOpen)": [RequestRoute, boolean]
   "pri(app.onboardOpen)": [null, boolean]
   "pri(app.popupOpen)": [string | undefined, boolean]
-  "pri(app.sendFunds.open)": [SendFundsOpenRequest, boolean]
   "pri(app.promptLogin)": [null, boolean]
-  "pri(app.analyticsCapture)": [AnalyticsCaptureRequest, boolean]
-  "pri(app.phishing.addException)": [RequestAllowPhishingSite, boolean]
   "pri(app.resetWallet)": [null, boolean]
-  "pri(app.requests)": [null, boolean, ValidRequests[]]
 }

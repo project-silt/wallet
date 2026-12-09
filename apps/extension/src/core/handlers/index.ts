@@ -2,7 +2,6 @@ import { PORT_EXTENSION } from "@common/constants"
 import { log } from "@common/log"
 import { assert } from "@polkadot/util"
 
-import { cleanupEvmErrorMessage, getEvmErrorCause } from "../domains/ethereum/errors"
 import type { MessageTypes, TransportRequestMessage } from "../types"
 import Extension from "./Extension"
 import { extensionStores } from "./stores"
@@ -15,33 +14,19 @@ const OBFUSCATE_LOG_MESSAGES: MessageTypes[] = [
   "pri(app.checkPassword)",
   "pri(app.changePassword)",
   "pri(app.changePassword.subscribe)",
+  "pri(app.onboardCreatePassword)",
+  "pri(accounts.silt.preview)",
   "pri(accounts.silt.add)",
   "pri(accounts.silt.sign)",
-  "pri(accounts.silt.export)",
-  "pri(accounts.export)",
-  "pri(accounts.export.all)",
-  "pri(accounts.export.pk)",
-  "pri(accounts.add.derive)",
-  "pri(accounts.add.keypair)",
-  "pri(accounts.create.json)",
-  "pri(accounts.address.lookup)",
-  "pri(app.onboardCreatePassword)",
-  "pri(mnemonics.setVerifierCertMnemonic)",
+  "pri(accounts.silt.exportLegacy)",
   "pri(mnemonics.unlock)",
   "pri(mnemonics.validateMnemonic)",
+  "pri(mnemonics.setVerifierCertMnemonic)",
 ]
 const OBFUSCATED_PAYLOAD = "#OBFUSCATED#"
 
 // ignore the ones that generate too much spam, making it hard to debug other things
-const IGNORED_LOG_MESSAGES: MessageTypes[] = [
-  "pub(ping)",
-  "pri(keepalive)",
-  "pri(keepunlocked)",
-  "pri(app.analyticsCapture)",
-  "pub(talisman.rpc.byGenesisHash.subscribe)",
-  "pub(talisman.rpc.byGenesisHash.unsubscribe)",
-  "pub(talisman.rpc.byGenesisHash.send)",
-]
+const IGNORED_LOG_MESSAGES: MessageTypes[] = ["pri(keepalive)", "pri(keepunlocked)"]
 
 const PORT_DISCONNECTED_MESSAGES = [
   "Attempting to use a disconnected port object",
@@ -115,21 +100,7 @@ const talismanHandler = <TMessageType extends MessageTypes>(
         return
       }
 
-      if (["pub(eth.request)", "pri(eth.request)"].includes(message)) {
-        const evmError = getEvmErrorCause(error)
-        safePostMessage(port, {
-          id,
-          error: cleanupEvmErrorMessage(
-            (message === "pri(eth.request)" && evmError.details) ||
-              (evmError.shortMessage ?? evmError.message ?? "Unknown error")
-          ),
-          code: error.code,
-          rpcData: evmError.data, // don't use "data" as property name or viem will interpret it differently
-          isEthProviderRpcError: true,
-        })
-      } else {
-        safePostMessage(port, { id, error: error.message })
-      }
+      safePostMessage(port, { id, error: error.message })
     })
     .finally(() => {
       // heap cleanup

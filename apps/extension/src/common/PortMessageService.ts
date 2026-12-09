@@ -20,11 +20,6 @@ import type {
 } from "@core/types"
 import type { Port } from "@core/types/base"
 
-import {
-  ETH_ERROR_EIP1474_INTERNAL_ERROR,
-  WrappedEthProviderRpcError,
-} from "../inject/ethereum/EthProviderRpcError"
-
 export interface Handler {
   message: string
   // biome-ignore lint/suspicious/noExplicitAny: legacy
@@ -168,9 +163,6 @@ export default class PortMessageService {
   handleResponse<TMessageType extends MessageTypes>(
     data: TransportResponseMessage<TMessageType> & {
       subscription?: string
-      code?: number
-      rpcData?: unknown
-      isEthProviderRpcError?: boolean
     }
   ): void {
     const handler = this.handlers[data.id]
@@ -207,15 +199,7 @@ export default class PortMessageService {
 
     if (data.subscription && handler.subscriber) handler.subscriber(data.subscription)
     else if (data.error) {
-      if (data.isEthProviderRpcError) {
-        handler.reject(
-          new WrappedEthProviderRpcError(
-            data.error,
-            data.code ?? ETH_ERROR_EIP1474_INTERNAL_ERROR,
-            data.rpcData
-          )
-        )
-      } else handler.reject(new Error(data.error))
+      handler.reject(new Error(data.error))
     } else handler.resolve(data.response)
   }
 }

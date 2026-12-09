@@ -1,15 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Encrypted Silt Wallet keyring. Adapted from Talisman Wallet v3.7.1 (GPL-3.0-or-later).
 import {
-  addressEncodingFromCurve,
-  addressFromPublicKey,
   base58,
   blake3,
-  deriveKeypair,
   entropyToMnemonic,
-  entropyToSeed,
-  getPublicKeyFromSecret,
   isAddressEqual,
   isValidMnemonic,
-  type KeypairCurve,
   mnemonicToEntropy,
   normalizeAddress,
   utf8,
@@ -18,16 +14,14 @@ import {
 import type { Account, Mnemonic } from "../types"
 import { isAccountExternal } from "../types"
 import type {
-  AddAccountDeriveOptions,
   AddAccountExternalOptions,
-  AddAccountKeypairOptions,
   AddMnemonicOptions,
+  AddSiltAccountOptions,
   UpdateAccountOptions,
   UpdateMnemonicOptions,
 } from "../types/keyring"
 import { changeEncryptedDataPassword, decryptData, encryptData } from "./encryption"
 import type { AccountStorage, MnemonicStorage } from "./types"
-import { isHexString } from "./utils"
 
 export type KeyringStorage = {
   passwordCheck: string | null // well-known data encrypted using the password, used to ensure all secrets of the keyring are encrypted with the same password
@@ -52,12 +46,6 @@ export class Keyring {
 
   public static load(data: KeyringStorage): Keyring {
     if (!data.accounts || !data.mnemonics) throw new Error("Invalid data")
-
-    // automatic upgrade : set default values for newly introduced properties
-    for (const account of data.accounts) {
-      // @ts-expect-error
-      if (account.type === "ledger-polkadot" && !account.curve) account.curve = "ed25519"
-    }
 
     return new Keyring(data)
   }
@@ -224,7 +212,7 @@ export class Keyring {
     return account ? accountFromStorage(account) : null
   }
 
-  public updateAccount(address: string, { name, isPortfolio, genesisHash }: UpdateAccountOptions) {
+  public updateAccount(address: string, { name, isPortfolio }: UpdateAccountOptions) {
     const account = this.#data.accounts.find((s) => s.address === address)
     if (!account) throw new Error("Account not found")
 
@@ -236,14 +224,6 @@ export class Keyring {
       if (typeof isPortfolio !== "boolean") throw new Error("isPortfolio must be a boolean")
       account.isPortfolio = isPortfolio
     }
-    // allow updating genesisHash only for contacts
-    if (account.type === "contact") {
-      if (genesisHash) {
-        if (!isHexString(genesisHash)) throw new Error("genesisHash must be a hex string")
-        account.genesisHash = genesisHash
-      } else delete account.genesisHash
-    }
-
     return accountFromStorage(account)
   }
 
@@ -272,161 +252,44 @@ export class Keyring {
   }
 
   /**
-   * Needs to be called before deriving an account from a mnemonic.
-   *
-   * This will ensure that it is present (or add it if possible) in the keyring before actually creating the account.
-   *
-   * @param options
-   * @param password
-   * @returns the id of the mnemonic
+   * Add a Silt signing account. The extension derives the address with its signer first;
+   * the keyring stores the encrypted 32-byte secret and, when given, the recovery phrase.
+   * A watch-only entry for the same address is upgraded in place.
    */
-  private async ensureMnemonic(options: AddAccountDeriveOptions, password: string) {
+  public async addSiltAccount(options: AddSiltAccountOptions, password: string): Promise<Account> {
     await this.checkPassword(password)
-
-    switch (options.type) {
-      case "new-mnemonic": {
-        const { mnemonic, mnemonicName: name, confirmed } = options
-
-        if (typeof name !== "string" || !name) throw new Error("mnemonicName is required")
-        if (typeof confirmed !== "boolean") throw new Error("confirmed is required")
-
-        const mnemonicId = this.getExistingMnemonicId(mnemonic)
-        if (mnemonicId) return mnemonicId
-
-        const { id } = await this.addMnemonic(
-          {
-            name,
-            mnemonic,
-            confirmed,
-          },
-          password
-        )
-
-        return id
-      }
-      case "existing-mnemonic": {
-        if (typeof options.mnemonicId !== "string" || !options.mnemonicId)
-          throw new Error("mnemonicId must be a string")
-
-        return options.mnemonicId
-      }
-    }
-  }
-
-  public async addAccountDerive(
-    options: AddAccountDeriveOptions,
-    password: string
-  ): Promise<Account> {
-    await this.checkPassword(password)
-
-    const { curve, derivationPath, name } = options
-
-    const mnemonicId = await this.ensureMnemonic(options, password)
-
-    const mnemonic = this.#data.mnemonics.find((s) => s.id === mnemonicId)
-    if (!mnemonic) throw new Error("Mnemonic not found")
-
-    const entropy = await decryptData(mnemonic.entropy, password)
-    const seed = await entropyToSeed(entropy, curve)
-    const pair = deriveKeypair(seed, derivationPath, curve)
-
-    if (this.getAccount(pair.address)) throw new Error("Account already exists")
-
-    const account: AccountStorage = {
-      type: "keypair",
-      curve,
-      name,
-      address: normalizeAddress(pair.address),
-      secretKey: await encryptData(pair.secretKey, password),
-      mnemonicId,
-      derivationPath,
-      createdAt: Date.now(),
-    }
-
-    this.#data.accounts.push(account)
-
-    return accountFromStorage(account)
-  }
-
-  // The extension derives and verifies the Silt ledger address with its Wasm signer.
-  // Store the phrase and spending key in the same encrypted keyring transaction.
-  public async addSiltAccount(
-    options: {
-      name: string
-      keepWatchedName?: boolean
-      address: string
-      curve: "silt-ml-dsa-65"
-      derivationPath: string
-      mnemonic?: string
-      secretKey: Uint8Array
-    },
-    password: string
-  ): Promise<Account> {
-    await this.checkPassword(password)
-    const { curve, derivationPath, name, mnemonic, secretKey } = options
-    if (curve !== "silt-ml-dsa-65" || secretKey.length !== 32)
-      throw new Error("Silt requires a 32-byte ML-DSA-65 seed")
-    if (!name.trim() || name.length > 80)
+    const { curve, name, mnemonic, secretKey } = options
+    if (!["silt-mldsa65", "silt-legacy-mldsa65"].includes(curve))
+      throw new Error("Silt accounts use ML-DSA-65")
+    if (!(secretKey instanceof Uint8Array) || secretKey.length !== 32)
+      throw new Error("Expected a 32-byte Silt secret")
+    if (typeof name !== "string" || !name.trim() || name.length > 80)
       throw new Error("Enter an account name of up to 80 characters")
     const address = normalizeAddress(options.address)
-    const existingIndex = this.#data.accounts.findIndex((entry) => isAddressEqual(entry.address, address))
+    const existingIndex = this.#data.accounts.findIndex((entry) =>
+      isAddressEqual(entry.address, address)
+    )
     const existing = this.#data.accounts[existingIndex]
-    if (existing && (existing.type !== "watch-only" || !existing.silt))
-      throw new Error("Account already exists")
-    const accountName = options.keepWatchedName && existing ? existing.name : name
-    const encryptedKey = await encryptData(secretKey, password)
-    const mnemonicId = mnemonic
-      ? await this.ensureMnemonic(
-          {
-            type: "new-mnemonic",
-            mnemonic,
-            mnemonicName: accountName,
-            confirmed: true,
-            curve,
-            name: accountName,
-            derivationPath,
-          },
-          password
-        )
-      : undefined
+    if (existing && existing.type !== "watch-only") throw new Error("Account already exists")
+
+    let mnemonicId: string | undefined
+    if (mnemonic) {
+      if (!isValidMnemonic(mnemonic)) throw new Error("Invalid recovery phrase")
+      mnemonicId =
+        this.getExistingMnemonicId(mnemonic) ??
+        (await this.addMnemonic({ name: name.trim(), mnemonic, confirmed: true }, password)).id
+    }
     const account: AccountStorage = {
-      name: accountName,
-      address,
       type: "keypair",
       curve,
-      derivationPath,
+      name: name.trim(),
+      address,
       mnemonicId,
-      secretKey: encryptedKey,
+      secretKey: await encryptData(secretKey, password),
       createdAt: existing?.createdAt ?? Date.now(),
     }
     if (existing) this.#data.accounts[existingIndex] = account
     else this.#data.accounts.push(account)
-    return accountFromStorage(account)
-  }
-
-  public async addAccountKeypair(
-    { curve, name, secretKey }: AddAccountKeypairOptions,
-    password: string
-  ): Promise<Account> {
-    await this.checkPassword(password)
-
-    const publicKey = getPublicKeyFromSecret(secretKey, curve)
-    const encoding = addressEncodingFromCurve(curve)
-    const address = addressFromPublicKey(publicKey, encoding)
-
-    if (this.getAccount(address)) throw new Error("Account already exists")
-
-    const account: AccountStorage = {
-      type: "keypair",
-      curve,
-      name,
-      address: normalizeAddress(address),
-      secretKey: await encryptData(secretKey, password),
-      createdAt: Date.now(),
-    }
-
-    this.#data.accounts.push(account)
-
     return accountFromStorage(account)
   }
 
@@ -439,25 +302,6 @@ export class Keyring {
     if (account.type !== "keypair") throw new Error("Secret key unavailable")
 
     return decryptData(account.secretKey, password)
-  }
-
-  public async getDerivedAddress(
-    mnemonicId: string,
-    derivationPath: string,
-    curve: KeypairCurve,
-    password: string
-  ): Promise<string> {
-    if (typeof mnemonicId !== "string" || !mnemonicId) throw new Error("mnemonicId is required")
-    if (typeof password !== "string" || !password) throw new Error("password is required")
-
-    const mnemonic = this.#data.mnemonics.find((s) => s.id === mnemonicId)
-    if (!mnemonic) throw new Error("Mnemonic not found")
-
-    const entropy = await decryptData(mnemonic.entropy, password)
-    const seed = await entropyToSeed(entropy, curve)
-    const pair = deriveKeypair(seed, derivationPath, curve)
-
-    return pair.address
   }
 }
 

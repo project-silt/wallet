@@ -1,29 +1,6 @@
-import type { RequestSignatures as PolkadotRequestSignatures } from "@polkadot/extension-base/background/types"
-import type { AccountProxiesMessages } from "../domains/accountProxies/types"
 import type { AccountsMessages } from "../domains/accounts/types"
 import type { AppMessages } from "../domains/app/types"
-import type { AssetDiscoveryMessages } from "../domains/assetDiscovery/types"
-import type { BalancesMessages } from "../domains/balances/types"
-import type { BittensorMessages } from "../domains/bittensor/types"
-import type { ChaindataMessages } from "../domains/chaindata/types"
-import type { ChainsMessages } from "../domains/chains/types"
-import type { DefiMessages } from "../domains/defi/types"
-import type { EarnMessages } from "../domains/earn/types"
-import type { EncryptMessages } from "../domains/encrypt/types"
-import type { EthMessages } from "../domains/ethereum/types"
-import type { GandalfMessages } from "../domains/gandalf/types"
-import type { MetadataMessages } from "../domains/metadata/types"
 import type { MnemonicMessages } from "../domains/mnemonics/types"
-import type { NftsMessages } from "../domains/nfts"
-import type { QueryCacheMessages } from "../domains/queryCache/types"
-import type { SendFundsMessages } from "../domains/sendFunds/types"
-import type { SigningMessages } from "../domains/signing/types"
-import type { AuthorisedSiteMessages } from "../domains/sitesAuthorised/types"
-import type { SolanaExtensionMessages } from "../domains/solana"
-import type { SolanaTabsMessages } from "../domains/solana/types.tabs"
-import type { SubstrateMessages } from "../domains/substrate/types"
-import type { TalismanMessages } from "../domains/talisman/types"
-import type { TokenRatesMessages } from "../domains/tokenRates/types"
 import type { IdOnlyValues, NoUndefinedValues, NullKeys, Port, RequestIdOnly } from "./base"
 
 export declare type RequestTypes = {
@@ -52,58 +29,11 @@ export declare type RequestIdOnlyMessageTypes = IdOnlyValues<{
   [MessageType in MessageTypes]: AllMessages[MessageType][0]
 }>
 
-type RemovedMessages =
-  | "pri(ping)"
-  | "pri(signing.approve.password)"
-  | "pri(signing.approve.signature)"
-  | "pri(authorize.list)"
-  | "pri(authorize.requests)"
-  | "pri(accounts.create.suri)"
-  | "pri(accounts.create.ledger)"
-  | "pri(accounts.export)"
-  | "pri(accounts.forget)"
-  | "pri(accounts.subscribe)"
-  | "pri(metadata.requests)"
-  | "pri(metadata.approve)"
-  | "pri(metadata.get)"
-  | "pri(metadata.reject)"
-  | "pri(metadata.list)"
-  | "pri(signing.cancel)"
-  | "pri(signing.requests)"
-  | "pri(derivation.create)"
-  | "pri(derivation.validate)"
-  | "pri(accounts.changePassword)"
-  | "pri(seed.validate)"
-  | "pub(authorize.tab)"
-
-// lists all the messages (public and private) supported by the extension
-type AllMessages = Omit<PolkadotRequestSignatures, RemovedMessages> &
-  AccountsMessages &
-  AccountProxiesMessages &
+// lists all the messages supported by the extension
+type AllMessages = AccountsMessages &
   AppMessages &
-  AuthorisedSiteMessages &
-  BalancesMessages &
-  ChainsMessages &
-  EncryptMessages &
-  EthMessages &
-  MetadataMessages &
   MnemonicMessages &
-  SigningMessages &
-  TalismanMessages &
-  TokenRatesMessages &
-  SubstrateMessages &
-  SolanaExtensionMessages &
-  SolanaTabsMessages &
-  AssetDiscoveryMessages &
-  NftsMessages &
-  DefiMessages &
-  EarnMessages &
   PingMessages &
-  ChaindataMessages &
-  BittensorMessages &
-  GandalfMessages &
-  SendFundsMessages &
-  QueryCacheMessages &
   UnsubscribeMessages
 
 interface PingMessages {

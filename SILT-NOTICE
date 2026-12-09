@@ -1,19 +1,32 @@
 Silt Wallet
 Copyright 2026 Silt contributors
 
-This directory is a modified copy of Talisman Wallet v3.7.1 by the Talisman
-contributors. The upstream commit is 125ff52b45a3be8d57707cf7980b4ac8f08866f5.
+This repository is a modified copy of Talisman Wallet v3.7.1 by the Talisman
+contributors, the last Talisman release under the GNU General Public License v3.
+The upstream commit is 125ff52b45a3be8d57707cf7980b4ac8f08866f5 (30 June 2026).
 https://github.com/TalismanSociety/talisman/tree/125ff52b45a3be8d57707cf7980b4ac8f08866f5
 Upstream source archive SHA-256:
 876a1f56580f434452f974b73c13492ea429c8a5333faf54d58b6c6c3a481984
 
-On December 1, 2026 Silt contributors adapted the Chromium target, branding,
-onboarding, keyring, account selection, portfolio, transaction review and
-network access for Silt. The wallet fork uses GPL-3.0-or-later. See LICENSE
-and the original notices in the source tree for individual components.
-THIRD-PARTY-LICENSES.json records the bundled JavaScript package notices.
-SILT-PACKAGE-NOTICES.txt supplements the declarations in packages whose
-npm distribution omits a standalone notice.
-Silt blockchain client modules and the Silt browser signing module retain
-their Apache-2.0 notices. See apps/extension/public/SILT-APACHE-2.0, SILT-CHAIN-NOTICE and
-SILT-CRYPTO-LICENSES.txt in that directory. The signing module source is in crypto/. Build, dependency and test information is in SILT.md.
+Silt Wallet 3.x (December 1, 2026) adapted the Chromium target, branding,
+onboarding, keyring and transaction review for Silt.
+
+Silt Wallet 4.0 (Silt v2, December 2026) removed every non-Silt chain and feature:
+Ethereum/EVM, Solana, Polkadot and other Substrate chains, NFTs, cross-chain swaps,
+third-party price feeds, Ledger and other hardware wallets, dapp connections,
+remote configuration, analytics and error reporting. It replaced the account
+screens with Silt v2 screens and added ML-DSA-65 signing through bittensor-core,
+the Silt v2 chain client, staking, the order book and seat bonding. Files changed
+by Silt contributors say so in their headers.
+
+The wallet is licensed under GPL-3.0-or-later. See LICENSE.
+
+Third-party components keep their licences:
+- bittensor-core WebAssembly (apps/extension/src/vendor/bittensor-core and
+  apps/extension/public/bittensor_core_wasm_bg.wasm): Apache-2.0, see
+  apps/extension/public/SILT-APACHE-2.0. Built from the Silt Subtensor fork's SDK,
+  itself derived from opentensor's Bittensor SDK; see BUILD.md and CHANGES.md there.
+- @noble/post-quantum, @noble/hashes, @scure/base, @scure/bip39: MIT.
+- Inter typeface: SIL Open Font License 1.1.
+THIRD-PARTY-LICENSES.json in the build records every bundled JavaScript package
+and its licence.

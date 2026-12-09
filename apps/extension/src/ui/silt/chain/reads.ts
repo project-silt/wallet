@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// What the wallet reads from a Silt v2 node.
+import type { SiltClient } from "./client"
+import { toBig } from "./units"
+
+export type SiltBalance = { free: bigint; reserved: bigint; frozen: bigint; nonce: number }
+
+export async function siltBalance(client: SiltClient, address: string): Promise<SiltBalance> {
+  const acc = await client.storage<{
+    nonce: number
+    data: { free: unknown; reserved: unknown; frozen: unknown }
+  }>("System", "Account", [address])
+  return {
+    free: toBig(acc?.data.free),
+    reserved: toBig(acc?.data.reserved),
+    frozen: toBig(acc?.data.frozen),
+    nonce: acc?.nonce ?? 0,
+  }
+}
+
+export type Subnet = { netuid: number; symbol: string; name: string }
+
+const textOf = (v: unknown) => {
+  if (typeof v === "string") return v
+  if (Array.isArray(v)) return new TextDecoder().decode(Uint8Array.from(v as number[]))
+  if (v instanceof Uint8Array) return new TextDecoder().decode(v)
+  return ""
+}
+
+export async function subnets(client: SiltClient): Promise<Subnet[]> {
+  const [added, symbols, identities] = await Promise.all([
+    client.storageMap<boolean>("SubtensorModule", "NetworksAdded"),
+    client.storageMap<unknown>("SubtensorModule", "TokenSymbol"),
+    client.storageMap<Record<string, unknown>>("SubtensorModule", "SubnetIdentitiesV3"),
+  ])
+  const symbolOf = new Map(symbols.map(([k, v]) => [Number(keyOf(k)), textOf(v)]))
+  const nameOf = new Map(
+    identities.map(([k, v]) => [Number(keyOf(k)), textOf(v?.subnet_name ?? "")])
+  )
+  return added
+    .filter(([, on]) => on)
+    .map(([k]) => Number(keyOf(k)))
+    .filter((n) => n !== 0)
+    .sort((a, b) => a - b)
+    .map((netuid) => ({
+      netuid,
+      symbol: symbolOf.get(netuid) || "α",
+      name: nameOf.get(netuid) || `Subnet ${netuid}`,
+    }))
+}
+
+const keyOf = (k: unknown) => (Array.isArray(k) ? k[k.length - 1] : k)
+
+export type AlphaPosition = {
+  netuid: number
+  free: bigint
+  /** staked alpha per validator hotkey */
+  staked: { hotkey: string; amount: bigint }[]
+  stakedTotal: bigint
+}
+
+/** Free and staked alpha for one account, per subnet. */
+export async function alphaPositions(
+  client: SiltClient,
+  address: string
+): Promise<AlphaPosition[]> {
+  const [freeRows, stakeRows] = await Promise.all([
+    client.storageMap<unknown>("SubtensorModule", "FreeAlpha", [address]),
+    client
+      .runtimeApi<{ hotkey: string; netuid: number; stake: unknown }[]>(
+        "StakeInfoRuntimeApi",
+        "get_stake_info_for_coldkey",
+        [address]
+      )
+      .catch(() => []),
+  ])
+  const byNet = new Map<number, AlphaPosition>()
+  const get = (netuid: number) => {
+    let p = byNet.get(netuid)
+    if (!p) {
+      p = { netuid, free: 0n, staked: [], stakedTotal: 0n }
+      byNet.set(netuid, p)
+    }
+    return p
+  }
+  for (const [k, v] of freeRows) {
+    const amount = toBig(v)
+    if (amount > 0n) get(Number(keyOf(k))).free = amount
+  }
+  for (const row of stakeRows ?? []) {
+    const amount = toBig(row.stake)
+    if (amount <= 0n || Number(row.netuid) === 0) continue
+    const p = get(Number(row.netuid))
+    p.staked.push({ hotkey: String(row.hotkey), amount })
+    p.stakedTotal += amount
+  }
+  return [...byNet.values()].sort((a, b) => a.netuid - b.netuid)
+}
+
+export type Price = { n: number; d: number }
+export type Level = { price: Price; amount: bigint; offers: number }
+export type Book = { bids: Level[]; asks: Level[] }
+
+export async function orderBook(client: SiltClient, netuid: number, depth = 12): Promise<Book> {
+  const raw = await client.runtimeApi<{ bids: unknown[]; asks: unknown[] }>(
+    "OrderBookRuntimeApi",
+    "book",
+    [netuid, depth]
+  )
+  const level = (l: unknown) => {
+    const x = l as { price: Price; amount: unknown; offers: number }
+    return { price: x.price, amount: toBig(x.amount), offers: Number(x.offers) }
+  }
+  return { bids: (raw?.bids ?? []).map(level), asks: (raw?.asks ?? []).map(level) }
+}
+
+export async function lastPrice(client: SiltClient, netuid: number): Promise<Price | null> {
+  return (
+    (await client.runtimeApi<Price | null>("OrderBookRuntimeApi", "last_price", [netuid])) ?? null
+  )
+}
+
+export type Offer = {
+  id: bigint
+  netuid: number
+  side: "Buy" | "Sell"
+  amount: bigint
+  price: Price
+  stakeTo: string | null
+}
+
+export async function offersOf(client: SiltClient, address: string): Promise<Offer[]> {
+  const raw = await client.runtimeApi<Record<string, unknown>[]>(
+    "OrderBookRuntimeApi",
+    "offers_of",
+    [address]
+  )
+  return (raw ?? []).map((o) => ({
+    id: toBig(o.id),
+    netuid: Number(o.netuid),
+    side: (typeof o.side === "string" ? o.side : Object.keys(o.side as object)[0]) as
+      | "Buy"
+      | "Sell",
+    amount: toBig(o.amount),
+    price: o.price as Price,
+    stakeTo: (o.stake_to as string | null) ?? null,
+  }))
+}
+
+export type MarketRules = { offerDeposit: bigint; minOffer: bigint; maxOffers: number }
+
+export async function marketRules(client: SiltClient): Promise<MarketRules> {
+  const [deposit, min, max] = await Promise.all([
+    client.constant("OrderBook", "OfferDeposit"),
+    client.constant("OrderBook", "MinOfferAmount"),
+    client.constant("OrderBook", "MaxOffersPerAccount"),
+  ])
+  return { offerDeposit: toBig(deposit), minOffer: toBig(min), maxOffers: Number(max) }
+}
+
+/** Validators an account could stake to on a subnet: its registered hotkeys with stake. */
+export async function subnetHotkeys(
+  client: SiltClient,
+  netuid: number
+): Promise<{ hotkey: string; stake: bigint }[]> {
+  const rows = await client.storageMap<unknown>("SubtensorModule", "TotalHotkeyAlpha")
+  return rows
+    .filter(([k]) => Array.isArray(k) && Number(k[1]) === netuid)
+    .map(([k, v]) => ({ hotkey: String((k as unknown[])[0]), stake: toBig(v) }))
+    .sort((a, b) => (b.stake > a.stake ? 1 : -1))
+}
+
+export type SeatStatus = {
+  id: number
+  owner: string
+  status: string
+  keyGen: number
+  bondedAt: number
+  missedLedSlots: number
+  missedVoteSets: number
+}
+
+export async function seatOf(client: SiltClient, address: string): Promise<SeatStatus | null> {
+  const id = await client.storage<number>("Seats", "SeatOf", [address])
+  if (id === null || id === undefined) return null
+  const raw = await client.storage<Record<string, unknown>>("Seats", "Seats", [Number(id)])
+  if (!raw) return null
+  const status = typeof raw.status === "string" ? raw.status : Object.keys(raw.status as object)[0]
+  return {
+    id: Number(id),
+    owner: String(raw.owner),
+    status,
+    keyGen: Number(raw.key_gen ?? 0),
+    bondedAt: Number(raw.bonded_at ?? 0),
+    missedLedSlots: Number(raw.missed_led_slots ?? 0),
+    missedVoteSets: Number(raw.missed_vote_sets ?? 0),
+  }
+}
+
+export type Consensus = { eligible: number; seats: number; epoch: number; bond: bigint }
+
+export async function consensus(client: SiltClient): Promise<Consensus> {
+  const [eligible, next, clock, bond] = await Promise.all([
+    client.storage<number>("Seats", "EligibleCount"),
+    client.storage<number>("Seats", "NextSeatId"),
+    client
+      .runtimeApi<{ current_epoch: unknown }>("SiltConsensusApi", "clock", [])
+      .catch(() => null),
+    client.constant("Seats", "SeatBond"),
+  ])
+  return {
+    eligible: Number(eligible ?? 0),
+    seats: Number(next ?? 0),
+    epoch: Number(clock?.current_epoch ?? 0),
+    bond: toBig(bond),
+  }
+}
+
+/** Legacy v1 accounts can sign on v2 only once the runtime ships its legacy signer. */
+export async function legacySigningAvailable(client: SiltClient): Promise<boolean> {
+  const rt = await client.runtime()
+  const ir = rt.metadataIr() as { pallets: { name: string; constants?: { name: string }[] }[] }
+  return ir.pallets.some(
+    (p) => p.name === "HashedAccounts" && p.constants?.some((c) => c.name === "LegacyMlDsaEnabled")
+  )
+}

@@ -27,17 +27,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@noble/ciphers": "2.2.0",
-    "@noble/curves": "2.2.0",
     "@noble/hashes": "2.2.0",
     "@scure/base": "2.2.0",
-    "@scure/bip32": "2.2.0",
-    "@scure/bip39": "2.2.0",
-    "@scure/sr25519": "2.2.0",
-    "bech32": "2.0.0",
-    "bs58check": "4.0.0",
-    "mlkem": "2.7.0",
-    "scale-ts": "1.6.1"
+    "@scure/bip39": "2.2.0"
   },
   "devDependencies": {
     "@talismn/tsconfig": "workspace:*",
@@ -56,5 +48,6 @@
         "default": "./dist/index.js"
       }
     }
-  }
+  },
+  "description": "BIP-39, hashing and SS58 helpers for Silt Wallet (from Talisman @talismn/crypto v3.7.1)"
 }
