@@ -15,7 +15,7 @@ Version 2 (package version 4.0) targets the Silt v2 chain, the Subtensor-based c
 - **Activity.** Transactions sent from this wallet, plus an account's mainnet history (to block 400,000) from the Silt history API, with links to siltapp.io.
 - **Fees.** Paid in SILT only. Every review shows the most the fee can be and warns when the account doesn't hold enough SILT.
 
-**Legacy accounts.** A Silt Wallet 3.x account keeps its address on Silt v2, and its balance shows here. It can't sign on v2 until the runtime adds legacy ML-DSA signatures (planned in the v2 migration, signing context `silt-v2/legacy-mldsa65/v1`). The wallet already signs in that format and enables these accounts once the chain supports them.
+**Legacy accounts.** A Silt Wallet 3.x account keeps its address and balance on Silt v2 and signs with its v1 key (the Silt v2 runtime's legacy ML-DSA-65 signer, profile 11, context `silt-v2/legacy-mldsa65/v1`). Only accounts the v2 genesis carried over can sign this way; the wallet checks the account's legacy record on chain before asking for a signature.
 
 ## Install
 

@@ -282,7 +282,7 @@ await tab.getByRole("button", { name: "Watch" }).last().click()
 await settle(tab, "Mainnet miner (watch)")
 await shot(tab, "accounts")
 
-// legacy account: show why it can't sign on v2 yet
+// legacy account not carried over by the migration: show why its v1 key can't sign here
 const legacyAddress = await tab
   .locator("span.font-mono")
   .filter({ hasText: /^5/ })
@@ -294,7 +294,7 @@ await tab.goto(url("dashboard.html#/send"))
 await tab.getByLabel("To").fill(alice.ss58Address)
 await tab.getByLabel("Amount").fill("0.5")
 await tab.getByRole("button", { name: "Review" }).click()
-await settle(tab, "Legacy Silt Wallet 3.x accounts")
+await settle(tab, /wasn't carried over to Silt v2|doesn't accept Silt v1 account signatures/)
 await shot(tab, "legacy-account-signing-notice")
 
 // watched account: mainnet history

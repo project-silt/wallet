@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What the wallet reads from a Silt v2 node.
-import type { SiltClient } from "./client"
+import { type SiltClient, toHex } from "./client"
 import { toBig } from "./units"
 
 export type SiltBalance = { free: bigint; reserved: bigint; frozen: bigint; nonce: number }
@@ -216,11 +216,23 @@ export async function consensus(client: SiltClient): Promise<Consensus> {
   }
 }
 
-/** Legacy v1 accounts can sign on v2 only once the runtime ships its legacy signer. */
-export async function legacySigningAvailable(client: SiltClient): Promise<boolean> {
+export type LegacySigning = "ready" | "disabled" | "not-migrated"
+
+/**
+ * Whether a Silt v1 (legacy) account can sign here. The runtime accepts a legacy ML-DSA-65
+ * signature only while HashedAccounts is switched on, and only for accounts the v2 genesis
+ * carried over: each has a permanent record in `HashedAccounts.MlDsaAccounts` whose descriptor
+ * is [version 2, algorithm 11]. Other accounts would be refused (BadProof), so the wallet
+ * stops before asking for a signature.
+ */
+export async function legacySigning(client: SiltClient, address: string): Promise<LegacySigning> {
   const rt = await client.runtime()
-  const ir = rt.metadataIr() as { pallets: { name: string; constants?: { name: string }[] }[] }
-  return ir.pallets.some(
-    (p) => p.name === "HashedAccounts" && p.constants?.some((c) => c.name === "LegacyMlDsaEnabled")
-  )
+  const [enabled, record] = await Promise.all([
+    client.storage<boolean>("AdminUtils", "HashedAccountsEnabled").catch(() => null),
+    client.call<string | null>("state_getStorage", [
+      toHex(rt.storageKey("HashedAccounts", "MlDsaAccounts", [address])),
+    ]),
+  ])
+  if (enabled !== true) return "disabled"
+  return record?.startsWith("0x020b") ? "ready" : "not-migrated"
 }

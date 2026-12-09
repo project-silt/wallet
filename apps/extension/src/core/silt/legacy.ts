@@ -5,11 +5,15 @@
 // SHA-384("silt-ml-dsa-65-account-v9\0" || public key)[0..32], shown as an SS58 prefix-42
 // address. The v2 genesis keeps every v1 account ID, so the address and balance stay the same.
 //
-// On v2, a legacy account signs the v2 signing payload under the context
-// "silt-v2/legacy-mldsa65/v1" and carries its full public key so the runtime can check the
-// ID (silt/V2-MIGRATION.md section 6). The v2 runtime accepts this once its legacy signer lands.
+// On v2, a migrated v1 account signs with ML-DSA profile 11 (silt/V2-MIGRATION.md section 6).
+// Its signer address is a 2,058-byte header (account, version 2, algorithm 11, generation 0, the
+// full public key and its commitment) followed by an ML-DSA-65 signature, under the FIPS 204
+// context "silt-v2/legacy-mldsa65/v1", over "bittensor/ms/v2/transaction" || header || the full
+// (call, extensions, implicit) payload. The extrinsic carries it as Address::Raw with a constant
+// Ed25519 carrier signature. Only accounts the v2 genesis carried over may sign this way.
 
 import { sha384 } from "@noble/hashes/sha2.js"
+import { shake256 } from "@noble/hashes/sha3.js"
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js"
 import { encodeAddress } from "@polkadot/util-crypto"
 
@@ -31,12 +35,60 @@ export const legacyAccountId = (publicKey: Uint8Array): Uint8Array => {
 export const legacyAddress = (seed: Uint8Array): string =>
   encodeAddress(legacyAccountId(legacyPublicKey(seed)), 42)
 
-/** Sign a v2 payload with a legacy key. Returns the signature and the public key it needs. */
-export const legacySign = (seed: Uint8Array, payload: Uint8Array) => {
+const enc = (text: string) => new TextEncoder().encode(text)
+const concat = (...parts: Uint8Array[]) => {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
+  let at = 0
+  for (const p of parts) {
+    out.set(p, at)
+    at += p.length
+  }
+  return out
+}
+
+export const LEGACY_VERSION = 2
+export const LEGACY_ALGORITHM = 11
+const KEY_DOMAIN = enc("bittensor/ms/v2/key")
+// The commitment reuses the native profile's key hash, whose [version, algorithm] bytes are the
+// constant [2, 4] whatever the signing profile.
+const COMMITMENT_TAG = new Uint8Array([2, 4])
+const TRANSACTION_DOMAIN = enc("bittensor/ms/v2/transaction")
+export const LEGACY_SIGNATURE_LEN = 3309
+export const LEGACY_HEADER_LEN = 32 + 1 + 1 + 8 + 1952 + 64
+export const LEGACY_SIGNER_ADDRESS_LEN = LEGACY_HEADER_LEN + LEGACY_SIGNATURE_LEN
+
+export const legacyCommitment = (publicKey: Uint8Array): Uint8Array =>
+  shake256(concat(KEY_DOMAIN, COMMITMENT_TAG, publicKey), { dkLen: 64 })
+
+/** account || version || algorithm || generation (u64 LE, 0) || public key || commitment */
+export const legacyHeader = (publicKey: Uint8Array): Uint8Array =>
+  concat(
+    legacyAccountId(publicKey),
+    new Uint8Array([LEGACY_VERSION, LEGACY_ALGORITHM]),
+    new Uint8Array(8),
+    publicKey,
+    legacyCommitment(publicKey)
+  )
+
+/**
+ * Sign a v2 transaction payload (call || extensions || implicit, never hashed) with a legacy
+ * key. Returns the 5,367-byte signer address that goes into the extrinsic as Address::Raw.
+ * `deterministic` is for test vectors only; the wallet signs hedged (FIPS 204 default).
+ */
+export const legacySignTransaction = (
+  seed: Uint8Array,
+  payload: Uint8Array,
+  deterministic = false
+): Uint8Array => {
   const { secretKey, publicKey } = ml_dsa65.keygen(seed)
   try {
-    const signature = ml_dsa65.sign(payload, secretKey, { context: LEGACY_V2_CONTEXT })
-    return { signature, publicKey }
+    const header = legacyHeader(publicKey)
+    const signature = ml_dsa65.sign(concat(TRANSACTION_DOMAIN, header, payload), secretKey, {
+      context: LEGACY_V2_CONTEXT,
+      ...(deterministic ? { extraEntropy: false } : {}),
+    })
+    if (signature.length !== LEGACY_SIGNATURE_LEN) throw new Error("Unexpected ML-DSA-65 signature")
+    return concat(header, signature)
   } finally {
     secretKey.fill(0)
   }

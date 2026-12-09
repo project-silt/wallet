@@ -5,7 +5,7 @@ import type { Account } from "@talismn/keyring"
 import { api } from "../api"
 import type { SiltClient, TxOutcome } from "./chain/client"
 import { fromHex, toHex } from "./chain/client"
-import { assembleTx, type PreparedTx, prepareTx, type SiltCall } from "./chain/tx"
+import { assembleLegacyTx, assembleTx, type PreparedTx, prepareTx, type SiltCall } from "./chain/tx"
 import { recordActivity } from "./settings"
 
 export type Review = { tx: PreparedTx; call: SiltCall; summary: string }
@@ -35,7 +35,10 @@ export async function signAndSubmit(
     generation: "0",
     summary: r.summary,
   })
-  const [xt, hash] = await assembleTx(client, tx, fromHex(signature))
+  const [xt, hash] =
+    account.curve === "silt-legacy-mldsa65"
+      ? assembleLegacyTx(tx, fromHex(signature))
+      : await assembleTx(client, tx, fromHex(signature))
   const outcome = await client.submitAndWatch(xt, hash)
   await recordActivity(account.address, {
     hash: outcome.hash,

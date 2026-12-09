@@ -12,7 +12,12 @@ For people and agents working on the wallet. The README covers what it does and 
 
 - v2 accounts use HashedAccounts profile 5 (registration-free, fixed key, generation 0). Profile 4 (rotating) would need an on-chain registration and a sponsor's deposit before first use. The chain must have `AdminUtils.HashedAccountsEnabled = true`.
 - Signing: the background signs `call ++ extra ++ additional` (never blake2-shortened). A v2 signature is the 5,367-byte authorization envelope; the extrinsic uses `signature_version` 8 and is about 5.5 KB.
-- Legacy accounts sign with context `silt-v2/legacy-mldsa65/v1`. The runtime does not verify these yet; the wallet checks the runtime metadata for `HashedAccounts.LegacyMlDsaEnabled` and keeps legacy signing off until it appears. Adjust `legacySigningAvailable` in `src/ui/silt/chain/reads.ts` if the runtime exposes it differently.
+- Legacy accounts sign with ML-DSA profile 11 (silt-subtensor `silt/V2-MIGRATION.md` section 6):
+  - The signer address is a 2,058-byte header followed by a 3,309-byte ML-DSA-65 signature: 5,367 bytes in all. The header is account ‖ version 2 ‖ algorithm 11 ‖ generation (u64 LE, 0) ‖ public key ‖ SHAKE256-64(`"bittensor/ms/v2/key"` ‖ `02 04` ‖ public key).
+  - The signature covers `"bittensor/ms/v2/transaction"` ‖ header ‖ `call ++ extra ++ additional`, under the FIPS 204 context `silt-v2/legacy-mldsa65/v1`.
+  - The extrinsic is v4 signed, with `MultiAddress::Raw(signer address)` and an Ed25519 carrier signature of 64 bytes of `0x4d`, followed by the extensions and the call (`assembleLegacyTx` in `src/ui/silt/chain/tx.ts`).
+  - The wallet enables signing only when `AdminUtils.HashedAccountsEnabled` is true and the account has a genesis legacy record (`HashedAccounts.MlDsaAccounts` starting `02 0b`); see `legacySigning` in `src/ui/silt/chain/reads.ts`.
+  - The format matches siltcli v2 (`sdk/python/silt/legacy.py`). The vector test pins both.
 - 3.x backup files: `{type:"silt-wallet", version:1, kdf: PBKDF2-SHA256 600,000, cipher: AES-256-GCM}`, AAD `["silt-wallet",1,"ML-DSA-65",account,address]`, backup password of at least 12 characters. Import and export are both supported.
 
 ## Chain reads and calls

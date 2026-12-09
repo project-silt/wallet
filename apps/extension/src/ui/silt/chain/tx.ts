@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Build, fee-check and sign Silt v2 transactions. Signing itself happens in the background
 // (the key never reaches the page); the page only builds the exact bytes to sign.
+import { blake2b } from "@noble/hashes/blake2.js"
 import { concatBytes, fromHex, type SiltClient, toHex } from "./client"
 
 export type SiltCall = { pallet: string; name: string; params: Record<string, unknown> }
@@ -14,6 +15,8 @@ export type PreparedTx = {
   call: Uint8Array
   callHex: `0x${string}`
   payload: Uint8Array
+  /** SCALE transaction extensions (era, nonce, tip, metadata mode): the payload's middle part */
+  extra: Uint8Array
   era: { period: number; current: number }
   nonce: number
   /** fee estimate in grains of SILT (9 decimals) */
@@ -54,7 +57,7 @@ export async function prepareTx(
   ) as [Uint8Array, Uint8Array]
   const payload = concatBytes(call, extra, additional)
   const fee = await estimateFee(client, call)
-  return { call, callHex: toHex(call), payload, era, nonce, fee, signer }
+  return { call, callHex: toHex(call), payload, extra, era, nonce, fee, signer }
 }
 
 /**
@@ -97,6 +100,46 @@ export async function assembleTx(
     null,
     false
   ) as [Uint8Array, Uint8Array]
+}
+
+/** SCALE compact integer. */
+export function compact(n: number): Uint8Array {
+  if (n < 1 << 6) return new Uint8Array([n << 2])
+  if (n < 1 << 14) return new Uint8Array([((n << 2) | 1) & 0xff, n >> 6])
+  if (n < 1 << 30) {
+    const v = (n << 2) | 2
+    return new Uint8Array([v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff])
+  }
+  throw new Error("compact length too large")
+}
+
+/** MultiAddress::Raw, the address variant that carries a legacy signer address. */
+const MULTIADDRESS_RAW = 2
+/** The MultiSignature next to a raw ML-DSA signer address: Ed25519, 64 bytes of 0x4d. */
+const CARRIER_SIGNATURE = concatBytes(new Uint8Array([0]), new Uint8Array(64).fill(0x4d))
+const LEGACY_SIGNER_ADDRESS_LEN = 5367
+
+/**
+ * A signed v4 extrinsic for a migrated Silt v1 account (silt/V2-MIGRATION.md section 6):
+ * Address::Raw(signer address), the Ed25519 carrier signature, the extensions, then the call.
+ * Returns [extrinsic, blake2-256 hash].
+ */
+export function assembleLegacyTx(
+  tx: PreparedTx,
+  signerAddress: Uint8Array
+): [Uint8Array, Uint8Array] {
+  if (signerAddress.length !== LEGACY_SIGNER_ADDRESS_LEN)
+    throw new Error("A legacy signer address is 5,367 bytes")
+  const body = concatBytes(
+    new Uint8Array([0x84, MULTIADDRESS_RAW]),
+    compact(LEGACY_SIGNER_ADDRESS_LEN),
+    signerAddress,
+    CARRIER_SIGNATURE,
+    tx.extra,
+    tx.call
+  )
+  const xt = concatBytes(compact(body.length), body)
+  return [xt, blake2b(xt, { dkLen: 32 })]
 }
 
 /** Check that the account can pay: fees are paid in SILT only (DESIGN.md). */

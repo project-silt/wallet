@@ -61,6 +61,7 @@
     "build:prod": "BUILD_TYPE=production wxt zip",
     "build:analyze": "wxt build --analyze",
     "test": "vitest run",
+    "test:silt": "vitest run --config vitest.silt.config.ts",
     "test:watch": "vitest",
     "clean": "rm -rf dist .wxt node_modules coverage",
     "typecheck": "tsc --noEmit"

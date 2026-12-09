@@ -5,7 +5,12 @@ import { entropyToMnemonic, isValidMnemonic, mnemonicToEntropy } from "@talismn/
 import { genericAsyncSubscription } from "../../handlers/subscriptions"
 import { ExtensionHandler } from "../../libs/Handler"
 import { v2Address, v2Sign } from "../../silt/keys"
-import { legacyAddress, legacySign, openLegacyBackup, sealLegacyBackup } from "../../silt/legacy"
+import {
+  legacyAddress,
+  legacySignTransaction,
+  openLegacyBackup,
+  sealLegacyBackup,
+} from "../../silt/legacy"
 import type { MessageTypes, RequestTypes, ResponseType } from "../../types"
 import type { Port } from "../../types/base"
 import { appStore } from "../app/store.app"
@@ -98,8 +103,9 @@ export default class AccountsHandler extends ExtensionHandler {
     const secret = await keyringStore.getAccountSecretKey(account.address, password)
     try {
       if (account.curve === "silt-legacy-mldsa65") {
-        const { signature } = legacySign(secret, bytes)
-        return { curve: account.curve, signature: toHex(signature) }
+        // The whole 5,367-byte signer address (header + signature); see legacy.ts.
+        const signerAddress = legacySignTransaction(secret, bytes)
+        return { curve: account.curve, signature: toHex(signerAddress) }
       }
       const signature = await v2Sign(entropyToMnemonic(secret), bytes, BigInt(generation ?? "0"))
       return { curve: account.curve, signature: toHex(signature) }

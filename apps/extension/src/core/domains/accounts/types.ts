@@ -30,7 +30,10 @@ export type SiltSignRequest = {
 }
 
 export type SiltSignResponse = {
-  /** hex signature bytes ready for the extrinsic encoder */
+  /**
+   * hex signature bytes ready for the extrinsic encoder. For silt-legacy-mldsa65 this is the
+   * full 5,367-byte legacy signer address, which goes into the extrinsic as Address::Raw.
+   */
   signature: `0x${string}`
   curve: SiltCurve
 }

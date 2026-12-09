@@ -296,7 +296,6 @@ export function ReviewPanel({
 }) {
   const { data: client } = useClient()
   const { data: balance } = useBalance(account.address)
-  const legacy = useLegacySigning()
   const [prepared, setPrepared] = useState<Review>()
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -310,12 +309,15 @@ export function ReviewPanel({
   }, [client, account, draft])
 
   const isLegacy = account.type === "keypair" && account.curve === "silt-legacy-mldsa65"
+  const legacy = useLegacySigning(account.address, isLegacy)
   const cannotSign =
     account.type !== "keypair"
       ? "This address is watch-only. Add the account's recovery phrase to sign."
-      : isLegacy && legacy.data === false
-        ? "Legacy Silt Wallet 3.x accounts can't sign on Silt v2 yet. The v2 runtime adds legacy ML-DSA signatures in a later upgrade. Your balance is safe and shows here meanwhile."
-        : null
+      : isLegacy && legacy.data === "disabled"
+        ? "This network doesn't accept Silt v1 account signatures (HashedAccounts is off). Check that you're connected to Silt v2."
+        : isLegacy && legacy.data === "not-migrated"
+          ? "This Silt v1 account wasn't carried over to Silt v2, so its v1 key can't sign here. Only accounts that held SILT, a pending mining reward or a bond at block 400,000 were carried over."
+          : null
   const short =
     prepared && balance ? feeShortfall(balance.free, prepared.tx.fee, draft.spendSilt ?? 0n) : 0n
 

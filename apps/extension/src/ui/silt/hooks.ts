@@ -138,5 +138,10 @@ export const useHotkeys = (netuid?: number) =>
 export const useSeat = (address?: string) =>
   useChainQuery("seat", [address], (c) => reads.seatOf(c, address!), !!address)
 export const useConsensus = () => useChainQuery("consensus", [], (c) => reads.consensus(c))
-export const useLegacySigning = () =>
-  useChainQuery("legacySigning", [], (c) => reads.legacySigningAvailable(c))
+export const useLegacySigning = (address?: string, isLegacy = false) =>
+  useChainQuery(
+    "legacySigning",
+    [address],
+    (c) => reads.legacySigning(c, address!),
+    !!address && isLegacy
+  )
