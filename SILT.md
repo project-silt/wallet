@@ -53,7 +53,10 @@ For people and agents working on the wallet. The README covers what it does and 
 | Subnets | `SubtensorModule.NetworksAdded`, `TokenSymbol`, `SubnetIdentitiesV3` |
 | Validators to stake to | `SubtensorModule.TotalHotkeyAlpha(hotkey, netuid)` |
 | Book, last price, my offers | `OrderBookRuntimeApi.book / last_price / offers_of`; constants `OfferDeposit`, `MinOfferAmount` |
-| Calls | `Balances.transfer_keep_alive`, `SubtensorModule.transfer_alpha / stake_alpha / unstake_alpha`, `OrderBook.place_offer / cancel_offer` |
+| Staking | `Staking.Bonded`, `Ledger`, `Payee`, `Nominators`, `Validators`, `ActiveEra`, `ErasStakersOverview/Paged`, `ErasRewardPoints`, `ErasValidatorReward`, `ErasValidatorPrefs`, `ClaimedRewards`, Silt's `UnbondedInEra` and `ValidatorUnbondFrom`; `Session.Validators` |
+| Auto-buy | `AutoBuy.Plans`; constants `BuyWindow`, `MaxPremium`. The screen hides when the runtime has no `AutoBuy` |
+| Subnet burn | `SubnetRegistrationRuntimeApi.get_network_registration_cost` |
+| Calls | `Balances.transfer_keep_alive`, `SubtensorModule.transfer_alpha / stake_alpha / unstake_alpha`, `OrderBook.place_offer / cancel_offer`, `Staking.bond / bond_extra / nominate / unbond / withdraw_unbonded / chill / set_payee / payout_stakers(_by_page)`, `AutoBuy.set_plan` |
 
 Prices are exact fractions `n/d` (u32 each), SILT per alpha; both tokens have 9 decimals. A buy without a validator goes to the account's auto-stake hotkey, otherwise it stays free. An unfilled remainder rests on the book with a refundable deposit.
 
@@ -72,3 +75,11 @@ Settings → Network holds the node (`wss://`, or `ws://` only for this computer
 ## Rehearsal
 
 `rehearsal/` runs the built extension against a private dev node. See its README.
+
+## Previews (D7)
+
+`ReviewPanel` composes the call, decodes those bytes with `Runtime.decodeCall`, and shows `describeCall` (`src/ui/silt/chain/describe.ts`). The caller's own summary is never shown as the description. Unknown calls are listed raw and the Sign button stays off. `describe.test.ts` composes every call with the Silt v2 runtime metadata (`chain/fixtures/npos-metadata.scale.gz`, spec 500 from a `silt-npos-single` dev chain) and pins the wording.
+
+## dApp connection (D8)
+
+See `WALLET-DAPP-API.md`. Page world script → isolated bridge → background (`src/core/domains/dapp/service.ts`) → a wallet window (`screens/Dapp.tsx`). The origin always comes from `port.sender`. Connected sites are in `chrome.storage.local` under `siltSites`.
