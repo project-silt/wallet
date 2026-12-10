@@ -15,5 +15,8 @@ docker rm -f silt-wallet-v2-devnode
 | Script | Does |
 | --- | --- |
 | `fresh.sh` | starts the dev node with temporary state, turns on HashedAccounts, runs the siltcli role tests, seeds bids and asks on subnet 2 |
-| `shots.ts` | setup, create account, network, funding from //Alice, buy, limit sell, cancel, unstake, stake, send SILT and alpha, seat bond, legacy and watch accounts, activity, settings, lock and unlock; fails on any page error |
+| `shots.ts` | setup, create account, network, funding from //Alice, buy, limit sell, cancel, unstake, stake, send SILT and alpha, legacy and watch accounts, activity, settings, lock and unlock; fails on any page error |
+| `npos.sh` | starts a short-lived Silt v2 NPoS dev chain (`silt-npos-single`, fast runtime) on 127.0.0.1:29981 from the `silt-tn-bin` volume; only while no heavy Rust build runs |
+| `staking.ts` | D11 on that chain: bond and nominate, rewards and payout, instant unstake, auto-buy, and a siltapp-style order through the dApp API to final |
+| `dapp.ts` | the dApp connection from a test page: connect, accounts, network, every refusal code, a decoded review, InsufficientFee, revoke |
 | `devtx.ts`, `enable.ts`, `seed.ts`, `state.ts` | dev-only helpers (sr25519 //Alice signing, chain state dump) |

@@ -118,7 +118,7 @@ const startEra = chain.activeEra
 for (let i = 0; i < 40 && (await stakingChain(client)).activeEra < startEra + 2; i++)
   await sleep(3000)
 await tab.reload()
-await tab.getByRole("button", { name: "Rewards" }).click()
+await tab.getByRole("tab", { name: "Rewards" }).click()
 await settle(tab, /SILT/, 60_000)
 await shot(tab, "rewards")
 const payout = tab.getByRole("button", { name: "Pay out" }).first()
@@ -131,7 +131,7 @@ if (await payout.count()) {
 
 // ---- instant unstake ----
 const before = (await siltBalance(client, address)).free
-await tab.getByRole("button", { name: "Unstake" }).first().click()
+await tab.getByRole("tab", { name: "Unstake" }).click()
 await tab.getByLabel("Unstake").fill("10")
 await tab.getByRole("button", { name: "Review", exact: true }).click()
 await confirm(tab, "Unstake 10 SILT")
@@ -161,7 +161,7 @@ const netuid = Number(Array.isArray(added) ? added[0] : Object.values(added ?? {
 await devSend(alice, { pallet: "SubtensorModule", name: "start_call", params: { netuid } })
 
 // ---- auto-buy plan ----
-const auto = tab.getByRole("button", { name: "Auto-buy" })
+const auto = tab.getByRole("tab", { name: "Auto-buy" })
 if (await auto.count()) {
   await auto.click()
   await tab.getByRole("button", { name: /Add a subnet/ }).click()

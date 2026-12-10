@@ -1,5 +1,4 @@
 // Drive Silt Wallet v2 against the private dev node with throwaway wallets and screenshot every screen.
-import { execFileSync } from "node:child_process"
 import { randomBytes } from "node:crypto"
 import { mkdirSync, rmSync } from "node:fs"
 import { entropyToMnemonic } from "../node_modules/@scure/bip39/index.js"
@@ -160,6 +159,7 @@ await shot(tab, "portfolio-with-alpha")
 
 // ---- unstake some alpha to free, then stake part of it back ----
 await tab.goto(url("dashboard.html#/stake"))
+await tab.getByRole("tab", { name: "Alpha" }).click()
 await tab.getByRole("tab", { name: "Unstake" }).click()
 await tab.getByLabel("Subnet").selectOption("2")
 await tab.getByLabel("Amount (β)").fill("0.03")
@@ -202,56 +202,9 @@ await tab.getByRole("button", { name: "Confirm and sign" }).click()
 await settle(tab, "Done. The transaction is in a block.", 90_000)
 await tab.getByRole("button", { name: "Close" }).click()
 
-// ---- seat: key and proof of possession come from the node ----
-await tab.goto(url("dashboard.html#/seat"))
-await settle(tab, "Consensus seat")
-await shot(tab, "seat-before")
-const node = ["exec", "silt-wallet-v2-devnode", "/n/node-subtensor"]
-const ks = ["-d", `/tmp/wallet-seat-${Date.now()}`, "--chain", "dev"]
-const gen = execFileSync("docker", [...node, "seat-key", "generate", ...ks], { encoding: "utf8" })
-const keyHash = gen
-  .split("\n")
-  .find((l) => l.startsWith("key_hash"))!
-  .split(/\s+/)
-  .pop()!
-const pub = gen
-  .split("\n")
-  .find((l) => l.startsWith("public"))!
-  .split(/\s+/)
-  .pop()!
-const genesis = await client.genesisHash()
-const pop = execFileSync(
-  "docker",
-  [
-    ...node,
-    "seat-key",
-    "sign-pop",
-    "--key-hash",
-    keyHash,
-    "--account",
-    address,
-    "--genesis",
-    genesis,
-    ...ks,
-  ],
-  { encoding: "utf8" }
-).trim()
-await tab.getByLabel("Key hash (optional, fills the command)").fill(keyHash)
-await tab.getByLabel("Seat public key (1952-byte ML-DSA-65, hex)").fill(pub)
-await tab.getByLabel("Proof of possession (3309 bytes, hex)").fill(pop)
-await shot(tab, "seat-bond-form")
-await tab.getByRole("button", { name: "Review bond" }).click()
-await tab.waitForTimeout(1500)
-await shot(tab, "seat-bond-review")
-await tab.getByRole("button", { name: "Confirm and sign" }).click()
-await settle(tab, "Done. The transaction is in a block.", 90_000)
-await tab.getByRole("button", { name: "Close" }).click()
-await settle(tab, /Your seat #\d+/)
-await shot(tab, "seat-bonded")
-
 // ---- activity ----
 await tab.goto(url("dashboard.html#/activity"))
-await settle(tab, "Bond a consensus seat")
+await settle(tab, /^Send /)
 await shot(tab, "activity-from-this-wallet")
 
 // ---- accounts: import a legacy phrase, watch a mainnet address ----
@@ -259,7 +212,7 @@ const legacyWords = entropyToMnemonic(randomBytes(32), wordlist)
 await tab.goto(url("dashboard.html#/accounts/add"))
 await shot(tab, "account-add-new")
 await tab.getByRole("tab", { name: "Import" }).click()
-await tab.getByRole("tab", { name: "Legacy phrase" }).click()
+await tab.getByRole("tab", { name: "Silt v1 phrase" }).click()
 await tab.getByLabel("Recovery phrase").fill(legacyWords)
 await tab.getByLabel("Name").fill("Legacy test (3.x)")
 await tab.getByRole("button", { name: "Check" }).click()
@@ -319,11 +272,10 @@ await popup.setViewportSize({ width: 400, height: 600 })
 for (const [route, name, wait] of [
   ["#/", "popup-portfolio", "Subnet 2"],
   ["#/trade", "popup-trade", "Last trade"],
-  ["#/stake", "popup-stake", "Staked with"],
+  ["#/stake", "popup-stake", "Alpha"],
   ["#/activity", "popup-activity", "Activity"],
   ["#/send", "popup-send", "Asset"],
   ["#/receive", "popup-receive", "Copy address"],
-  ["#/seat", "popup-seat", "Your seat"],
   ["#/settings", "popup-more", "Accounts"],
   ["#/accounts", "popup-accounts", "Test wallet"],
   ["#/about", "popup-about", "Built on Talisman"],
