@@ -8,8 +8,6 @@ export type SiltCall = { pallet: string; name: string; params: Record<string, un
 
 /** ML-DSA-65 registration-free profile, bittensor-core signature_version 8. */
 export const SIGNATURE_VERSION_MLDSA65_FIXED = 8
-/** sr25519, used only by dev-chain fixtures (//Alice). */
-export const SIGNATURE_VERSION_SR25519 = 1
 
 export type PreparedTx = {
   call: Uint8Array

@@ -99,6 +99,9 @@ export default class AccountsHandler extends ExtensionHandler {
     const account = await keyringStore.getAccount(address)
     if (account?.type !== "keypair")
       throw new Error("Choose an account that holds its key. Watch-only addresses cannot sign.")
+    // Silt v2 refuses sr25519, ed25519 and ecdsa signers from genesis: sign only with ML-DSA.
+    if (account.curve !== "silt-mldsa65" && account.curve !== "silt-legacy-mldsa65")
+      throw new Error("Silt v2 accepts only ML-DSA signatures. This account can't sign.")
     const bytes = fromHex(payload)
     const secret = await keyringStore.getAccountSecretKey(account.address, password)
     try {

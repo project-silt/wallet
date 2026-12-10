@@ -33,11 +33,13 @@ For people and agents working on the wallet. The README covers what it does and 
 | Legacy (3.x / siltcli v1) | `silt-legacy-mldsa65` | the 32-byte ML-DSA-65 seed (the 24 words encode it directly) | SHA-384(`"silt-ml-dsa-65-account-v9\0"` ‖ public key)[0..32], SS58 prefix 42 |
 | Watch-only | (none) | nothing | any SS58 address |
 
+- No sr25519, ed25519 or ecdsa accounts. Silt v2 refuses those signers from genesis, so the wallet can't create, import or sign with them: the keyring accepts only the two curves above, and a 3.x backup holding an sr25519 key is refused. Rotating ML-DSA-65 and Falcon accounts, which the chain also accepts, are planned for 4.1.
+
 - v2 accounts use HashedAccounts profile 5 (registration-free, fixed key, generation 0). Profile 4 (rotating) would need an on-chain registration and a sponsor's deposit before first use. The chain must have `AdminUtils.HashedAccountsEnabled = true`.
 - Signing: the background signs `call ++ extra ++ additional` (never blake2-shortened). A v2 signature is the 5,367-byte authorization envelope; the extrinsic uses `signature_version` 8 and is about 5.5 KB.
 - Legacy accounts sign with ML-DSA profile 11 (silt-subtensor `silt/V2-MIGRATION.md` section 6):
-  - The signer address is a 2,058-byte header followed by a 3,309-byte ML-DSA-65 signature: 5,367 bytes in all. The header is account ‖ version 2 ‖ algorithm 11 ‖ generation (u64 LE, 0) ‖ public key ‖ SHAKE256-64(`"bittensor/ms/v2/key"` ‖ `02 04` ‖ public key).
-  - The signature covers `"bittensor/ms/v2/transaction"` ‖ header ‖ `call ++ extra ++ additional`, under the FIPS 204 context `silt-v2/legacy-mldsa65/v1`.
+  - The signer address is a 2,058-byte header followed by a 3,309-byte ML-DSA-65 signature: 5,367 bytes in all. The header is account ‖ version 2 ‖ algorithm 11 ‖ generation (u64 LE, 0) ‖ public key ‖ SHAKE256-64(`"silt/ms/v2/key"` ‖ `02 04` ‖ public key).
+  - The signature covers `"silt/ms/v2/transaction"` ‖ header ‖ `call ++ extra ++ additional`, under the FIPS 204 context `silt-v2/legacy-mldsa65/v1`.
   - The extrinsic is v4 signed, with `MultiAddress::Raw(signer address)` and an Ed25519 carrier signature of 64 bytes of `0x4d`, followed by the extensions and the call (`assembleLegacyTx` in `src/ui/silt/chain/tx.ts`).
   - The wallet enables signing only when `AdminUtils.HashedAccountsEnabled` is true and the account has a genesis legacy record (`HashedAccounts.MlDsaAccounts` starting `02 0b`); see `legacySigning` in `src/ui/silt/chain/reads.ts`.
   - The format matches siltcli v2 (`sdk/python/silt/legacy.py`). The vector test pins both.
