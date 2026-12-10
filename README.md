@@ -6,7 +6,7 @@ Version 2 (package version 4.0) targets the Silt v2 chain, the Subtensor-based c
 
 ## What it does
 
-- **Accounts.** Create a Silt v2 account (24-word recovery phrase, ML-DSA-65). Import a v2 phrase, a legacy Silt Wallet 3.x / siltcli v1 phrase, or a 3.x encrypted backup file. Watch any address. Show a recovery phrase or export a 3.x backup behind your password. An address book keeps named addresses to send to.
+- **Accounts.** Create a Silt v2 account (24-word recovery phrase, ML-DSA-65). Import a v2 phrase, a legacy Silt Wallet 3.x / siltcli v1 phrase, or a 3.x encrypted backup file. Watch any address. Show a recovery phrase or export a 3.x backup behind your password. The import screen warns: “If you've used this phrase on any other chain (Bittensor, Polkadot, an exchange), create a new one for Silt instead.” An address book keeps named addresses to send to.
 - **Portfolio.** SILT (free, and held by staking or open offers), and alpha per subnet split into staked and free. Alpha is valued at the order book's last trade price, read from the chain. There are no third-party price feeds.
 - **Send and receive.** Send SILT or free alpha. Receive with a QR code.
 - **Stake SILT.** Nominate up to 16 validators (commission, self-stake, total backing, active or waiting), add to your stake, change where rewards go, and unstake. Nominators are never slashed and unstake at once; SILT unstaked during an era earns nothing for that era. Rewards per era are shown as the chain pays them, with a Pay out button for unpaid eras.

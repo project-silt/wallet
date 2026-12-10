@@ -348,16 +348,22 @@ export function ImportAccount({ onDone }: { onDone: () => void }) {
           </Field>
         </>
       ) : (
-        <Field label="Recovery phrase">
-          <textarea
-            value={phrase}
-            onChange={(e) => setPhrase(e.target.value)}
-            rows={4}
-            spellCheck={false}
-            className="w-full rounded-xl border border-line bg-second p-3 font-mono text-text text-xs outline-none focus:border-accent"
-            placeholder="24 words separated by spaces"
-          />
-        </Field>
+        <>
+          <Banner kind="warn">
+            If you've used this phrase on any other chain (Bittensor, Polkadot, an exchange), create
+            a new one for Silt instead.
+          </Banner>
+          <Field label="Recovery phrase">
+            <textarea
+              value={phrase}
+              onChange={(e) => setPhrase(e.target.value)}
+              rows={4}
+              spellCheck={false}
+              className="w-full rounded-xl border border-line bg-second p-3 font-mono text-text text-xs outline-none focus:border-accent"
+              placeholder="24 words separated by spaces"
+            />
+          </Field>
+        </>
       )}
       <Field label="Name">
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Silt account" />

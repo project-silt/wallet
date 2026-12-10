@@ -9,6 +9,7 @@ For people and agents working on the wallet. The README covers what it does and 
 **In:**
 - Networks: Silt v2 mainnet and the Silt v2 testnet, plus any node the user enters (dev). Nothing else.
 - Accounts: create a v2 account (24 words), import words, import a Silt v1 (3.x or siltcli) account, export a backup, watch-only addresses. A v1 account keeps the same address on v2.
+  - The phrase import screen warns: “If you've used this phrase on any other chain (Bittensor, Polkadot, an exchange), create a new one for Silt instead.”
 - SILT and alpha: balances (free and staked alpha per subnet), send, receive, fee in SILT, address book.
 - Staking (NPoS): bond, nominate validators, instant unstake, rewards per era, validator details (commission, self-stake, total backing).
 - Auto-buy settings: hidden behind a flag until the chain ships `AutoBuy` (plan task A7).
