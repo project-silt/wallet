@@ -201,6 +201,7 @@ export function SiltStaking() {
   const [draft, setDraft] = useState<ActionDraft>()
   /** a second transaction to offer after the first succeeds */
   const [then, setThen] = useState<ActionDraft>()
+  const [stepTwo, setStepTwo] = useState(false)
 
   const s = me.data
   const targets =
@@ -234,17 +235,22 @@ export function SiltStaking() {
             Step 1 of 2. After this, you'll review the second step.
           </p>
         )}
+        {stepTwo && <p className="text-sub text-xs">Step 1 is done. Step 2 of 2:</p>}
         <ReviewPanel
+          // A new draft is a new review: step 2 must not inherit step 1's result.
+          key={`${draft.call.pallet}.${draft.call.name}`}
           account={account}
           draft={draft}
           onClose={() => {
             setDraft(undefined)
             setThen(undefined)
+            setStepTwo(false)
           }}
           onDone={(o) => {
             if (o.ok && then) {
               setDraft(then)
               setThen(undefined)
+              setStepTwo(true)
             } else {
               setAmount("")
               if (o.ok) setPicked(undefined)
