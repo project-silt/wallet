@@ -29,3 +29,13 @@ test("staking and auto-buy calls encode and describe", () => {
     expect(d.known, `${c.pallet}.${c.name}`).toBe(true)
   }
 })
+
+test("reward-bearing exposure after an instant unstake (pallet-staking reward_bearing)", async () => {
+  const { rewardBearing } = await import("./staking")
+  const G = 1_000_000_000n
+  expect(rewardBearing(50n * G, null)).toBe(50n * G)
+  // bonded 51.43, unstaked 10 → 41.43 of 51.43 still earns
+  expect(rewardBearing(51_428_571_410n, [51_428_571_410n, 41_428_571_410n])).toBe(41428571385n)
+  expect(rewardBearing(5n * G, [0n, 2n * G])).toBe(2n * G)
+  expect(rewardBearing(5n * G, [10n * G, 0n])).toBe(0n)
+})

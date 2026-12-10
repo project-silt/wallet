@@ -6,6 +6,28 @@ import { toBig } from "./units"
 
 const PERBILL = 1_000_000_000n
 
+/**
+ * Silt's UnbondedInEra entry: (bond before the first instant unstake in the era, lowest bond in
+ * the era). Payout counts `exposure × lowest ÷ before` (pallet-staking `reward_bearing`).
+ */
+type Unbonded = [unknown, unknown] | null
+const unbondedAmount = (u: Unbonded) => (u ? toBig(u[0]) - toBig(u[1]) : 0n)
+export function rewardBearing(exposure: bigint, u: Unbonded): bigint {
+  if (!u) return exposure
+  const before = toBig(u[0])
+  const lowest = toBig(u[1])
+  if (before === 0n) return exposure < lowest ? exposure : lowest
+  // Perbill::from_rational(lowest, before) * exposure, rounded down like the chain
+  const parts = (lowest * PERBILL) / before
+  // Perbill × value rounds to the nearest, ties down
+  const x = exposure * parts
+  const q = x / PERBILL
+  return (x % PERBILL) * 2n > PERBILL ? q + 1n : q
+}
+
+/** A map key's params: single-key maps decode to the bare key, multi-key maps to an array. */
+const keyOf = (k: unknown) => (Array.isArray(k) ? k[0] : k)
+
 const variantName = (v: unknown) =>
   typeof v === "string" ? v : v && typeof v === "object" ? Object.keys(v)[0] : String(v)
 
@@ -95,7 +117,7 @@ export async function stakingAccount(
     client.storage<{ targets: unknown[] }>("Staking", "Nominators", [stash]),
     has(client, "Staking", "Validators", [stash]),
     client.storage<unknown>("Staking", "ValidatorUnbondFrom", [stash]),
-    client.storage<unknown>("Staking", "UnbondedInEra", [activeEra, stash]),
+    client.storage<Unbonded>("Staking", "UnbondedInEra", [activeEra, stash]),
   ])
   const payeeKind = payee == null ? null : variantName(payee)
   return {
@@ -119,7 +141,7 @@ export async function stakingAccount(
     targets: nominations ? nominations.targets.map((t) => String(t)) : null,
     validating,
     slowUnbond: validating || (unbondFrom != null && Number(unbondFrom) > activeEra),
-    unbondedThisEra: toBig(unbonded),
+    unbondedThisEra: unbondedAmount(unbonded),
   }
 }
 
@@ -151,12 +173,12 @@ export async function validators(client: SiltClient, activeEra: number): Promise
       activeEra,
     ]),
   ])
-  const controllerOf = new Map(bonded.map(([k, v]) => [String(k[0]), String(v)]))
-  const activeOf = new Map(ledgers.map(([k, v]) => [String(k[0]), toBig(v.active)]))
+  const controllerOf = new Map(bonded.map(([k, v]) => [String(keyOf(k)), String(v)]))
+  const activeOf = new Map(ledgers.map(([k, v]) => [String(keyOf(k)), toBig(v.active)]))
   const bond = (stash: string) => activeOf.get(controllerOf.get(stash) ?? stash) ?? 0n
   const backing = new Map<string, { total: bigint; count: number }>()
   for (const [k, n] of nominators) {
-    const amount = bond(String(k[0]))
+    const amount = bond(String(keyOf(k)))
     for (const t of n.targets ?? []) {
       const b = backing.get(String(t)) ?? { total: 0n, count: 0 }
       backing.set(String(t), { total: b.total + amount, count: b.count + 1 })
@@ -166,7 +188,7 @@ export async function validators(client: SiltClient, activeEra: number): Promise
   const pointsOf = new Map(pairs(points?.individual))
   return candidates
     .map(([k, prefs]) => {
-      const stash = String(k[0])
+      const stash = String(keyOf(k))
       const self = bond(stash)
       const b = backing.get(stash) ?? { total: 0n, count: 0 }
       return {
@@ -217,7 +239,7 @@ export async function eraRewards(
         client.storage<{ total: unknown; individual: unknown }>("Staking", "ErasRewardPoints", [
           era,
         ]),
-        client.storage<unknown>("Staking", "UnbondedInEra", [era, stash]),
+        client.storage<Unbonded>("Staking", "UnbondedInEra", [era, stash]),
       ])
       const total = toBig(reward)
       const totalPoints = BigInt(Number(points?.total ?? 0))
@@ -255,9 +277,7 @@ export async function eraRewards(
             )
             const me = paged?.others.find((o) => String(o.who) === stash)
             if (me) {
-              let exposure = toBig(me.value) - toBig(unbonded)
-              if (exposure < 0n) exposure = 0n
-              mine = (rest * exposure) / exposureTotal
+              mine = (rest * rewardBearing(toBig(me.value), unbonded)) / exposureTotal
               page = i
               break
             }

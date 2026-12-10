@@ -47,8 +47,11 @@ export function AutoBuy() {
       <ReviewPanel
         account={account}
         draft={draft}
-        onClose={() => setDraft(undefined)}
-        onDone={(o) => o.ok && setRows(undefined)}
+        onClose={() => {
+          // Reload the form from the chain only after the result has been seen.
+          setDraft(undefined)
+          setRows(undefined)
+        }}
       />
     )
 

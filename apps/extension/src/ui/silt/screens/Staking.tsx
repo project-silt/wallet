@@ -204,8 +204,11 @@ export function SiltStaking() {
   const [stepTwo, setStepTwo] = useState(false)
 
   const s = me.data
+  const activeSet = validators.data?.filter((v) => v.active).map((v) => v.stash) ?? []
   const targets =
-    picked ?? s?.targets ?? validators.data?.filter((v) => v.active).map((v) => v.stash) ?? []
+    picked ??
+    s?.targets ??
+    (activeSet.length ? activeSet : (validators.data ?? []).slice(0, 1).map((v) => v.stash))
   const rewards = useEraRewards(
     account?.address,
     s ? [...(s.targets ?? []), ...(s.validating ? [s.stash] : [])] : undefined,

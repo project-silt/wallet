@@ -401,7 +401,7 @@ export function ReviewPanel({
       {described ? (
         described.lines.map(([k, v]) => (
           <Row key={`${k}|${v}`} label={k}>
-            <span className="break-all">{v}</span>
+            <span className="text-right [overflow-wrap:anywhere]">{v}</span>
           </Row>
         ))
       ) : !error ? (
