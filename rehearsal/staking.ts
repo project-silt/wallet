@@ -43,7 +43,12 @@ const ctx: BrowserContext = await chromium.launchPersistentContext(PROFILE, {
   executablePath: process.env.CHROMIUM,
   headless: true,
   args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
-  viewport: { width: 1180, height: 900 },
+  viewport: process.env.VIEWPORT
+    ? {
+        width: Number(process.env.VIEWPORT.split("x")[0]),
+        height: Number(process.env.VIEWPORT.split("x")[1]),
+      }
+    : { width: 1180, height: 900 },
 })
 let [sw] = ctx.serviceWorkers()
 sw ??= await ctx.waitForEvent("serviceworker")
