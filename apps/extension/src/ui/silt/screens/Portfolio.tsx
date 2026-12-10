@@ -196,7 +196,7 @@ export function Portfolio({ frame }: { frame: string }) {
               <span className="text-[11px] text-sub">
                 {balance.data.reserved > 0n ? (
                   <>
-                    Held: <Amount grains={balance.data.reserved} unit="" hide={hide} /> (seat bond,
+                    Held: <Amount grains={balance.data.reserved} unit="" hide={hide} /> (open
                     offers)
                   </>
                 ) : (

@@ -135,9 +135,6 @@ export const useOffers = (address?: string) =>
 export const useMarketRules = () => useChainQuery("marketRules", [], (c) => reads.marketRules(c))
 export const useHotkeys = (netuid?: number) =>
   useChainQuery("hotkeys", [netuid], (c) => reads.subnetHotkeys(c, netuid!), netuid !== undefined)
-export const useSeat = (address?: string) =>
-  useChainQuery("seat", [address], (c) => reads.seatOf(c, address!), !!address)
-export const useConsensus = () => useChainQuery("consensus", [], (c) => reads.consensus(c))
 export const useLegacySigning = (address?: string, isLegacy = false) =>
   useChainQuery(
     "legacySigning",

@@ -79,7 +79,7 @@ export function Onboarding({ hasPassword, done }: { hasPassword: boolean; done: 
   if (!intent)
     return (
       <div className="flex flex-col gap-3 p-6">
-        <Brand subtitle="Hold SILT and subnet alpha, stake, trade on the order book and bond a seat. Every account signs with ML-DSA-65." />
+        <Brand subtitle="Hold SILT and subnet alpha, stake, nominate validators and trade on the order book. Every account signs with ML-DSA-65." />
         <Button onClick={() => setIntent("create")}>Create a new account</Button>
         <Button kind="secondary" onClick={() => setIntent("import")}>
           I already have a Silt account

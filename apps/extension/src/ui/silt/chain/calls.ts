@@ -55,30 +55,3 @@ export const cancelOffer = (offerId: bigint): SiltCall => ({
   name: "cancel_offer",
   params: { offer_id: offerId },
 })
-
-const ML_DSA65_PUBLIC = 1952
-const ML_DSA65_SIGNATURE = 3309
-const SIGNATURE_HEAD = 2048
-
-const hexBytes = (text: string, length: number, what: string) => {
-  const clean = text.trim().replace(/^0x/i, "")
-  if (!/^[0-9a-f]*$/i.test(clean) || clean.length !== length * 2)
-    throw new Error(`The ${what} should be ${length} bytes of hex (${length * 2} characters)`)
-  return Uint8Array.from(clean.match(/../g) ?? [], (b) => Number.parseInt(b, 16))
-}
-
-/** Bond 10 SILT, permanently, for one consensus seat. Key and proof come from the node. */
-export const bondSeat = (publicKeyHex: string, popHex: string): SiltCall => {
-  const pub = hexBytes(publicKeyHex, ML_DSA65_PUBLIC, "seat public key")
-  const pop = hexBytes(popHex, ML_DSA65_SIGNATURE, "proof of possession")
-  const hex = (b: Uint8Array) =>
-    `0x${Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("")}`
-  return {
-    pallet: "Seats",
-    name: "bond_seat",
-    params: {
-      key: { scheme: 0, public: hex(pub) },
-      pop: { head: hex(pop.subarray(0, SIGNATURE_HEAD)), tail: hex(pop.subarray(SIGNATURE_HEAD)) },
-    },
-  }
-}

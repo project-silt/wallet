@@ -216,7 +216,6 @@ export function Settings({ frame }: { frame: string }) {
             ["/accounts", "Accounts"],
             ["/send", "Send"],
             ["/receive", "Receive"],
-            ["/seat", "Consensus seat"],
             ["/about", "About Silt Wallet"],
           ].map(([to, label]) => (
             <button

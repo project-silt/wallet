@@ -1,6 +1,6 @@
 # Silt Wallet
 
-A Silt-only browser wallet: SILT and subnet alpha, staking, the order book and consensus seats. Accounts sign with ML-DSA-65. Based on Talisman Wallet v3.7.1 (GPL-3.0-or-later).
+A Silt-only browser wallet: SILT and subnet alpha, staking (nominating validators), the order book and auto-buy. Accounts sign with ML-DSA-65. Based on Talisman Wallet v3.7.1 (GPL-3.0-or-later).
 
 ## Network and permissions
 

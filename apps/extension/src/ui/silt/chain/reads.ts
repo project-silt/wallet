@@ -170,52 +170,6 @@ export async function subnetHotkeys(
     .sort((a, b) => (b.stake > a.stake ? 1 : -1))
 }
 
-export type SeatStatus = {
-  id: number
-  owner: string
-  status: string
-  keyGen: number
-  bondedAt: number
-  missedLedSlots: number
-  missedVoteSets: number
-}
-
-export async function seatOf(client: SiltClient, address: string): Promise<SeatStatus | null> {
-  const id = await client.storage<number>("Seats", "SeatOf", [address])
-  if (id === null || id === undefined) return null
-  const raw = await client.storage<Record<string, unknown>>("Seats", "Seats", [Number(id)])
-  if (!raw) return null
-  const status = typeof raw.status === "string" ? raw.status : Object.keys(raw.status as object)[0]
-  return {
-    id: Number(id),
-    owner: String(raw.owner),
-    status,
-    keyGen: Number(raw.key_gen ?? 0),
-    bondedAt: Number(raw.bonded_at ?? 0),
-    missedLedSlots: Number(raw.missed_led_slots ?? 0),
-    missedVoteSets: Number(raw.missed_vote_sets ?? 0),
-  }
-}
-
-export type Consensus = { eligible: number; seats: number; epoch: number; bond: bigint }
-
-export async function consensus(client: SiltClient): Promise<Consensus> {
-  const [eligible, next, clock, bond] = await Promise.all([
-    client.storage<number>("Seats", "EligibleCount"),
-    client.storage<number>("Seats", "NextSeatId"),
-    client
-      .runtimeApi<{ current_epoch: unknown }>("SiltConsensusApi", "clock", [])
-      .catch(() => null),
-    client.constant("Seats", "SeatBond"),
-  ])
-  return {
-    eligible: Number(eligible ?? 0),
-    seats: Number(next ?? 0),
-    epoch: Number(clock?.current_epoch ?? 0),
-    bond: toBig(bond),
-  }
-}
-
 export type LegacySigning = "ready" | "disabled" | "not-migrated"
 
 /**

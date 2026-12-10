@@ -10,7 +10,6 @@ import { Activity } from "./screens/Activity"
 import { Onboarding, Unlock } from "./screens/Onboarding"
 import { Portfolio } from "./screens/Portfolio"
 import { Receive } from "./screens/Receive"
-import { Seat } from "./screens/Seat"
 import { Send } from "./screens/Send"
 import { Settings } from "./screens/Settings"
 import { Stake } from "./screens/Stake"
@@ -33,7 +32,6 @@ const SIDE: [string, string][] = [
   ["/receive", "Receive"],
   ["/stake", "Stake"],
   ["/trade", "Trade"],
-  ["/seat", "Seat"],
   ["/activity", "Activity"],
   ["/accounts", "Accounts"],
   ["/settings", "Settings"],
@@ -173,7 +171,6 @@ export function SiltApp({ frame }: { frame: Frame }) {
         <Route path="/receive" element={<Receive />} />
         <Route path="/stake" element={<Stake />} />
         <Route path="/trade" element={<Trade />} />
-        <Route path="/seat" element={<Seat />} />
         <Route path="/activity" element={<Activity />} />
         <Route path="/accounts" element={<Accounts />} />
         <Route path="/accounts/add" element={<AccountAdd />} />
