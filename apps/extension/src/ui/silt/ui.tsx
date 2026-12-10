@@ -312,6 +312,11 @@ export type ActionDraft = {
   /** @deprecated not shown: the review describes the decoded call instead */
   lines?: [string, ReactNode][]
   spendSilt?: bigint
+  /**
+   * The `silt_…` receiving address the user typed, shown beside the decoded SS58 account the
+   * call pays (D3). The wallet's own input, never a site's.
+   */
+  receiving?: string
 }
 
 /**
@@ -407,6 +412,13 @@ export function ReviewPanel({
       ) : !error ? (
         <Spinner />
       ) : null}
+      {draft.receiving && (
+        <Row label="Receiving address">
+          <span className="text-right font-mono text-xs [overflow-wrap:anywhere]">
+            {draft.receiving}
+          </span>
+        </Row>
+      )}
       <Row label="From">{account.name}</Row>
       <Row label="Network fee">
         {prepared ? (

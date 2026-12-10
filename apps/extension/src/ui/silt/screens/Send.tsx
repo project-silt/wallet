@@ -159,24 +159,6 @@ export function Send() {
             return
           }
           const dest = payee.account
-          const toLines: [string, React.ReactNode][] = [
-            [
-              "To",
-              <span key="t" className="font-mono text-xs">
-                {dest}
-              </span>,
-            ],
-            ...(payee.receiving
-              ? ([
-                  [
-                    "Receiving address",
-                    <span key="r" className="font-mono text-xs">
-                      {payee.receiving}
-                    </span>,
-                  ],
-                ] as [string, React.ReactNode][])
-              : []),
-          ]
           if (dest === account.address) {
             setError("That is this account's own address.")
             return
@@ -187,16 +169,13 @@ export function Send() {
               ? {
                   call: transferSilt(dest, value),
                   summary: `Send ${formatAmount(value)} SILT to ${shorten(dest)}`,
-                  lines: [["Send", <Amount key="a" grains={value} unit="SILT" />], ...toLines],
                   spendSilt: value,
+                  receiving: payee.receiving,
                 }
               : {
                   call: transferAlpha(dest, netuid, value),
                   summary: `Send ${formatAmount(value)} ${symbol} (SN${netuid}) to ${shorten(dest)}`,
-                  lines: [
-                    ["Send", <Amount key="a" grains={value} unit={`${symbol} SN${netuid}`} />],
-                    ...toLines,
-                  ],
+                  receiving: payee.receiving,
                 }
           )
         }}

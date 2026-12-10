@@ -3,7 +3,7 @@
 // wallet. Fails on any failed check or page error.
 //
 //   ./npos.sh && EP=ws://127.0.0.1:29981 CHROMIUM=… node staking.ts
-import { mkdirSync, rmSync } from "node:fs"
+import { mkdirSync, readFileSync, rmSync } from "node:fs"
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { type BrowserContext, chromium, type Page } from "../node_modules/playwright-core/index.mjs"
@@ -102,6 +102,51 @@ const confirm = async (page: Page, title: string | RegExp) => {
   await settle(page, title)
   await page.getByRole("button", { name: "Confirm and sign" }).click()
   await settle(page, "Done. The transaction is in a block.", 90_000)
+}
+
+// ---- pay a silt_ receiving address (D3): silt/npos ML-DSA vector, decoded by the wallet ----
+{
+  const RECEIVING =
+    "silt_AgQHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHR47Q4qOeF2M"
+  const {
+    default: init,
+    decodeReceivingAddress,
+    Keypair: K,
+  } = (await import("../apps/extension/src/vendor/bittensor-core/bittensor_core_wasm.js")) as any
+  await init({
+    module_or_path: readFileSync(
+      new URL("../apps/extension/public/bittensor_core_wasm_bg.wasm", import.meta.url)
+    ),
+  })
+  const payee = K.fromHashedDescriptor(decodeReceivingAddress(RECEIVING), 42).ss58Address as string
+  const before = (await siltBalance(client, payee)).free
+  await tab.goto(url("dashboard.html#/send"))
+  await tab.getByLabel("To").fill(RECEIVING)
+  await tab.getByLabel("Amount").fill("2")
+  await tab.getByRole("button", { name: "Review", exact: true }).click()
+  await settle(tab, payee)
+  check(
+    "the review shows the silt_ address beside its account",
+    (await tab.getByText(RECEIVING).count()) > 0
+  )
+  await shot(tab, "send-silt-address-review")
+  await tab.getByRole("button", { name: "Confirm and sign" }).click()
+  await settle(tab, "Done. The transaction is in a block.", 90_000)
+  await tab.getByRole("button", { name: "Close" }).click()
+  const after = (await siltBalance(client, payee)).free
+  check("a silt_ address is paid at its account", after - before === 2n * G, {
+    payee,
+    before,
+    after,
+  })
+  await tab.goto(url("dashboard.html#/send"))
+  await tab.getByLabel("To").fill(`tao_${RECEIVING.slice(5)}`)
+  await tab.getByLabel("Amount").fill("1")
+  await tab.getByRole("button", { name: "Review", exact: true }).click()
+  check(
+    "a tao_ address is refused",
+    (await tab.getByText("That is a Bittensor address").count()) > 0
+  )
 }
 
 // ---- bond, then nominate ----

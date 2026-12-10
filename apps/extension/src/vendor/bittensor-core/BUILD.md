@@ -1,5 +1,28 @@
 # BUILD: bittensor-core-wasm with ML-DSA-65 (web + nodejs)
 
+## Current build (Dec 10, 2026): silt/npos 920cbecbf
+
+Built by W1 from `silt/npos` commit `920cbecbf`, which is `8c1bc8935` plus this folder's
+`keys.rs` (wallet commit `e0315c9`). The recipe is the one below, with the source taken from
+`silt/npos` instead of `silt-subtensor-cli`: `--locked`, rustc 1.89.0, wasm-bindgen 0.2.104,
+no wasm-opt. Neither `.wasm` contains `bittensor/` or `tao_`.
+
+| file | sha256 |
+|---|---|
+| `bittensor_core_wasm.js` (web) | `d5b10d328c37d1f5df576ac05755836a44122a8b13686b4ac05aa4d68a379d6b` |
+| `bittensor_core_wasm.d.ts` (web) | `a88ede2ab4fcfe35dda106a8ffcfe48b8db82a710f696292f053c091b199dfbf` |
+| `public/bittensor_core_wasm_bg.wasm` (web) | `28827747577a35c77b9d5486ba7642276338fc00bdebc058a66409780b38b5c8` |
+| node build `bittensor_core_wasm_bg.wasm` (not vendored) | `5e44f18d2c417cca7eb3c562ae36a3546cbfbb1dcac4bf629d2929f5b7ab31a0` |
+
+W1's checks are in `sdk/bittensor-core-wasm/tests/silt_checks.mjs`. They cover smoke.mjs, a
+fixed ML-DSA-65 envelope, rotating generation 1, `decodeReceivingAddress` (accepts `silt_`;
+refuses `tao_`/`bth1_`/`bth2_`/`SILT_`, whitespace and a bad checksum), Falcon 9–12, and loading
+the web build. The wallet's own checks: `test:silt`, plus `rehearsal/staking.ts` (15/15),
+`legacy-live.ts` (5/5) and `dapp.ts` (17/17) on a `silt-npos-single` chain built from `c2beebd9d`.
+
+The Dec 8 build described below is history.
+
+
 ## Versions
 - Source: a copy of `/Users/leehall/Documents/ChatGPT/silt-subtensor-cli`, made 2026-12-08 from its working tree (including uncommitted changes) without `target/`, `.venv`, `node_modules`, `.git` or `__pycache__`. It is at `/Users/leehall/.claude/jobs/2f616ca1/tmp/corewasm/src`, with the `keys.rs` patch from CHANGES.md applied.
 - Docker image: `silt-subtensor-toolchain:1.89`. rustc 1.89.0 (29483883e 2025-08-04), cargo 1.89.0, target `wasm32-unknown-unknown`.
