@@ -44,7 +44,9 @@ function NetworkCard() {
         hint={
           draft.id === "mainnet" && !draft.endpoint
             ? "The public Silt v2 node is published with the v2 genesis. Enter a node you trust meanwhile."
-            : undefined
+            : draft.id === "testnet" && !draft.endpoint
+              ? "The public testnet node is being set up. Enter a testnet node address meanwhile."
+              : undefined
         }
       >
         <Input

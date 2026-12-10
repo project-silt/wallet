@@ -3,7 +3,7 @@
 // transactions this wallet sent (Silt v2 has no public indexer yet).
 
 export type Network = {
-  id: "mainnet" | "local" | "custom"
+  id: "mainnet" | "testnet" | "local" | "custom"
   name: string
   /** WebSocket JSON-RPC endpoint of a Silt v2 node */
   endpoint: string
@@ -24,6 +24,15 @@ export const PRESETS: Network[] = [
     genesis: null,
     history: "https://rpc.siltnetwork.org/history/v1",
     explorer: "https://siltapp.io",
+  },
+  {
+    id: "testnet",
+    name: "Silt testnet (v2)",
+    // Filled in when the public testnet RPC is published (plan task B4/B7).
+    endpoint: "",
+    genesis: null,
+    history: "https://rpc.siltnetwork.org/history/v1",
+    explorer: "https://testnet.siltapp.io",
   },
   {
     id: "local",
