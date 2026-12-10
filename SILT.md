@@ -2,6 +2,29 @@
 
 For people and agents working on the wallet. The README covers what it does and how to build it.
 
+## Scope of Silt Wallet v1 (frozen Dec 10, plan task D1)
+
+"Silt Wallet v1" in the launch plan is this wallet's first release for Silt v2 (ready Dec 13, live at block 400,001).
+
+**In:**
+- Networks: Silt v2 mainnet and the Silt v2 testnet, plus any node the user enters (dev). Nothing else.
+- Accounts: create a v2 account (24 words), import words, import a Silt v1 (3.x or siltcli) account, export a backup, watch-only addresses. A v1 account keeps the same address on v2.
+- SILT and alpha: balances (free and staked alpha per subnet), send, receive, fee in SILT, address book.
+- Staking (NPoS): bond, nominate validators, instant unstake, rewards per era, validator details (commission, self-stake, total backing).
+- Auto-buy settings: hidden behind a flag until the chain ships `AutoBuy` (plan task A7).
+- Alpha: stake and unstake to a subnet validator; subnets held with ticker and netuid.
+- Order book: buy, sell, cancel.
+- Plain-word preview of every call before signing. Calls the wallet can't decode are not signed.
+- dApp connection for siltapp: see `WALLET-DAPP-API.md`.
+- Chrome and Firefox builds.
+
+**Out:**
+- Other chains, EVM, NFTs, swaps, price feeds, hardware wallets and analytics (removed from the Talisman base).
+- Consensus seats. Silt v2 has no seats for users, so the seat-bonding screen is gone.
+- Running a validator from the wallet (session keys, `validate`). Validators use siltcli and their node.
+- The generic polkadot.js `signPayload`/`signRaw` for dApps (see `WALLET-DAPP-API.md`).
+- Paying fees in alpha. Fees are SILT only.
+
 ## Accounts and keys
 
 | Kind | Curve in the keyring | Secret stored | Address |
@@ -30,8 +53,7 @@ For people and agents working on the wallet. The README covers what it does and 
 | Subnets | `SubtensorModule.NetworksAdded`, `TokenSymbol`, `SubnetIdentitiesV3` |
 | Validators to stake to | `SubtensorModule.TotalHotkeyAlpha(hotkey, netuid)` |
 | Book, last price, my offers | `OrderBookRuntimeApi.book / last_price / offers_of`; constants `OfferDeposit`, `MinOfferAmount` |
-| Seats | `Seats.SeatOf`, `Seats.Seats`, `EligibleCount`, `NextSeatId`, constant `SeatBond`; `SiltConsensusApi.clock` |
-| Calls | `Balances.transfer_keep_alive`, `SubtensorModule.transfer_alpha / stake_alpha / unstake_alpha`, `OrderBook.place_offer / cancel_offer`, `Seats.bond_seat` |
+| Calls | `Balances.transfer_keep_alive`, `SubtensorModule.transfer_alpha / stake_alpha / unstake_alpha`, `OrderBook.place_offer / cancel_offer` |
 
 Prices are exact fractions `n/d` (u32 each), SILT per alpha; both tokens have 9 decimals. A buy without a validator goes to the account's auto-stake hotkey, otherwise it stays free. An unfilled remainder rests on the book with a refundable deposit.
 

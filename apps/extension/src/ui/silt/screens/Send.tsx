@@ -4,7 +4,7 @@ import { loadSiltCore } from "@common/siltCore"
 import { useMemo, useState } from "react"
 import { transferAlpha, transferSilt } from "../chain/calls"
 import { formatAmount, parseAmount } from "../chain/units"
-import { useBalance, useCurrentAccount, usePositions, useSubnets } from "../hooks"
+import { useAccounts, useBalance, useCurrentAccount, usePositions, useSubnets } from "../hooks"
 import {
   type ActionDraft,
   Amount,
@@ -17,6 +17,7 @@ import {
   Select,
   shorten,
 } from "../ui"
+import { saveContact } from "./AddressBook"
 
 export function Send() {
   const account = useCurrentAccount()
@@ -28,6 +29,9 @@ export function Send() {
   const [amount, setAmount] = useState("")
   const [error, setError] = useState<string>()
   const [draft, setDraft] = useState<ActionDraft>()
+  const [saveName, setSaveName] = useState("")
+  const known = (useAccounts() ?? []).filter((a) => a.address !== account?.address)
+  const toName = known.find((a) => a.address === to)?.name
 
   const netuid = asset === "silt" ? undefined : Number(asset)
   const position = positions.data?.find((p) => p.netuid === netuid)
@@ -65,14 +69,47 @@ export function Send() {
             ))}
         </Select>
       </Field>
-      <Field label="To" hint="A Silt address (starts with 5)">
+      <Field
+        label="To"
+        hint={toName ? `${toName}` : "A Silt address (starts with 5), or pick a saved one"}
+      >
         <Input
+          list="send-to"
           value={to}
           onChange={(e) => setTo(e.target.value.trim())}
           placeholder="5…"
           className="font-mono"
         />
+        <datalist id="send-to">
+          {known.map((a) => (
+            <option key={a.address} value={a.address}>
+              {a.type === "contact" ? a.name : `${a.name} (yours)`}
+            </option>
+          ))}
+        </datalist>
       </Field>
+      {to.length > 40 && !toName && (
+        <div className="flex gap-2">
+          <Input
+            value={saveName}
+            onChange={(e) => setSaveName(e.target.value)}
+            placeholder="Name, to save this address"
+          />
+          <Button
+            kind="secondary"
+            className="w-24 shrink-0"
+            disabled={!saveName.trim()}
+            onClick={() =>
+              saveContact(to, saveName).then(
+                () => setSaveName(""),
+                (e) => setError(e instanceof Error ? e.message : String(e))
+              )
+            }
+          >
+            Save
+          </Button>
+        </div>
+      )}
       <Field
         label="Amount"
         hint={

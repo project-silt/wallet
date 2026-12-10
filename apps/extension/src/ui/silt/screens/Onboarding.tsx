@@ -291,7 +291,10 @@ export function ImportAccount({ onDone }: { onDone: () => void }) {
         }
       : { source: "mnemonic" as const, mnemonic: phrase, name: name || "Silt account", curve }
 
-  useEffect(() => setPreview(undefined), [])
+  // A preview belongs to the exact words or file checked: editing them clears it, so Import
+  // always adds the address the user saw.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the inputs are the trigger
+  useEffect(() => setPreview(undefined), [kind, phrase, file, filePassword])
 
   return (
     <div className="flex flex-col gap-3">
@@ -301,7 +304,7 @@ export function ImportAccount({ onDone }: { onDone: () => void }) {
         onChange={setKind}
         options={[
           ["v2", "Silt v2 phrase"],
-          ["legacy-phrase", "Legacy phrase"],
+          ["legacy-phrase", "Silt v1 phrase"],
           ["legacy-file", "3.x backup file"],
         ]}
       />
@@ -362,6 +365,12 @@ export function ImportAccount({ onDone }: { onDone: () => void }) {
       {preview && (
         <Banner kind="info">
           Address: <span className="break-all font-mono">{preview}</span>
+          {kind !== "v2" && (
+            <span className="mt-1 block">
+              This is the same address you had on Silt v1. Silt v2 carried its balance over at block
+              400,000, and this wallet signs for it with your v1 key.
+            </span>
+          )}
         </Banner>
       )}
       {error && <Banner kind="error">{error}</Banner>}

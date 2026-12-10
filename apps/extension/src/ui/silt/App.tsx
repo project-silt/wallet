@@ -6,6 +6,7 @@ import { api } from "../api"
 import { useAccounts, useAuth, useOnboarded } from "./hooks"
 import { About } from "./screens/About"
 import { AccountAdd, Accounts } from "./screens/Accounts"
+import { AddressBook } from "./screens/AddressBook"
 import { Activity } from "./screens/Activity"
 import { Onboarding, Unlock } from "./screens/Onboarding"
 import { Portfolio } from "./screens/Portfolio"
@@ -34,6 +35,7 @@ const SIDE: [string, string][] = [
   ["/trade", "Trade"],
   ["/activity", "Activity"],
   ["/accounts", "Accounts"],
+  ["/contacts", "Address book"],
   ["/settings", "Settings"],
   ["/about", "About"],
 ]
@@ -174,6 +176,7 @@ export function SiltApp({ frame }: { frame: Frame }) {
         <Route path="/activity" element={<Activity />} />
         <Route path="/accounts" element={<Accounts />} />
         <Route path="/accounts/add" element={<AccountAdd />} />
+        <Route path="/contacts" element={<AddressBook />} />
         <Route path="/settings" element={<Settings frame={frame} />} />
         <Route path="/about" element={<About />} />
         <Route path="*" element={<Navigate to="/" replace />} />
