@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Send SILT or free alpha. Staked alpha must be unstaked first (Stake screen).
+
 import { loadSiltCore } from "@common/siltCore"
 import { useMemo, useState } from "react"
+import { type Payee, resolvePayee } from "../chain/address"
 import { transferAlpha, transferSilt } from "../chain/calls"
 import { formatAmount, parseAmount } from "../chain/units"
 import { useAccounts, useBalance, useCurrentAccount, usePositions, useSubnets } from "../hooks"
@@ -149,14 +151,33 @@ export function Send() {
         disabled={!to || !parsed || parsed > available}
         onClick={async () => {
           setError(undefined)
+          let payee: Payee
           try {
-            const core = await loadSiltCore()
-            core.ss58Decode(to)
-          } catch {
-            setError("That is not a Silt address.")
+            payee = resolvePayee(await loadSiltCore(), to)
+          } catch (e) {
+            setError((e as Error).message)
             return
           }
-          if (to === account.address) {
+          const dest = payee.account
+          const toLines: [string, React.ReactNode][] = [
+            [
+              "To",
+              <span key="t" className="font-mono text-xs">
+                {dest}
+              </span>,
+            ],
+            ...(payee.receiving
+              ? ([
+                  [
+                    "Receiving address",
+                    <span key="r" className="font-mono text-xs">
+                      {payee.receiving}
+                    </span>,
+                  ],
+                ] as [string, React.ReactNode][])
+              : []),
+          ]
+          if (dest === account.address) {
             setError("That is this account's own address.")
             return
           }
@@ -164,30 +185,17 @@ export function Send() {
           setDraft(
             netuid === undefined
               ? {
-                  call: transferSilt(to, value),
-                  summary: `Send ${formatAmount(value)} SILT to ${shorten(to)}`,
-                  lines: [
-                    ["Send", <Amount key="a" grains={value} unit="SILT" />],
-                    [
-                      "To",
-                      <span key="t" className="font-mono text-xs">
-                        {to}
-                      </span>,
-                    ],
-                  ],
+                  call: transferSilt(dest, value),
+                  summary: `Send ${formatAmount(value)} SILT to ${shorten(dest)}`,
+                  lines: [["Send", <Amount key="a" grains={value} unit="SILT" />], ...toLines],
                   spendSilt: value,
                 }
               : {
-                  call: transferAlpha(to, netuid, value),
-                  summary: `Send ${formatAmount(value)} ${symbol} (SN${netuid}) to ${shorten(to)}`,
+                  call: transferAlpha(dest, netuid, value),
+                  summary: `Send ${formatAmount(value)} ${symbol} (SN${netuid}) to ${shorten(dest)}`,
                   lines: [
                     ["Send", <Amount key="a" grains={value} unit={`${symbol} SN${netuid}`} />],
-                    [
-                      "To",
-                      <span key="t" className="font-mono text-xs">
-                        {to}
-                      </span>,
-                    ],
+                    ...toLines,
                   ],
                 }
           )

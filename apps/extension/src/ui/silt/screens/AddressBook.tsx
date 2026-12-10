@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Address book: named Silt addresses to send to. Stored as keyring "contact" entries, which hold
 // no key and never appear as the wallet's own accounts.
+
 import { loadSiltCore } from "@common/siltCore"
 import type { Account } from "@talismn/keyring"
 import { useState } from "react"
 import { api } from "../../api"
+import { resolvePayee } from "../chain/address"
 import { useAccounts } from "../hooks"
 import {
   Banner,
@@ -21,19 +23,19 @@ import {
 
 export const useContacts = () => (useAccounts() ?? []).filter((a) => a.type === "contact")
 
-/** Throws a plain message unless `address` is a Silt SS58 address. */
+/**
+ * The SS58 account for an SS58 or `silt_…` address. Throws a plain message otherwise
+ * (including for Bittensor `tao_`/`bth1_`/`bth2_` addresses).
+ */
 export async function checkAddress(address: string) {
-  try {
-    ;(await loadSiltCore()).ss58Decode(address.trim())
-  } catch {
-    throw new Error("That is not a Silt address.")
-  }
+  return resolvePayee(await loadSiltCore(), address).account
 }
 
+/** Contacts are stored by SS58 account; a `silt_` address is resolved to its account first. */
 export async function saveContact(address: string, name: string) {
-  await checkAddress(address)
+  const account = await checkAddress(address)
   if (!name.trim()) throw new Error("Enter a name")
-  await api.accountAddExternal({ type: "contact", address: address.trim(), name: name.trim() })
+  await api.accountAddExternal({ type: "contact", address: account, name: name.trim() })
 }
 
 function ContactRow({ contact }: { contact: Account }) {
