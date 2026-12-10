@@ -72,3 +72,12 @@ review
 .env.*
 !.env.sample
 /crypto/target/
+rehearsal/lib/
+rehearsal/screenshots/
+rehearsal/.chrome-profile/
+rehearsal/.core-node/
+rehearsal/.chrome-profile-dapp
+rehearsal/screenshots-dapp
+release/
+rehearsal/.chrome-profile-staking
+rehearsal/screenshots-staking

@@ -1,9 +1,5 @@
-import "@common/cryptoConfig"
-import "@common/enableAnyloggerLogsInDevelopment"
-import "@common/i18nConfig"
-import "@common/zodConfig"
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { renderSilt } from "@ui"
+import { SiltApp } from "@ui/silt/App"
 
-import { renderTalisman } from "@ui"
-import Onboarding from "@ui/apps/onboard"
-
-renderTalisman(<Onboarding />, { keepWalletUnlockedMode: "always" })
+renderSilt(<SiltApp frame="onboarding" />)

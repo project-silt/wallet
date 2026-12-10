@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Build the complete Talisman WXT application for the Silt localnet.
+// Build Silt Wallet v2 (a Silt-only build of Talisman v3.7.1) as an unpacked Chrome extension.
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import {
@@ -8,8 +8,8 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   readdirSync,
+  readFileSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -53,7 +53,7 @@ function inventory(folder) {
       if (stat.isDirectory()) visit(key)
       else if (stat.isFile())
         entries[key] = createHash("sha256").update(readFileSync(path)).digest("hex")
-      else throw new Error("Unexpected filesystem entry in wallet build: " + key)
+      else throw new Error(`Unexpected filesystem entry in wallet build: ${key}`)
     }
   }
   visit("")
@@ -70,27 +70,35 @@ if (output !== built && existsSync(output)) {
     throw new Error("Choose a new output directory or an unmodified Silt WXT build")
   }
 }
-if (!existsSync(join(root, ".papi/descriptors/dist/index.js"))) run(root, ["papi"])
 run(extension, ["wxt", "build"])
 for (const name of [
   "background.js",
   "onboarding.html",
   "popup.html",
   "dashboard.html",
-  "support.html",
+  "bittensor_core_wasm_bg.wasm",
 ]) {
-  if (!existsSync(join(built, name))) throw new Error("Missing upstream entrypoint: " + name)
-}
-if (environment.SILT_MAINNET_RPC || environment.SILT_TESTNET_RPC) {
-  for (const name of ["worker.js", "client.wasm", "wasm_exec.js", "GO-LICENSE.txt", "WEBSOCKET-LICENSE.txt"]) {
-    if (!existsSync(join(built, "silt-pq", name))) throw new Error("Missing wallet transport asset: " + name)
-  }
+  if (!existsSync(join(built, name))) throw new Error(`Missing upstream entrypoint: ${name}`)
 }
 const manifest = JSON.parse(readFileSync(join(built, "manifest.json"), "utf8"))
+// Website access is exactly the dApp bridge (WALLET-DAPP-API.md): two content scripts, on the
+// allowed sites only, one of them in the page's world. Anything more fails the build.
+const ALLOWED_MATCHES = [
+  "https://siltapp.io/*",
+  "https://testnet.siltapp.io/*",
+  "https://localnet.siltapp.io/*",
+  "http://127.0.0.1/*",
+  "http://localhost/*",
+]
+const scripts = manifest.content_scripts ?? []
+const sameSites = (m) =>
+  JSON.stringify([...(m ?? [])].sort()) === JSON.stringify([...ALLOWED_MATCHES].sort())
 if (
   manifest.name !== "Silt Wallet" ||
   manifest.background?.service_worker !== "background.js" ||
-  manifest.content_scripts ||
+  scripts.length !== 2 ||
+  !scripts.every((c) => sameSites(c.matches) && c.run_at === "document_start" && !c.all_frames) ||
+  scripts.filter((c) => c.world === "MAIN").length !== 1 ||
   manifest.web_accessible_resources ||
   manifest.key
 ) {
@@ -98,20 +106,19 @@ if (
 }
 cpSync(join(root, "LICENSE"), join(built, "LICENSE"))
 cpSync(join(root, "SILT-NOTICE"), join(built, "SILT-NOTICE"))
-for (const name of ["SILT-APACHE-2.0", "SILT-CHAIN-NOTICE", "SILT-CRYPTO-LICENSES.txt", "THIRD-PARTY-LICENSES.json", "SILT-PACKAGE-NOTICES.txt"]) {
-  if (!existsSync(join(built, name))) throw new Error("Missing Silt wallet notice: " + name)
+for (const name of ["SILT-APACHE-2.0", "THIRD-PARTY-LICENSES.json"]) {
+  if (!existsSync(join(built, name))) throw new Error(`Missing Silt wallet notice: ${name}`)
 }
-execFileSync(process.execPath, [join(root, "scripts/check-silt-sanitizer.mjs"), built, "--expect-absent"], { stdio: "inherit" })
 writeFileSync(
   join(built, marker),
-  JSON.stringify(
+  `${JSON.stringify(
     {
       upstream: "125ff52b45a3be8d57707cf7980b4ac8f08866f5",
       files: inventory(built),
     },
     null,
     2
-  ) + "\n"
+  )}\n`
 )
 
 if (output !== built) {

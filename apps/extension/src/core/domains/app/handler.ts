@@ -3,24 +3,19 @@ import { assert } from "@polkadot/util"
 import { sleep } from "@talismn/util"
 import { BehaviorSubject } from "rxjs"
 import { genericSubscription } from "../../handlers/subscriptions"
-import { talismanAnalytics } from "../../libs/Analytics"
 import { ExtensionHandler } from "../../libs/Handler"
-import { requestStore } from "../../libs/requests/store"
 import { windowManager } from "../../libs/WindowManager"
 import type { MessageTypes, RequestTypes, ResponseType } from "../../types"
 import type { Port } from "../../types/base"
-import { authenticateLegacyMethod } from "../accounts/legacy"
 import { keyringStore } from "../keyring/store"
 import type { PasswordStoreData } from "./store.password"
 import type {
-  AnalyticsCaptureRequest,
   ChangePasswordStatusUpdate,
   ChangePasswordStatusUpdateType,
   LoggedinType,
   RequestLogin,
   RequestOnboardCreatePassword,
   RequestRoute,
-  SendFundsOpenRequest,
 } from "./types"
 import { ChangePasswordStatusUpdateStatus } from "./types"
 
@@ -48,7 +43,6 @@ export default class AppHandler extends ExtensionHandler {
 
     this.stores.password.setPassword(transformedPw)
     await this.stores.password.set({ isTrimmed: false, isHashed: true, salt, secret, check })
-    talismanAnalytics.capture("password created")
 
     return true
   }
@@ -62,15 +56,12 @@ export default class AppHandler extends ExtensionHandler {
         const transformedPassword = await this.stores.password.transformPassword(pass)
 
         // attempt to log in via the legacy method
-        authenticateLegacyMethod(transformedPassword)
 
         // we can now set up the auth secret
         this.stores.password.setPassword(transformedPassword)
         await this.stores.password.setupAuthSecret(transformedPassword)
-        talismanAnalytics.capture("authenticate", { method: "legacy" })
       } else {
         await this.stores.password.authenticate(pass)
-        talismanAnalytics.capture("authenticate", { method: "new" })
       }
       // start the autolock timer
       this.stores.settings
@@ -173,8 +164,6 @@ export default class AppHandler extends ExtensionHandler {
   private async resetWallet() {
     await keyringStore.reset()
     await this.stores.password.reset()
-    await this.stores.sites.clear()
-    await this.stores.accountsCatalog.clear()
     await this.stores.app.set({ onboarded: "FALSE" })
     await windowManager.openOnboarding()
 
@@ -184,23 +173,6 @@ export default class AppHandler extends ExtensionHandler {
   private async dashboardOpen({ route }: RequestRoute): Promise<boolean> {
     if (!(await this.stores.app.getIsOnboarded())) return this.onboardOpen()
     return windowManager.openDashboard({ route })
-  }
-
-  private async openSendFunds({
-    from,
-    tokenId,
-    tokenSymbol,
-    to,
-  }: SendFundsOpenRequest): Promise<boolean> {
-    const params = new URLSearchParams()
-    if (from) params.append("from", from)
-    if (tokenId) params.append("tokenId", tokenId)
-    // tokenId takes precedence over tokenSymbol
-    if (!tokenId && tokenSymbol) params.append("tokenSymbol", tokenSymbol)
-    if (to) params.append("to", to)
-    await windowManager.popupOpen(`#/send?${params.toString()}`)
-
-    return true
   }
 
   private async onboardOpen(): Promise<boolean> {
@@ -269,24 +241,8 @@ export default class AppHandler extends ExtensionHandler {
       case "pri(app.promptLogin)":
         return this.promptLogin()
 
-      case "pri(app.sendFunds.open)":
-        return this.openSendFunds(request as RequestTypes["pri(app.sendFunds.open)"])
-
-      case "pri(app.analyticsCapture)": {
-        const { eventName, options } = request as AnalyticsCaptureRequest
-        talismanAnalytics.capture(eventName, options)
-        return true
-      }
-
-      case "pri(app.phishing.addException)": {
-        throw new Error("Website connections are disabled in Silt Wallet.")
-      }
-
       case "pri(app.resetWallet)":
         return this.resetWallet()
-
-      case "pri(app.requests)":
-        return requestStore.subscribe(id, port)
 
       default:
         throw new Error(`Unable to handle message of type ${type}`)

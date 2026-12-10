@@ -1,41 +1,18 @@
 <!doctype html>
-<html lang="en" class="popup scrollable scrollable-800">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="/favicon.svg" />
+    <link rel="icon" href="/silt.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#121212" />
-    <meta name="description" content="Silt accounts, staking and subnet markets" />
-    <link rel="apple-touch-icon" href="/favicon128x128-prod.png" />
+    <meta name="theme-color" content="#101614" />
+    <meta name="description" content="Silt Wallet: SILT, subnet alpha, staking, the order book and seats" />
     <title>Silt Wallet</title>
-    <meta name="google" content="notranslate" />
     <style>
-      html,
-      body {
-        /* prevents bg flickering on page load */
-        background: #121212;
-      }
-
-      /* Keep the toolbar popup's preferred size and fit smaller extension windows. */
-      html {
-        width: 400px;
-        height: 600px;
-        overflow: hidden;
-      }
-      html.standalone-popup {
-        max-width: 100vw;
-        max-height: 100dvh;
-      }
-      body, #root {
-        width: min(400px, 100vw);
-        height: min(600px, 100dvh);
-        margin: 0;
-        overflow: hidden;
-      }
+      html, body { background: #101614; }
+      html, body, #root { width: 400px; height: 600px; margin: 0; overflow: hidden; } html.tab, html.tab body, html.tab #root { width: 100%; height: 100vh; }
     </style>
   </head>
-
-  <body class="notranslate">
+  <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
     <script type="module" src="./main.tsx"></script>

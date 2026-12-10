@@ -1,6 +1,0 @@
-Silt browser wallet cryptography
-Copyright 2026 Silt contributors
-
-The original Silt source in this directory is licensed under Apache-2.0.
-Third-party Rust dependency notices accompany the browser signer in
-apps/extension/public/SILT-CRYPTO-LICENSES.txt.

@@ -12,10 +12,6 @@ import {
   zip,
 } from "rxjs"
 
-import { createSubscription, unsubscribe } from "../handlers/subscriptions"
-import type { MessageTypesWithSubscriptions, MessageTypesWithSubscriptionsById } from "../types"
-import type { Port, RequestIdOnly } from "../types/base"
-
 // biome-ignore lint/suspicious/noExplicitAny: legacy
 export interface Store<T extends { [index: string]: any }> {
   get(): Promise<T>
@@ -243,50 +239,4 @@ class StorageProvider<T extends { [index: string]: any }> implements Store<T> {
   }
 }
 
-class SubscribableStorageProvider<
-  // biome-ignore lint/suspicious/noExplicitAny: legacy
-  T extends { [index: string]: any },
-  SubscribeAllMessage extends MessageTypesWithSubscriptions,
-> extends StorageProvider<T> {
-  public subscribe(id: string, port: Port, unsubscribeCallback?: () => void): boolean {
-    const cb = createSubscription<SubscribeAllMessage>(id, port)
-
-    const subscription = this.observable.subscribe(cb)
-
-    port.onDisconnect.addListener((): void => {
-      unsubscribe(id)
-      subscription.unsubscribe()
-      if (unsubscribeCallback) unsubscribeCallback()
-    })
-
-    return true
-  }
-}
-
-class SubscribableByIdStorageProvider<
-  // biome-ignore lint/suspicious/noExplicitAny: legacy
-  T extends { [index: string]: any },
-  SubscribeAllMessage extends MessageTypesWithSubscriptions,
-  SubscribeByIdMessage extends MessageTypesWithSubscriptionsById,
-> extends SubscribableStorageProvider<T, SubscribeAllMessage> {
-  public subscribeById(
-    id: string,
-    port: Port,
-    request: RequestIdOnly,
-    unsubscribeCallback?: () => void
-  ): boolean {
-    const cb = createSubscription<SubscribeByIdMessage>(id, port)
-
-    const subscription = this.observable.subscribe((data) => cb(data[request.id]))
-
-    port.onDisconnect.addListener((): void => {
-      unsubscribe(id)
-      subscription.unsubscribe()
-      if (unsubscribeCallback) unsubscribeCallback()
-    })
-
-    return true
-  }
-}
-
-export { StorageProvider, SubscribableByIdStorageProvider, SubscribableStorageProvider }
+export { StorageProvider }

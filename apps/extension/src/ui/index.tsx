@@ -1,72 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 import "@ui/styles/styles.css"
 
-import { Subscribe } from "@react-rxjs/core"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { ErrorBoundaryDatabaseMigration } from "@ui/components/ErrorBoundaryDatabaseMigration"
-import { NotificationsContainer } from "@ui/components/Notifications/NotificationsContainer"
-import { SuspenseTracker } from "@ui/components/SuspenseTracker"
-import { TalismanErrorBoundary } from "@ui/components/TalismanErrorBoundary"
-import { useKeepBackgroundOpen } from "@ui/hooks/useKeepBackgroundOpen"
-import { type KeepWalletUnlockedMode, useKeepWalletUnlocked } from "@ui/hooks/useKeepWalletUnlocked"
-import { type ReactNode, Suspense } from "react"
+import { Component, type ErrorInfo, type ReactNode, StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { HashRouter } from "react-router-dom"
 
-import { initSentryFrontend } from "../sentry"
-import { type FontFamily, preloadFonts } from "./util/preloadFonts"
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 4_000 } },
+})
 
-const FONT_FAMILIES_DEFAULT: FontFamily[] = ["Surt", "SurtExpanded", "Inter"]
-const FONT_FAMILIES_ONBOARDING: FontFamily[] = ["Surt", "SurtExpanded", "WhyteInktrapMedium"]
-const FONT_FAMILIES =
-  window.location.pathname === "/onboarding.html" ? FONT_FAMILIES_ONBOARDING : FONT_FAMILIES_DEFAULT
-preloadFonts(FONT_FAMILIES)
-
-const KeepBackgroundOpen = () => {
-  useKeepBackgroundOpen()
-  return null
+class ErrorBoundary extends Component<{ children: ReactNode }, { error?: Error }> {
+  state: { error?: Error } = {}
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+  componentDidCatch(_error: Error, _info: ErrorInfo) {}
+  render() {
+    if (!this.state.error) return this.props.children
+    return (
+      <div style={{ padding: 24, fontFamily: "Inter, sans-serif", color: "#eef4ef" }}>
+        <h1 style={{ fontSize: 16, fontWeight: 600 }}>Something went wrong</h1>
+        <p style={{ fontSize: 13, color: "#aebfb5" }}>{this.state.error.message}</p>
+        <button
+          type="button"
+          style={{ marginTop: 12, color: "#84ddbd" }}
+          onClick={() => location.reload()}
+        >
+          Reload
+        </button>
+      </div>
+    )
+  }
 }
-const KeepWalletUnlocked = ({ mode }: { mode?: KeepWalletUnlockedMode }) => {
-  useKeepWalletUnlocked({ mode })
-  return null
-}
 
-const queryClient = new QueryClient()
-
-initSentryFrontend()
-const container = document.getElementById("root")
-
-export type RenderTalismanOptions = {
-  /** Sets whether the wallet autolock timer should be restarted on a user-interaction, or on a 10s interval. */
-  keepWalletUnlockedMode?: KeepWalletUnlockedMode
-}
-
-// render a context dependent app with all providers
-// could possibly re-org this slightly better
-export const renderTalisman = (
-  app: ReactNode,
-  { keepWalletUnlockedMode }: RenderTalismanOptions = {}
-) => {
+export const renderSilt = (app: ReactNode) => {
+  const container = document.getElementById("root")
   if (!container) throw new Error("#root element not found.")
-  const root = createRoot(container)
-  // NB: no <StrictMode>. React 19's StrictMode double-invokes mount (mount→unmount→remount),
-  // which tears down @react-rxjs/core's <Subscribe> subscription on the intermediate unmount.
-  // useStateObservable then reads via getSnapshot during render against a torn-down subscription
-  // and throws NoSubscribersError, crashing the app on load (dev only — StrictMode is inert in
-  // prod). react-rxjs 0.10.8 (latest) has no React-19 StrictMode fix. Re-add if/when it does.
-  root.render(
-    <TalismanErrorBoundary>
-      <ErrorBoundaryDatabaseMigration>
-        <Suspense fallback={<SuspenseTracker name="Root" />}>
-          <KeepBackgroundOpen />
-          <KeepWalletUnlocked mode={keepWalletUnlockedMode} />
-          <Subscribe>
-            <QueryClientProvider client={queryClient}>
-              <HashRouter>{app}</HashRouter>
-              <NotificationsContainer />
-            </QueryClientProvider>
-          </Subscribe>
-        </Suspense>
-      </ErrorBoundaryDatabaseMigration>
-    </TalismanErrorBoundary>
+  createRoot(container).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <QueryClientProvider client={queryClient}>
+          <HashRouter>{app}</HashRouter>
+        </QueryClientProvider>
+      </ErrorBoundary>
+    </StrictMode>
   )
 }

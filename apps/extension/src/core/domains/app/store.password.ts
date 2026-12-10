@@ -5,7 +5,6 @@ import { BehaviorSubject } from "rxjs"
 import { Err, Ok, type Result } from "ts-results"
 
 import { StorageProvider } from "../../libs/Store"
-import { createNotification } from "../../notifications"
 import { sessionStorage } from "../../util/sessionStorageCompat"
 
 /* ----------------------------------------------------------------
@@ -52,7 +51,6 @@ export class PasswordStore extends StorageProvider<PasswordStoreData> {
       if (this.isLoggedIn.value !== TRUE) return
 
       this.clearPassword()
-      createNotification("autolocked", "", "autolocked")
     })
   }
 

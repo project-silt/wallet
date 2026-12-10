@@ -1,333 +1,141 @@
-import { log } from "@common/log"
-import type { ResponseAccountsExport } from "@polkadot/extension-base/background/types"
-import type { KeyringPair$Json } from "@polkadot/keyring/types"
-import type { KeyringPairs$Json } from "@polkadot/ui-keyring/types"
-import { assert, objectSpread, stringToU8a } from "@polkadot/util"
-import { jsonEncrypt } from "@polkadot/util-crypto"
-import {
-  addressFromMnemonic,
-  base58,
-  base64,
-  getAccountPlatformFromAddress,
-  getPublicKeySolana,
-  hex,
-  type KeypairCurve,
-} from "@talismn/crypto"
-import type { AccountType, AddAccountKeypairOptions } from "@talismn/keyring"
-import { combineLatest } from "rxjs"
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Silt Wallet account handler. Adapted from Talisman Wallet v3.7.1 (GPL-3.0-or-later);
+// multi-chain derivation, Ledger, QR, JSON and private-key import paths were removed.
+import { entropyToMnemonic, isValidMnemonic, mnemonicToEntropy } from "@talismn/crypto"
 import { genericAsyncSubscription } from "../../handlers/subscriptions"
-import { talismanAnalytics } from "../../libs/Analytics"
 import { ExtensionHandler } from "../../libs/Handler"
+import { v2Address, v2Sign } from "../../silt/keys"
+import {
+  legacyAddress,
+  legacySignTransaction,
+  openLegacyBackup,
+  sealLegacyBackup,
+} from "../../silt/legacy"
 import type { MessageTypes, RequestTypes, ResponseType } from "../../types"
 import type { Port } from "../../types/base"
-import { getSecretKeyFromPjsJson } from "../keyring/getSecretKeyFromPjsJson"
+import { appStore } from "../app/store.app"
 import { keyringStore } from "../keyring/store"
-import { getNextDerivationPathForMnemonicId } from "../keyring/utils"
-import { withPjsKeyringPair } from "../keyring/withPjsKeyringPair"
-import { withSecretKey } from "../keyring/withSecretKey"
-import { addSiltAccount, exportSiltBackup, requireSiltExtensionDocument, signSilt } from "./silt"
-import type { SiltAccountRequest, SiltSignatureRequest } from "./types"
-import { sortAccounts } from "./helpers"
-import { lookupAddresses, resolveNames } from "./helpers.onChainIds"
-import { type AccountsCatalogData, emptyCatalog } from "./store.catalog"
 import type {
-  RequestAccountContactUpdate,
-  RequestAccountCreateFromJson,
-  RequestAccountExport,
-  RequestAccountExportAll,
-  RequestAccountExportPrivateKey,
-  RequestAccountExternalSetIsPortfolio,
-  RequestAccountForget,
-  RequestAccountRename,
-  RequestAccountsCatalogAction,
-  RequestAddAccountDerive,
-  RequestAddAccountExternal,
-  RequestAddAccountKeypair,
-  RequestAddressLookup,
-  RequestNextDerivationPath,
-  ResponseAccountExport,
+  RequestAddExternal,
+  SiltAccountPreview,
+  SiltAccountRequest,
+  SiltSignRequest,
+  SiltSignResponse,
 } from "./types"
 
-// existing values for the method field, prior to keyring migration
-type AnalyticsAccountMethod =
-  | "derived"
-  | "seed"
-  | "privateKey"
-  | "json"
-  | "qr"
-  | "hardware"
-  | "watched"
+const toHex = (bytes: Uint8Array) =>
+  `0x${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}` as const
+
+const fromHex = (value: string) => {
+  if (!/^0x([0-9a-f]{2})*$/i.test(value)) throw new Error("Expected hex bytes")
+  return Uint8Array.from(value.slice(2).match(/../g) ?? [], (b) => Number.parseInt(b, 16))
+}
+
+const normalizeWords = (mnemonic: string) => mnemonic.trim().toLowerCase().split(/\s+/u).join(" ")
+
+/** Only the wallet's own pages may create, export or sign. */
+const requireExtensionPage = (port: Port) => {
+  if (
+    port.sender?.id !== chrome.runtime.id ||
+    !port.sender.url?.startsWith(chrome.runtime.getURL(""))
+  )
+    throw new Error("Open the wallet to use this action.")
+}
+
+/**
+ * Resolve a request to its 32-byte secret, address and (for a phrase) the phrase itself.
+ * Both account kinds use 24 English words for 32 bytes:
+ * - silt-mldsa65: the words are the bittensor-core mnemonic; the stored secret is its entropy.
+ * - silt-legacy-mldsa65: the words encode the v1 ML-DSA-65 seed directly (Silt Wallet 3.x, siltcli).
+ */
+async function resolveSecret(request: SiltAccountRequest) {
+  if (request.source === "legacy-backup") {
+    if (request.curve !== "silt-legacy-mldsa65")
+      throw new Error("A Silt Wallet 3.x backup holds a legacy account.")
+    const secret = await openLegacyBackup(request.vault, request.backupPassword)
+    return { secret, address: legacyAddress(secret), mnemonic: undefined }
+  }
+  const mnemonic = normalizeWords(request.mnemonic ?? "")
+  const count = mnemonic ? mnemonic.split(" ").length : 0
+  if (count !== 24) throw new Error(`Enter all 24 recovery words. You entered ${count}.`)
+  if (!isValidMnemonic(mnemonic))
+    throw new Error(
+      "These words do not form a valid recovery phrase. Check the spelling and order."
+    )
+  const secret = mnemonicToEntropy(mnemonic)
+  const address =
+    request.curve === "silt-legacy-mldsa65" ? legacyAddress(secret) : await v2Address(mnemonic)
+  return { secret, address, mnemonic }
+}
 
 export default class AccountsHandler extends ExtensionHandler {
-  private async captureAccountCreateEvent(
-    address: string,
-    method: AccountType | AnalyticsAccountMethod
-  ) {
-    let type = "unknown"
+  private async preview(request: SiltAccountRequest): Promise<SiltAccountPreview> {
+    const { secret, address } = await resolveSecret(request)
+    secret.fill(0)
+    return { curve: request.curve, address }
+  }
+
+  private async add(request: SiltAccountRequest): Promise<string> {
+    if (!(await this.stores.password.getPassword())) throw new Error("Unlock your wallet first.")
+    const { secret, address, mnemonic } = await resolveSecret(request)
     try {
-      type = getAccountPlatformFromAddress(address)
-
-      // match with legacy naming
-      if (type === "polkadot") type = "substrate"
-    } catch {
-      log.warn("Unknown encoding for address", address)
+      const account = await keyringStore.addSiltAccount({
+        name: request.name,
+        curve: request.curve,
+        address,
+        secretKey: secret,
+        mnemonic,
+      })
+      await appStore.setOnboarded()
+      return account.address
+    } finally {
+      secret.fill(0)
     }
-
-    // match with legacy naming
-    if (method === "ledger-polkadot") method = "hardware"
-    if (method === "ledger-ethereum") method = "hardware"
-    if (method === "polkadot-vault") method = "qr"
-    if (method === "watch-only") method = "watched"
-
-    talismanAnalytics.capture("account create", {
-      type,
-      method,
-      isOnboarded: await this.stores.app.getIsOnboarded(),
-    })
   }
 
-  private async accountCreateJson({
-    unlockedPairs,
-  }: RequestAccountCreateFromJson): Promise<string[]> {
+  private async sign({ address, payload, generation }: SiltSignRequest): Promise<SiltSignResponse> {
     const password = await this.stores.password.getPassword()
-    assert(password, "Not logged in")
-
-    const options: AddAccountKeypairOptions[] = unlockedPairs.map((json) => {
-      return {
-        name: json.meta?.name || "Json Import",
-        curve: json.encoding.content[1] as KeypairCurve,
-        secretKey: getSecretKeyFromPjsJson(json, ""),
-      }
-    })
-
-    const accounts = await keyringStore.addAccountKeypairMulti(options)
-
-    return accounts.map((a) => {
-      if (a.type === "keypair") this.captureAccountCreateEvent(a.address, "json")
-      return a.address
-    })
-  }
-
-  private async accountForget({ address }: RequestAccountForget): Promise<boolean> {
+    if (!password) throw new Error("Unlock your wallet first.")
     const account = await keyringStore.getAccount(address)
-    assert(account, "Unable to find account")
-
-    talismanAnalytics.capture("account forget", {
-      type: account.type,
-      curve: account.type === "keypair" ? account.curve : undefined,
-    })
-
-    await keyringStore.removeAccount(address)
-
-    // remove associated authorizations
-    this.stores.sites.forgetAccount(address)
-
-    // remove from accounts catalog store (sorting, folders)
-    this.stores.accountsCatalog.syncAccounts(await keyringStore.getAccounts())
-
-    return true
-  }
-
-  private async accountExport({
-    address,
-    password,
-    exportPw,
-  }: RequestAccountExport): Promise<ResponseAccountExport> {
-    await this.stores.password.checkPassword(password)
-
-    const { err, val } = await withPjsKeyringPair(address, async (pair) => {
-      talismanAnalytics.capture("account export", { type: pair.type, mode: "json" })
-
-      return {
-        exportedJson: pair.toJson(exportPw),
+    if (account?.type !== "keypair")
+      throw new Error("Choose an account that holds its key. Watch-only addresses cannot sign.")
+    const bytes = fromHex(payload)
+    const secret = await keyringStore.getAccountSecretKey(account.address, password)
+    try {
+      if (account.curve === "silt-legacy-mldsa65") {
+        // The whole 5,367-byte signer address (header + signature); see legacy.ts.
+        const signerAddress = legacySignTransaction(secret, bytes)
+        return { curve: account.curve, signature: toHex(signerAddress) }
       }
-    })
-    if (err) throw new Error(val as string)
-    return val
-  }
-
-  /**
-   * Exports all hot accounts to a json file using p.js compatible json format.
-   */
-  private async accountExportAll({
-    password,
-    exportPw,
-  }: RequestAccountExportAll): Promise<ResponseAccountsExport> {
-    await this.stores.password.checkPassword(password)
-
-    const accounts = await keyringStore.getAccounts()
-
-    const accountsToExport = accounts.filter(
-      (account) =>
-        // export only keypair accounts, others have metadata that are specific to each wallet
-        account.type === "keypair" &&
-        // only export pjs compatible accounts to be compatible with pjs json format
-        ["sr25519", "ed25519", "ecdsa", "ethereum"].includes(account.curve)
-    )
-
-    const jsonAccounts: KeyringPair$Json[] = []
-
-    // fetch secretKeys sequentially to avoid lock issues
-    for (const { address } of accountsToExport) {
-      const { err, val } = await withPjsKeyringPair(address, (pair) => pair.toJson(exportPw))
-      if (err) throw new Error(val as string)
-      jsonAccounts.push(val)
-    }
-
-    // export accounts the same way as keyring.backupAccounts() from @polkadot/ui-keyring
-    const exportedJson = objectSpread(
-      {},
-      jsonEncrypt(stringToU8a(JSON.stringify(jsonAccounts)), ["batch-pkcs8"], exportPw),
-      {
-        accounts: jsonAccounts.map((account) => ({
-          address: account.address,
-          meta: account.meta,
-        })),
-      }
-    ) as KeyringPairs$Json
-
-    return { exportedJson }
-  }
-
-  private async accountExportPrivateKey({
-    address,
-    password,
-  }: RequestAccountExportPrivateKey): Promise<string> {
-    await this.stores.password.checkPassword(password)
-
-    const { err, val } = await withSecretKey(address, async (secretKey, curve) => {
-      talismanAnalytics.capture("account export", { type: curve, mode: "pk" })
-
-      switch (curve) {
-        case "ethereum":
-          return hex.encode(secretKey)
-        case "solana":
-          return base58.encode(new Uint8Array([...secretKey, ...getPublicKeySolana(secretKey)]))
-        default:
-          throw new Error("Unsupported curve")
-      }
-    })
-
-    if (err) throw new Error(val as string)
-    return val
-  }
-
-  private async accountExternalSetIsPortfolio({
-    address,
-    isPortfolio,
-  }: RequestAccountExternalSetIsPortfolio): Promise<boolean> {
-    await keyringStore.updateAccount(address, { isPortfolio })
-    return true
-  }
-
-  private async accountRename({ address, name }: RequestAccountRename): Promise<boolean> {
-    await keyringStore.updateAccount(address, { name })
-    return true
-  }
-
-  private accountsSubscribe(id: string, port: Port) {
-    return genericAsyncSubscription<"pri(accounts.subscribe)">(
-      id,
-      port,
-      // make sure the sort order is updated when the catalog changes
-      combineLatest([keyringStore.accounts$, this.stores.accountsCatalog.observable]),
-      ([accounts]) => sortAccounts(this.stores.accountsCatalog)(accounts)
-    )
-  }
-
-  private accountsCatalogSubscribe(id: string, port: Port) {
-    return genericAsyncSubscription<"pri(accounts.catalog.subscribe)">(
-      id,
-      port,
-      // make sure the list of accounts in the catalog is updated when the keyring changes
-      combineLatest([keyringStore.accounts$, this.stores.accountsCatalog.observable]),
-      async ([, catalog]): Promise<AccountsCatalogData> =>
-        // on first start-up, the store (loaded from localstorage) will be empty
-        //
-        // when this happens, instead of sending `{}` or `undefined` to the frontend,
-        // we'll send an empty catalog of the correct type `AccountsCatalogData`
-        Object.keys(catalog).length === 0 ? emptyCatalog : catalog
-    )
-  }
-
-  private accountsCatalogRunActions(actions: RequestAccountsCatalogAction[]) {
-    return this.stores.accountsCatalog.runActions(actions)
-  }
-
-  private async addressLookup(lookup: RequestAddressLookup): Promise<string> {
-    switch (lookup.type) {
-      case "mnemonicId": {
-        const { mnemonicId, derivationPath, curve } = lookup
-
-        const password = await this.stores.password.getPassword()
-        assert(password, "Not logged in")
-
-        const mnemonic = await keyringStore.getMnemonicText(mnemonicId, password)
-
-        return addressFromMnemonic(mnemonic, derivationPath, curve)
-      }
-      case "mnemonic": {
-        const { mnemonic, derivationPath, curve } = lookup
-        return addressFromMnemonic(mnemonic, derivationPath, curve)
-      }
+      const signature = await v2Sign(entropyToMnemonic(secret), bytes, BigInt(generation ?? "0"))
+      return { curve: account.curve, signature: toHex(signature) }
+    } finally {
+      secret.fill(0)
     }
   }
 
-  private async getNextDerivationPath({
-    mnemonicId,
-    curve,
-  }: RequestNextDerivationPath): Promise<string> {
-    const { val: derivationPath, ok } = await getNextDerivationPathForMnemonicId(mnemonicId, curve)
-    assert(ok, "Failed to lookup next available derivation path")
-
-    return derivationPath
-  }
-
-  private async accountsAddExternal(options: RequestAddAccountExternal): Promise<string[]> {
-    const password = await this.stores.password.getPassword()
-    assert(password, "Not logged in")
-
-    const accounts = await keyringStore.addAccountExternalMulti(options)
-
-    for (const account of accounts) this.captureAccountCreateEvent(account.address, account.type)
-
-    return accounts.map((a) => a.address)
-  }
-
-  private async accountsAddDerive(options: RequestAddAccountDerive): Promise<string[]> {
-    const password = await this.stores.password.getPassword()
-    assert(password, "Not logged in")
-
-    const accounts = await keyringStore.addAccountDeriveMulti(options)
-
-    for (const account of accounts) this.captureAccountCreateEvent(account.address, account.type)
-
-    return accounts.map((a) => a.address)
-  }
-
-  private async accountsAddKeypair(options: RequestAddAccountKeypair): Promise<string[]> {
-    const password = await this.stores.password.getPassword()
-    assert(password, "Not logged in")
-
-    const deserializedOptions = options.map((o) => ({
-      ...o,
-      secretKey: base64.decode(o.secretKey),
-    }))
-
-    const accounts = await keyringStore.addAccountKeypairMulti(deserializedOptions)
-
-    for (const account of accounts) this.captureAccountCreateEvent(account.address, account.type)
-
-    return accounts.map((a) => a.address)
-  }
-
-  private async updateContact({ address, name, genesisHash }: RequestAccountContactUpdate) {
+  private async exportLegacy(address: string, password: string, backupPassword: string) {
+    await this.stores.password.checkPassword(password)
     const account = await keyringStore.getAccount(address)
-    if (account?.type !== "contact") throw new Error("Contact not found")
+    if (account?.type !== "keypair" || account.curve !== "silt-legacy-mldsa65")
+      throw new Error("Only legacy Silt accounts export a Silt Wallet 3.x backup file.")
+    const secret = await keyringStore.getAccountSecretKey(account.address, password)
+    try {
+      return await sealLegacyBackup(secret, backupPassword)
+    } finally {
+      secret.fill(0)
+    }
+  }
 
-    await keyringStore.updateAccount(address, { name, genesisHash })
-
-    return true
+  private async addExternal({ type, address, name }: RequestAddExternal) {
+    if (!name?.trim()) throw new Error("Enter a name")
+    const account = await keyringStore.addAccountExternal(
+      type === "watch-only"
+        ? { type, address, name: name.trim(), isPortfolio: true }
+        : { type, address, name: name.trim() }
+    )
+    if (type === "watch-only") await appStore.setOnboarded()
+    return account.address
   }
 
   public async handle<TMessageType extends MessageTypes>(
@@ -337,53 +145,46 @@ export default class AccountsHandler extends ExtensionHandler {
     port: Port
   ): Promise<ResponseType<TMessageType>> {
     switch (type) {
-      case "pri(accounts.silt.add)":
-        requireSiltExtensionDocument(port)
-        return addSiltAccount(request as SiltAccountRequest)
-      case "pri(accounts.silt.export)": {
-        requireSiltExtensionDocument(port)
-        const {address,password,backupPassword} = request as RequestTypes["pri(accounts.silt.export)"]
-        return exportSiltBackup(address,password,backupPassword)
-      }
-      case "pri(accounts.silt.sign)":
-        requireSiltExtensionDocument(port)
-        return signSilt(request as SiltSignatureRequest)
-      case "pri(accounts.add.external)":
-        return this.accountsAddExternal(request as RequestAddAccountExternal)
-      case "pri(accounts.add.derive)":
-        return this.accountsAddDerive(request as RequestAddAccountDerive)
-      case "pri(accounts.add.keypair)":
-        return this.accountsAddKeypair(request as RequestAddAccountKeypair)
-      case "pri(accounts.create.json)":
-        return this.accountCreateJson(request as RequestAccountCreateFromJson)
-      case "pri(accounts.external.setIsPortfolio)":
-        return this.accountExternalSetIsPortfolio(request as RequestAccountExternalSetIsPortfolio)
-      case "pri(accounts.forget)":
-        return this.accountForget(request as RequestAccountForget)
-      case "pri(accounts.export)":
-        return this.accountExport(request as RequestAccountExport)
-      case "pri(accounts.export.all)":
-        return this.accountExportAll(request as RequestAccountExportAll)
-      case "pri(accounts.export.pk)":
-        return this.accountExportPrivateKey(request as RequestAccountExportPrivateKey)
-      case "pri(accounts.rename)":
-        return this.accountRename(request as RequestAccountRename)
-      case "pri(accounts.update.contact)":
-        return this.updateContact(request as RequestAccountContactUpdate)
       case "pri(accounts.subscribe)":
-        return this.accountsSubscribe(id, port)
-      case "pri(accounts.catalog.subscribe)":
-        return this.accountsCatalogSubscribe(id, port)
-      case "pri(accounts.catalog.runActions)":
-        return this.accountsCatalogRunActions(request as RequestAccountsCatalogAction[])
-      case "pri(accounts.address.lookup)":
-        return this.addressLookup(request as RequestAddressLookup)
-      case "pri(accounts.derivationPath.next)":
-        return this.getNextDerivationPath(request as RequestNextDerivationPath)
-      case "pri(accounts.onChainIds.resolveNames)":
-        return Object.fromEntries(await resolveNames(request as string[]))
-      case "pri(accounts.onChainIds.lookupAddresses)":
-        return Object.fromEntries(await lookupAddresses(request as string[]))
+        return genericAsyncSubscription<"pri(accounts.subscribe)">(
+          id,
+          port,
+          keyringStore.accounts$,
+          async (accounts) => accounts
+        )
+      case "pri(accounts.silt.preview)":
+        requireExtensionPage(port)
+        return this.preview(request as SiltAccountRequest)
+      case "pri(accounts.silt.add)":
+        requireExtensionPage(port)
+        return this.add(request as SiltAccountRequest)
+      case "pri(accounts.silt.sign)":
+        requireExtensionPage(port)
+        return this.sign(request as SiltSignRequest)
+      case "pri(accounts.silt.exportLegacy)": {
+        requireExtensionPage(port)
+        const r = request as RequestTypes["pri(accounts.silt.exportLegacy)"]
+        return this.exportLegacy(r.address, r.password, r.backupPassword)
+      }
+      case "pri(accounts.add.external)":
+        return this.addExternal(request as RequestAddExternal)
+      case "pri(accounts.forget)": {
+        const { address } = request as RequestTypes["pri(accounts.forget)"]
+        await keyringStore.removeAccount(address)
+        return true
+      }
+      case "pri(accounts.rename)": {
+        const { address, name } = request as RequestTypes["pri(accounts.rename)"]
+        if (!name?.trim()) throw new Error("Enter a name")
+        await keyringStore.updateAccount(address, { name: name.trim() })
+        return true
+      }
+      case "pri(accounts.external.setIsPortfolio)": {
+        const { address, isPortfolio } =
+          request as RequestTypes["pri(accounts.external.setIsPortfolio)"]
+        await keyringStore.updateAccount(address, { isPortfolio })
+        return true
+      }
       default:
         throw new Error(`Unable to handle message of type ${type}`)
     }

@@ -1,16 +1,15 @@
 # Silt Wallet
 
-Silt Wallet is a Chrome extension built from Talisman. Its popup and dashboard let users manage Silt accounts, inspect mining rewards, stake SILT and trade subnet tokens. To review it without funds, choose **Get Started**, set a browser vault password, then choose **Watch a Silt address** and enter a public Silt receiving address. Adding a watched address leaves its signing key with its owner.
+A Silt-only browser wallet: SILT and subnet alpha, staking (nominating validators), the order book and auto-buy. Accounts sign with ML-DSA-65. Based on Talisman Wallet v3.7.1 (GPL-3.0-or-later).
 
 ## Network and permissions
 
-The mainnet build connects automatically and reads chain data from `https://rpc.siltnetwork.org` and checks the genesis hash before displaying balances. Operators can choose a localhost node in **Silt Network → Advanced**. The manifest grants `storage` for the wallet's local state and `alarms` for automatic locking. A signed transaction reaches the selected node after the user reviews and confirms it.
+The wallet connects only to the Silt node you set in **Settings → Network**, and reads account history from the Silt history API (`https://rpc.siltnetwork.org/history/v1`). The manifest grants `storage` for local wallet state and `alarms` for auto-lock, and host access to the history API and to nodes on this computer. It injects nothing into websites.
 
 ## WebAssembly in this package
 
 | Module | Source and purpose |
 | --- | --- |
-| `silt-crypto/wallet-crypto.wasm` | The background worker loads this file from the extension with `chrome.runtime.getURL`. It performs ML-DSA-65 signing and key derivation locally. The Rust source, locked dependencies and build command are in the wallet repository’s [crypto directory](https://github.com/project-silt/wallet/tree/main/crypto). |
-| Polkadot crypto in JavaScript chunks | The inherited Polkadot libraries include the packaged bytes from `@polkadot/wasm-crypto-wasm` 7.5.4. The wallet's lockfile pins the dependency. See [Polkadot WASM source](https://github.com/polkadot-js/wasm). |
+| `bittensor_core_wasm_bg.wasm` | bittensor-core (Apache-2.0), built from the Silt Subtensor fork's SDK. Signs with ML-DSA-65 and encodes Silt transactions. Source patch and build steps: `apps/extension/src/vendor/bittensor-core/BUILD.md` in the wallet repository. |
 
-The extension’s content security policy allows packaged JavaScript and WebAssembly to run. Its script and worker sources are restricted to the extension origin. The ZIP contains third-party notices and `silt-wxt-inventory.json`, which lists the SHA-256 hashes of the packaged files. [Wallet source and build instructions](https://github.com/project-silt/wallet/blob/main/SILT.md)
+The content security policy allows only packaged scripts and WebAssembly. `silt-wxt-inventory.json` lists the SHA-256 of every packaged file. [Source](https://github.com/project-silt/wallet)

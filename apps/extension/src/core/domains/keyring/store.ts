@@ -1,11 +1,8 @@
 import { log } from "@common/log"
 import { assert } from "@polkadot/util"
-import type { KeypairCurve } from "@talismn/crypto"
 import {
   type Account,
-  type AddAccountDeriveOptions,
   type AddAccountExternalOptions,
-  type AddAccountKeypairOptions,
   type AddMnemonicOptions,
   Keyring,
   type KeyringStorage,
@@ -205,52 +202,13 @@ class KeyringStore {
     )
   }
 
-  public addAccountDerive(options: AddAccountDeriveOptions) {
-    return this.updateWithPassword((keyring, password) =>
-      keyring.addAccountDerive(options, password)
-    )
-  }
-
-  public addAccountDeriveMulti(options: AddAccountDeriveOptions[]) {
-    return this.updateWithPassword(async (keyring, password) => {
-      // create accounts sequentially to prevent adding the same mnemonic multiple times
-      const results: Account[] = []
-      for (const option of options) {
-        results.push(await keyring.addAccountDerive(option, password))
-      }
-      return results
-    })
-  }
-
   public addSiltAccount(options: Parameters<Keyring["addSiltAccount"]>[0]) {
     return this.updateWithPassword((keyring, password) => keyring.addSiltAccount(options, password))
-  }
-
-  public addAccountKeypair(options: AddAccountKeypairOptions) {
-    return this.updateWithPassword((keyring, password) =>
-      keyring.addAccountKeypair(options, password)
-    )
-  }
-
-  public addAccountKeypairMulti(options: AddAccountKeypairOptions[]) {
-    return this.updateWithPassword((keyring, password) =>
-      Promise.all(options.map((acc) => keyring.addAccountKeypair(acc, password)))
-    )
   }
 
   public async getAccountSecretKey(address: string, password: string): Promise<Uint8Array> {
     const keyring = await firstValueFrom(this.#keyring$)
     return keyring.getAccountSecretKey(address, password)
-  }
-
-  public async getDerivedAddress(
-    mnemonicId: string,
-    derivationPath: string,
-    curve: KeypairCurve,
-    password: string
-  ): Promise<string> {
-    const keyring = await firstValueFrom(this.#keyring$)
-    return keyring.getDerivedAddress(mnemonicId, derivationPath, curve, password)
   }
 
   public reset(): Promise<void> {

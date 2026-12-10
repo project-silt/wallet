@@ -8,7 +8,7 @@
   },
   "files": {
     // biome 2.5's scanner picks up .svg files and fails to parse them as code; exclude them.
-    "includes": ["**", "!**/*.svg"]
+    "includes": ["**", "!**/*.svg", "!apps/extension/src/vendor", "!apps/extension/public"]
   },
   "assist": {
     "actions": {
@@ -97,6 +97,16 @@
     }
   },
   "overrides": [
+    {
+      // rehearsal and build scripts are dev tools that print progress
+      "includes": ["rehearsal/**", "scripts/**"],
+      "linter": {
+        "rules": {
+          "suspicious": { "noConsole": "off", "noExplicitAny": "off", "noImplicitAnyLet": "off" },
+          "style": { "useTemplate": "off" }
+        }
+      }
+    },
     {
       // the manual Sentry client wrapper (and its spec) are the only allowed importers of the Sentry SDK
       "includes": [

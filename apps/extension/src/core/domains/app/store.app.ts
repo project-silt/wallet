@@ -1,8 +1,6 @@
 import { DEBUG, IS_FIREFOX } from "@common/constants"
 import { gt } from "semver"
 
-import type { GeneralReport } from "../../libs/GeneralReport"
-import { migratePasswordV2ToV1 } from "../../libs/migrations/legacyMigrations"
 import { StorageProvider } from "../../libs/Store"
 import { TalismanNotOnboardedError } from "./utils"
 
@@ -29,7 +27,6 @@ export type AppStoreData = {
   hasBraveWarningBeenShown: boolean
   analyticsRequestShown: boolean
   analyticsReportCreatedAt?: number
-  analyticsReport?: GeneralReport
   lastWalletUpgradedEvent?: string
   hideBackupWarningUntil?: number
   popupSizeDelta: [number, number]
@@ -127,6 +124,4 @@ if (DEBUG) {
   hostObj.setAppSettings = (settings: Partial<AppStoreData>) => {
     appStore.set(settings)
   }
-
-  hostObj.migratePasswordV2ToV1 = migratePasswordV2ToV1
 }
