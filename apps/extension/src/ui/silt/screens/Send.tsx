@@ -35,7 +35,7 @@ export function Send() {
 
   const netuid = asset === "silt" ? undefined : Number(asset)
   const position = positions.data?.find((p) => p.netuid === netuid)
-  const symbol = subnets.data?.find((s) => s.netuid === netuid)?.symbol ?? "α"
+  const symbol = subnets.data?.find((s) => s.netuid === netuid)?.symbol ?? `SN${netuid}`
   const available = netuid === undefined ? (balance.data?.free ?? 0n) : (position?.free ?? 0n)
   const unit = netuid === undefined ? "SILT" : symbol
 

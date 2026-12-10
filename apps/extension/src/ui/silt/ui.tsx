@@ -295,8 +295,7 @@ export function useDescribeContext(): DescribeContext {
     const names = new Map(accounts?.map((a) => [a.address, a.name ?? ""]))
     return {
       symbol: (n: number) => {
-        const sym = symbols.get(n)
-        return sym && sym !== "α" ? sym : `ALPHA-${n}`
+        return symbols.get(n) ?? `SN${n}`
       },
       nameOf: (a: string) => names.get(a) || undefined,
       offerDeposit: rules.data?.offerDeposit,

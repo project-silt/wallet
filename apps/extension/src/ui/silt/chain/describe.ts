@@ -67,7 +67,7 @@ const percentOf = (v: unknown) => Number(toBig(v))
  */
 export function describeCall(call: DecodedCall, ctx: DescribeContext = {}): Description {
   const a = Object.fromEntries(call.call_args.map((x) => [x.name, x.value]))
-  const sym = (n: unknown) => ctx.symbol?.(Number(n)) ?? `ALPHA-${Number(n)}`
+  const sym = (n: unknown) => ctx.symbol?.(Number(n)) ?? `SN${Number(n)}`
   const who = (address: unknown) => {
     const s = String(address)
     const name = ctx.nameOf?.(s)

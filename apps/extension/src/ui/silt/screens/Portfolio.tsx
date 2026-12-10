@@ -128,7 +128,8 @@ export function Portfolio({ frame }: { frame: string }) {
   const hide = !!settings?.hideBalances
 
   if (!account) return <Empty>No accounts yet.</Empty>
-  const symbol = (n: number) => subnets.data?.find((s) => s.netuid === n)?.symbol ?? "α"
+  const symbol = (n: number) => subnets.data?.find((s) => s.netuid === n)?.symbol ?? `SN${n}`
+  const glyph = (n: number) => subnets.data?.find((s) => s.netuid === n)?.glyph || "·"
   const name = (n: number) => subnets.data?.find((s) => s.netuid === n)?.name ?? `Subnet ${n}`
   const alphaValue = (positions.data ?? []).reduce((sum, p) => {
     const price = prices.data?.[p.netuid]
@@ -225,12 +226,13 @@ export function Portfolio({ frame }: { frame: string }) {
           <Card key={p.netuid} className="flex flex-col gap-2">
             <div className="flex items-center gap-3">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-mint font-semibold text-accent text-sm">
-                {symbol(p.netuid)}
+                {glyph(p.netuid)}
               </span>
               <div className="flex flex-1 flex-col">
                 <span className="font-semibold">{name(p.netuid)}</span>
                 <span className="text-[11px] text-sub">
-                  SN{p.netuid} · last price {price ? `${formatPrice(price)} SILT` : "no trades yet"}
+                  {symbol(p.netuid) !== `SN${p.netuid}` && `${symbol(p.netuid)} · `}SN{p.netuid} ·
+                  last price {price ? `${formatPrice(price)} SILT` : "no trades yet"}
                 </span>
               </div>
               <span className="text-right font-semibold">

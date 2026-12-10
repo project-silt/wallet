@@ -39,7 +39,7 @@ export function AlphaStake() {
   }, [positions.data, netuid])
 
   const position = positions.data?.find((p) => p.netuid === netuid)
-  const symbol = subnets.data?.find((s) => s.netuid === netuid)?.symbol ?? "α"
+  const symbol = subnets.data?.find((s) => s.netuid === netuid)?.symbol ?? `SN${netuid}`
   const stakedHere = position?.staked.find((s) => s.hotkey === hotkey)?.amount ?? 0n
   const available = mode === "stake" ? (position?.free ?? 0n) : stakedHere
 

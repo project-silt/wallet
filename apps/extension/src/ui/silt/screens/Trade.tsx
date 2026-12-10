@@ -128,7 +128,7 @@ export function Trade() {
     if (!stakeTo && hotkeys.data?.length) setStakeTo(hotkeys.data[0].hotkey)
   }, [hotkeys.data, stakeTo])
 
-  const symbol = subnets.data?.find((s) => s.netuid === netuid)?.symbol ?? "α"
+  const symbol = subnets.data?.find((s) => s.netuid === netuid)?.symbol ?? `SN${netuid}`
   const position = positions.data?.find((p) => p.netuid === netuid)
   const sellFrom = fromHotkey
     ? (position?.staked.find((s) => s.hotkey === fromHotkey)?.amount ?? 0n)
@@ -174,7 +174,7 @@ export function Trade() {
         <Select value={netuid ?? ""} onChange={(e) => setNetuid(Number(e.target.value))}>
           {subnets.data?.map((s) => (
             <option key={s.netuid} value={s.netuid}>
-              {s.symbol}/SILT · SN{s.netuid} {s.name}
+              {s.glyph} {s.symbol}/SILT · {s.name}
             </option>
           ))}
         </Select>

@@ -84,7 +84,7 @@ export function AutoBuy() {
             >
               {options.map((s) => (
                 <option key={s.netuid} value={s.netuid}>
-                  SN{s.netuid} · {s.symbol} · {s.name}
+                  {s.glyph} {s.symbol} · {s.name}
                 </option>
               ))}
             </Select>

@@ -18,7 +18,20 @@ export async function siltBalance(client: SiltClient, address: string): Promise<
   }
 }
 
-export type Subnet = { netuid: number; symbol: string; name: string }
+/**
+ * A subnet as the wallet names it, the same way siltapp does: the owner's ticker if it has one,
+ * else "SN<netuid>" (`symbol`). The glyph is Subtensor's per-subnet symbol, which the first 439
+ * subnets get (DESIGN.md "Subnet tickers"); it is shown beside the name, never instead of it.
+ */
+export type Subnet = {
+  netuid: number
+  /** display label and unit: the ticker, else SN<netuid> */
+  symbol: string
+  glyph: string
+  /** owner-chosen ticker; null until the chain stores tickers (being built) */
+  ticker: string | null
+  name: string
+}
 
 const textOf = (v: unknown) => {
   if (typeof v === "string") return v
@@ -42,11 +55,16 @@ export async function subnets(client: SiltClient): Promise<Subnet[]> {
     .map(([k]) => Number(keyOf(k)))
     .filter((n) => n !== 0)
     .sort((a, b) => a - b)
-    .map((netuid) => ({
-      netuid,
-      symbol: symbolOf.get(netuid) || "α",
-      name: nameOf.get(netuid) || `Subnet ${netuid}`,
-    }))
+    .map((netuid) => {
+      const ticker: string | null = null
+      return {
+        netuid,
+        symbol: ticker ?? `SN${netuid}`,
+        glyph: symbolOf.get(netuid) || "",
+        ticker,
+        name: nameOf.get(netuid) || `Subnet ${netuid}`,
+      }
+    })
 }
 
 const keyOf = (k: unknown) => (Array.isArray(k) ? k[k.length - 1] : k)
