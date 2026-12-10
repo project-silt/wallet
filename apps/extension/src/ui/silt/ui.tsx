@@ -5,10 +5,19 @@ import qrcode from "qrcode-generator"
 import { type ReactNode, useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import type { TxOutcome } from "./chain/client"
+import { type DescribeContext, describeCall } from "./chain/describe"
 import type { SiltCall } from "./chain/tx"
 import { feeShortfall } from "./chain/tx"
 import { formatAmount } from "./chain/units"
-import { useBalance, useClient, useLegacySigning, useNetwork } from "./hooks"
+import {
+  useAccounts,
+  useBalance,
+  useClient,
+  useLegacySigning,
+  useMarketRules,
+  useNetwork,
+  useSubnets,
+} from "./hooks"
 import { type Review, review, signAndSubmit } from "./submit"
 
 export const cx = (...parts: (string | false | null | undefined)[]) =>
@@ -272,10 +281,31 @@ export function ExplorerLink({ path, children }: { path: string; children: React
   )
 }
 
+/** Names and tickers the plain-word preview uses. */
+export function useDescribeContext(): DescribeContext {
+  const subnets = useSubnets()
+  const accounts = useAccounts()
+  const rules = useMarketRules()
+  return useMemo(() => {
+    const symbols = new Map(subnets.data?.map((s) => [s.netuid, s.symbol]))
+    const names = new Map(accounts?.map((a) => [a.address, a.name ?? ""]))
+    return {
+      symbol: (n: number) => {
+        const sym = symbols.get(n)
+        return sym && sym !== "α" ? sym : `ALPHA-${n}`
+      },
+      nameOf: (a: string) => names.get(a) || undefined,
+      offerDeposit: rules.data?.offerDeposit,
+    }
+  }, [subnets.data, accounts, rules.data])
+}
+
 export type ActionDraft = {
   call: SiltCall
+  /** fallback title only; the review shows the wallet's decoding of the call bytes (D7) */
   summary: string
-  lines: [string, ReactNode][]
+  /** @deprecated not shown: the review describes the decoded call instead */
+  lines?: [string, ReactNode][]
   spendSilt?: bigint
 }
 
@@ -318,8 +348,17 @@ export function ReviewPanel({
         : isLegacy && legacy.data === "not-migrated"
           ? "This Silt v1 account wasn't carried over to Silt v2, so its v1 key can't sign here. Only accounts that held SILT, a pending mining reward or a bond at block 400,000 were carried over."
           : null
-  const short =
-    prepared && balance ? feeShortfall(balance.free, prepared.tx.fee, draft.spendSilt ?? 0n) : 0n
+  const ctx = useDescribeContext()
+  const described = useMemo(
+    () =>
+      prepared ? describeCall(prepared.decoded, { ...ctx, signer: account.address }) : undefined,
+    [prepared, ctx, account.address]
+  )
+  const spend =
+    described && described.spendSilt > (draft.spendSilt ?? 0n)
+      ? described.spendSilt
+      : (draft.spendSilt ?? 0n)
+  const short = prepared && balance ? feeShortfall(balance.free, prepared.tx.fee, spend) : 0n
 
   if (outcome)
     return (
@@ -344,12 +383,16 @@ export function ReviewPanel({
 
   return (
     <Card className="flex flex-col gap-2">
-      <h2 className="font-semibold text-sm">Review</h2>
-      {draft.lines.map(([k, v]) => (
-        <Row key={k} label={k}>
-          {v}
-        </Row>
-      ))}
+      <h2 className="font-semibold text-sm">{described ? described.title : "Review"}</h2>
+      {described ? (
+        described.lines.map(([k, v]) => (
+          <Row key={`${k}|${v}`} label={k}>
+            <span className="break-all">{v}</span>
+          </Row>
+        ))
+      ) : !error ? (
+        <Spinner />
+      ) : null}
       <Row label="From">{account.name}</Row>
       <Row label="Network fee">
         {prepared ? (
@@ -360,6 +403,12 @@ export function ReviewPanel({
           "…"
         )}
       </Row>
+      {described?.notes.map((n) => (
+        <p key={n} className="text-[11px] text-sub leading-snug">
+          {n}
+        </p>
+      ))}
+      {described && !described.known && <Banner kind="error">{described.notes[0]}</Banner>}
       {short > 0n && (
         <Banner kind="warn">
           Not enough SILT. Fees are paid in SILT only. Add at least {formatAmount(short)} SILT to
@@ -373,13 +422,16 @@ export function ReviewPanel({
           Cancel
         </Button>
         <Button
-          disabled={!prepared || busy || !!cannotSign || short > 0n}
+          disabled={!prepared || !described?.known || busy || !!cannotSign || short > 0n}
           onClick={async () => {
             if (!client || !prepared) return
             setBusy(true)
             setError(undefined)
             try {
-              const o = await signAndSubmit(client, account, prepared)
+              const o = await signAndSubmit(client, account, {
+                ...prepared,
+                summary: described?.title ?? prepared.summary,
+              })
               setOutcome(o)
               onDone?.(o)
             } catch (e) {

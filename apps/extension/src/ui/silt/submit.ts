@@ -5,10 +5,15 @@ import type { Account } from "@talismn/keyring"
 import { api } from "../api"
 import type { SiltClient, TxOutcome } from "./chain/client"
 import { fromHex, toHex } from "./chain/client"
+import type { DecodedCall } from "./chain/describe"
 import { assembleLegacyTx, assembleTx, type PreparedTx, prepareTx, type SiltCall } from "./chain/tx"
 import { recordActivity } from "./settings"
 
-export type Review = { tx: PreparedTx; call: SiltCall; summary: string }
+/**
+ * A prepared transaction and the wallet's own decoding of its call bytes. The review screen
+ * describes `decoded`, never the caller's summary, so the user approves what is signed.
+ */
+export type Review = { tx: PreparedTx; call: SiltCall; summary: string; decoded: DecodedCall }
 
 export async function review(
   client: SiltClient,
@@ -16,7 +21,9 @@ export async function review(
   call: SiltCall,
   summary: string
 ): Promise<Review> {
-  return { tx: await prepareTx(client, account.address, call), call, summary }
+  const tx = await prepareTx(client, account.address, call)
+  const decoded = (await client.runtime()).decodeCall(tx.call) as DecodedCall
+  return { tx, call, summary, decoded }
 }
 
 export async function signAndSubmit(
@@ -29,6 +36,9 @@ export async function signAndSubmit(
   // Prepared transactions are mortal for 64 blocks; refresh a stale one.
   const best = await client.bestNumber()
   const tx = best - r.tx.era.current > 48 ? await prepareTx(client, account.address, r.call) : r.tx
+  // A refreshed transaction must carry the very call the user reviewed.
+  if (tx.callHex !== r.tx.callHex)
+    throw new Error("The chain's runtime changed since you reviewed this. Review it again.")
   const { signature } = await api.siltSign({
     address: account.address,
     payload: toHex(tx.payload),
