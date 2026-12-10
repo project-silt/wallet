@@ -38,6 +38,11 @@ export default defineConfig({
   manifestVersion: 3,
 
   hooks: {
+    // The licence and notices go into every build and store zip, not only build-silt.mjs's.
+    "build:publicAssets": (_wxt, files) => {
+      for (const name of ["LICENSE", "SILT-NOTICE"])
+        files.push({ absoluteSrc: resolve(__dirname, "../..", name), relativeDest: name })
+    },
     "build:manifestGenerated": (_wxt, manifest) => {
       if (manifest.action) manifest.action.default_popup = "popup.html?embedded#/"
       if (_wxt.config.browser === "chrome")
@@ -47,7 +52,25 @@ export default defineConfig({
 
   webExt: { disabled: true },
 
-  manifest: () => ({
+  // Release packages (plan task D9): scripts/release-silt.mjs. The sources zip is the whole
+  // repository minus what git ignores, for Firefox's source review.
+  zip: {
+    artifactTemplate: "silt-wallet-{{packageVersion}}-{{browser}}.zip",
+    sourcesTemplate: "silt-wallet-{{packageVersion}}-sources.zip",
+    sourcesRoot: resolve(__dirname, "../.."),
+    excludeSources: [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/.output/**",
+      "**/.wxt/**",
+      "**/.git/**",
+      "rehearsal/.chrome-profile*/**",
+      "rehearsal/screenshots*/**",
+      "release/**",
+    ],
+  },
+
+  manifest: ({ browser }) => ({
     name: "Silt Wallet",
     description: "Silt accounts: SILT and subnet alpha, staking, the order book and auto-buy.",
     author: "Silt contributors",
@@ -76,7 +99,19 @@ export default defineConfig({
         "form-action 'none'",
       ].join("; "),
     },
-    minimum_chrome_version: "121",
+    ...(browser === "firefox"
+      ? {
+          // Firefox 128 is the first with page-world content scripts (the dApp API, D8). The add-on
+          // id is permanent once the add-on is listed on addons.mozilla.org.
+          browser_specific_settings: {
+            gecko: {
+              id: "wallet@siltnetwork.org",
+              strict_min_version: "128.0",
+              data_collection_permissions: { required: ["none"] },
+            },
+          },
+        }
+      : { minimum_chrome_version: "121" }),
   }),
 
   vite: ({ mode }) => {
