@@ -20,6 +20,12 @@ pub enum CryptoType {
     MlDsa65 = 7,
     /// Registration-free fixed ML-DSA-65 account: profile 5.
     MlDsa65Fixed = 8,
+    /// Fixed Falcon-512 (profile 7) and rotating Falcon-512 (profile 6).
+    Falcon512 = 9,
+    Falcon512Hashed = 10,
+    /// Fixed Falcon-1024 (profile 9) and rotating Falcon-1024 (profile 8).
+    Falcon1024 = 11,
+    Falcon1024Hashed = 12,
 }
 
 fn crypto_code(crypto_type: Option<CryptoType>) -> u8 {
@@ -30,6 +36,10 @@ fn crypto_code(crypto_type: Option<CryptoType>) -> u8 {
         CryptoType::HashedEd25519 => keys::CRYPTO_HASHED_ED25519,
         CryptoType::MlDsa65 => keys::CRYPTO_MLDSA65,
         CryptoType::MlDsa65Fixed => keys::CRYPTO_MLDSA65_FIXED,
+        CryptoType::Falcon512 => keys::CRYPTO_FALCON512,
+        CryptoType::Falcon512Hashed => keys::CRYPTO_FALCON512_HASHED,
+        CryptoType::Falcon1024 => keys::CRYPTO_FALCON1024,
+        CryptoType::Falcon1024Hashed => keys::CRYPTO_FALCON1024_HASHED,
     }
 }
 
@@ -314,5 +324,14 @@ pub fn verify_mldsa_authorization(
 /// Decode a hashed/ML-DSA receiving address back to its public descriptor.
 #[wasm_bindgen(js_name = decodeHashedReceivingAddress)]
 pub fn decode_hashed_receiving_address(address: &str) -> Result<Vec<u8>, JsValue> {
+    keys::decode_hashed_receiving_address(address).map_err(to_js_err)
+}
+
+/// Decode a Silt receiving address (`silt_…`: 61 characters for a classical hashed account,
+/// 104 for ML-DSA-65 or Falcon) into its account descriptor, checking prefix, length, encoding
+/// and checksum. Other prefixes (`tao_`, `bth1_`, `bth2_`) are refused. Pass the result to
+/// `Keypair.fromHashedDescriptor` for the account's SS58 address. Added for Silt Wallet (D3).
+#[wasm_bindgen(js_name = decodeReceivingAddress)]
+pub fn decode_receiving_address(address: &str) -> Result<Vec<u8>, JsValue> {
     keys::decode_hashed_receiving_address(address).map_err(to_js_err)
 }

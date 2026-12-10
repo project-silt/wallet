@@ -1,5 +1,21 @@
 # CHANGES: bittensor-core-wasm (scratch copy only)
 
+## Dec 10, 2026: rebuild from `silt/npos` (silt_ prefix and silt/ domains)
+
+The Dec 8 build below came from `silt-subtensor-cli`, with Bittensor's strings
+(`bittensor/ms/v2/tx`, `tao_`). From `silt/npos` c6d320ec6, the chain uses `silt/…` domains
+and the `silt_` receiving prefix, and it refuses the old ones, so the wasm must be rebuilt from
+`silt/npos`. `keys.rs` here applies to `silt/npos`'s `sdk/bittensor-core-wasm/src/keys.rs`
+(`keys.rs.diff` is against that file). It has the Dec 8 changes plus:
+
+- `CryptoType` gains `Falcon512 = 9`, `Falcon512Hashed = 10`, `Falcon1024 = 11` and
+  `Falcon1024Hashed = 12` (the core's `CRYPTO_FALCON*` codes).
+- A free function `decodeReceivingAddress(address)` returns the descriptor of a `silt_` address.
+  `Keypair.fromHashedDescriptor` then gives its SS58 account.
+
+The domain strings themselves come from the core crate, not from this file.
+
+
 All changes are in one file, `sdk/bittensor-core-wasm/src/keys.rs`. Nothing changed in
 `bittensor-core`, and nothing changed in the original tree
 (`/Users/leehall/Documents/ChatGPT/silt-subtensor-cli`). The patched file is in

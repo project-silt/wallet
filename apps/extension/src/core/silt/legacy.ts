@@ -8,7 +8,7 @@
 // On v2, a migrated v1 account signs with ML-DSA profile 11 (silt/V2-MIGRATION.md section 6).
 // Its signer address is a 2,058-byte header (account, version 2, algorithm 11, generation 0, the
 // full public key and its commitment) followed by an ML-DSA-65 signature, under the FIPS 204
-// context "silt-v2/legacy-mldsa65/v1", over "bittensor/ms/v2/transaction" || header || the full
+// context "silt-v2/legacy-mldsa65/v1", over "silt/ms/v2/transaction" || header || the full
 // (call, extensions, implicit) payload. The extrinsic carries it as Address::Raw with a constant
 // Ed25519 carrier signature. Only accounts the v2 genesis carried over may sign this way.
 
@@ -48,11 +48,11 @@ const concat = (...parts: Uint8Array[]) => {
 
 export const LEGACY_VERSION = 2
 export const LEGACY_ALGORITHM = 11
-const KEY_DOMAIN = enc("bittensor/ms/v2/key")
+const KEY_DOMAIN = enc("silt/ms/v2/key")
 // The commitment reuses the native profile's key hash, whose [version, algorithm] bytes are the
 // constant [2, 4] whatever the signing profile.
 const COMMITMENT_TAG = new Uint8Array([2, 4])
-const TRANSACTION_DOMAIN = enc("bittensor/ms/v2/transaction")
+const TRANSACTION_DOMAIN = enc("silt/ms/v2/transaction")
 export const LEGACY_SIGNATURE_LEN = 3309
 export const LEGACY_HEADER_LEN = 32 + 1 + 1 + 8 + 1952 + 64
 export const LEGACY_SIGNER_ADDRESS_LEN = LEGACY_HEADER_LEN + LEGACY_SIGNATURE_LEN

@@ -7,6 +7,8 @@
 set -e
 cd "$(dirname "$0")"
 PORT="${PORT:-29981}"
+# Binary volume: W6's silt-tn-bin by default; BIN_VOL=silt-a13-bin-fast for W1's Dec 10 build.
+BIN_VOL="${BIN_VOL:-silt-tn-bin}"
 
 # The wallet chain client, with explicit .ts imports so Node can run it.
 mkdir -p lib && cp ../apps/extension/src/ui/silt/chain/*.ts lib/ && rm -f lib/*.test.ts
@@ -24,7 +26,7 @@ JS
 docker rm -f silt-w3-dev >/dev/null 2>&1 || true
 docker volume rm silt-w3-data silt-w3-keys >/dev/null 2>&1 || true
 docker run -d --name silt-w3-dev -m 2g --cpus 1 -p "127.0.0.1:$PORT:9944" \
-  -v silt-tn-bin:/bin2:ro -v silt-w3-data:/data -v silt-w3-keys:/keys \
+  -v "$BIN_VOL":/bin2:ro -v silt-w3-data:/data -v silt-w3-keys:/keys \
   --entrypoint sh silt-subtensor-toolchain:1.89 -c '/bin2/node-subtensor seat-key insert-dev --seat-keystore-path /keys --name One >/dev/null; exec /bin2/node-subtensor --chain silt-npos-single --base-path /data --validator --name w3 --node-key 0000000000000000000000000000000000000000000000000000000000000051 --seat-keystore-path /keys --rpc-external --rpc-methods unsafe --rpc-cors all --trie-cache-size 67108864 --db-cache 64 --no-telemetry --no-mdns' >/dev/null
 for i in $(seq 1 90); do
   curl -sf -H 'content-type: application/json' -d '{"id":1,"jsonrpc":"2.0","method":"chain_getHeader"}' "http://127.0.0.1:$PORT" >/dev/null && break

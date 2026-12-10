@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Legacy (Silt v1) signing on Silt v2. Vectors come from siltcli v2 (sdk/python/silt/legacy.py,
-// dilithium-py, deterministic), whose transactions the v2 runtime accepted end to end, so a
-// mismatch here means the wallet would produce extrinsics the chain refuses.
+// Legacy (Silt v1) signing on Silt v2. The account id is the v1 vector (primitives/hashed
+// mldsa_tests.rs). The header and signer vectors use the Dec 10 "silt/ms/v2/…" domains
+// (silt/npos c6d320ec6) and were pinned after rehearsal/legacy-live.ts spent from this seed's
+// account on a silt-npos-single chain built from c2beebd9d, so a mismatch here means the wallet
+// would produce extrinsics the chain refuses.
 import { sha256 } from "@noble/hashes/sha2.js"
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js"
 import { describe, expect, test } from "vitest"
@@ -28,16 +30,16 @@ describe("legacy signer (profile 11)", () => {
     )
   })
 
-  test("header and deterministic signer address match siltcli v2", () => {
+  test("header and deterministic signer address match the chain-accepted vectors", () => {
     const header = legacyHeader(legacyPublicKey(seed))
     expect(header.length).toBe(LEGACY_HEADER_LEN)
     expect(hex(sha256(header))).toBe(
-      "c77dada2b7909340170927cddc066e7246eb896d5c73d23acd963aaa2b7911de"
+      "e2a75e6590af0b8f64f178983cebbcf430a8315dcc03cd8930a662e6bbb4058b"
     )
     const signer = legacySignTransaction(seed, payload, true)
     expect(signer.length).toBe(LEGACY_SIGNER_ADDRESS_LEN)
     expect(hex(sha256(signer))).toBe(
-      "abb01958dab35c1c913822293f3df44fe0877ba184de390b25ceb848386715a7"
+      "cee635a3d8476474ca309a3834c435e30b7b10adeb203af5a3cea66a5ea9ba0b"
     )
   })
 
@@ -47,7 +49,7 @@ describe("legacy signer (profile 11)", () => {
     const header = signer.subarray(0, LEGACY_HEADER_LEN)
     const signature = signer.subarray(LEGACY_HEADER_LEN)
     const message = new Uint8Array([
-      ...new TextEncoder().encode("bittensor/ms/v2/transaction"),
+      ...new TextEncoder().encode("silt/ms/v2/transaction"),
       ...header,
       ...payload,
     ])
@@ -61,7 +63,7 @@ describe("legacy signer (profile 11)", () => {
     expect(ml_dsa65.verify(signature, message, publicKey)).toBe(false)
   })
 
-  test("extrinsic layout matches siltcli v2 encode_extrinsic", () => {
+  test("extrinsic layout matches the chain-accepted vector", () => {
     const signer = legacySignTransaction(seed, payload, true)
     const tx = {
       extra: Uint8Array.from([0x00, 0x04, 0x00, 0x00]),
@@ -69,8 +71,8 @@ describe("legacy signer (profile 11)", () => {
     } as unknown as PreparedTx
     const [xt, hash] = assembleLegacyTx(tx, signer)
     expect(xt.length).toBe(5444)
-    expect(hex(sha256(xt))).toBe("8f7dc87cfc372de6e38097464d8d2dc2efbdc43b4ddb99e9c5f5725c184115a6")
-    expect(hex(hash)).toBe("6cc6a328f640cb57dd321bc124a2560220aac5dff4db65531b1eb5bc9b2be5e6")
+    expect(hex(sha256(xt))).toBe("3c0046bb4099e5e6169b3ad062253a7364031f7e16e69d5345ae8bc2b7610cfe")
+    expect(hex(hash)).toBe("a0bc7c5bca1afab759b9a31ef22ba6e936e06f10cff1cd237771c68bb02b116e")
   })
 
   test("compact encoding", () => {
