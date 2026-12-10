@@ -1,5 +1,6 @@
 import type { AccountsMessages } from "../domains/accounts/types"
 import type { AppMessages } from "../domains/app/types"
+import type { DappMessages } from "../domains/dapp/types"
 import type { MnemonicMessages } from "../domains/mnemonics/types"
 import type { IdOnlyValues, NoUndefinedValues, NullKeys, Port, RequestIdOnly } from "./base"
 
@@ -32,6 +33,7 @@ export declare type RequestIdOnlyMessageTypes = IdOnlyValues<{
 // lists all the messages supported by the extension
 type AllMessages = AccountsMessages &
   AppMessages &
+  DappMessages &
   MnemonicMessages &
   PingMessages &
   UnsubscribeMessages

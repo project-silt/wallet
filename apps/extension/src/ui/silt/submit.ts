@@ -29,7 +29,8 @@ export async function review(
 export async function signAndSubmit(
   client: SiltClient,
   account: Account,
-  r: Review
+  r: Review,
+  hooks: { onSubmitted?: (hash: `0x${string}`) => void } = {}
 ): Promise<TxOutcome> {
   if (account.type !== "keypair")
     throw new Error("This address is watch-only. Add its key to sign.")
@@ -49,7 +50,9 @@ export async function signAndSubmit(
     account.curve === "silt-legacy-mldsa65"
       ? assembleLegacyTx(tx, fromHex(signature))
       : await assembleTx(client, tx, fromHex(signature))
-  const outcome = await client.submitAndWatch(xt, hash)
+  const outcome = await client.submitAndWatch(xt, hash, {
+    onSubmitted: () => hooks.onSubmitted?.(toHex(hash)),
+  })
   await recordActivity(account.address, {
     hash: outcome.hash,
     genesis: await client.genesisHash(),

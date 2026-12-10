@@ -1,5 +1,6 @@
 import { AccountsHandler } from "../domains/accounts"
 import AppHandler from "../domains/app/handler"
+import { DappHandler } from "../domains/dapp/handler"
 import MnemonicHandler from "../domains/mnemonics/handler"
 import { ExtensionHandler } from "../libs/Handler"
 import type { MessageTypes, RequestType, ResponseType } from "../types"
@@ -19,6 +20,7 @@ export default class Extension extends ExtensionHandler {
     this.#routes = {
       accounts: new AccountsHandler(stores),
       app: new AppHandler(stores),
+      dapp: new DappHandler(stores),
       mnemonics: new MnemonicHandler(stores),
     }
 

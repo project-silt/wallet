@@ -318,11 +318,20 @@ export function ReviewPanel({
   draft,
   onClose,
   onDone,
+  onSubmitted,
+  onCancel,
+  onSendFailed,
 }: {
   account: Account
   draft: ActionDraft
   onClose: () => void
   onDone?: (o: TxOutcome) => void
+  /** the node accepted the signed transaction into its pool */
+  onSubmitted?: (hash: `0x${string}`) => void
+  /** the user closed the review without signing, and why it couldn't go on if it couldn't */
+  onCancel?: (why: "rejected" | "insufficient-fee" | "cannot-sign" | "unknown-call") => void
+  /** sending failed; `sent` is true when the node had already accepted it */
+  onSendFailed?: (message: string, sent: boolean) => void
 }) {
   const { data: client } = useClient()
   const { data: balance } = useBalance(account.address)
@@ -418,7 +427,22 @@ export function ReviewPanel({
       {cannotSign && <Banner kind="warn">{cannotSign}</Banner>}
       {error && <Banner kind="error">{error}</Banner>}
       <div className="mt-1 grid grid-cols-2 gap-2">
-        <Button kind="secondary" onClick={onClose} disabled={busy}>
+        <Button
+          kind="secondary"
+          disabled={busy}
+          onClick={() => {
+            onCancel?.(
+              described && !described.known
+                ? "unknown-call"
+                : short > 0n
+                  ? "insufficient-fee"
+                  : cannotSign
+                    ? "cannot-sign"
+                    : "rejected"
+            )
+            onClose()
+          }}
+        >
           Cancel
         </Button>
         <Button
@@ -427,15 +451,24 @@ export function ReviewPanel({
             if (!client || !prepared) return
             setBusy(true)
             setError(undefined)
+            let sent = false
             try {
-              const o = await signAndSubmit(client, account, {
-                ...prepared,
-                summary: described?.title ?? prepared.summary,
-              })
+              const o = await signAndSubmit(
+                client,
+                account,
+                { ...prepared, summary: described?.title ?? prepared.summary },
+                {
+                  onSubmitted: (hash) => {
+                    sent = true
+                    onSubmitted?.(hash)
+                  },
+                }
+              )
               setOutcome(o)
               onDone?.(o)
             } catch (e) {
               setError(errorText(e))
+              onSendFailed?.(errorText(e), sent)
             } finally {
               setBusy(false)
             }

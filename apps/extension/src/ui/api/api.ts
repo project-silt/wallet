@@ -7,6 +7,8 @@ import type {
   SiltSignRequest,
 } from "@core/domains/accounts/types"
 import type { ChangePasswordStatusUpdate, LoggedinType } from "@core/domains/app/types"
+import type { DappRequestView, Sites } from "@core/domains/dapp/types"
+import type { DappError, TxStatus } from "@common/siltDapp"
 import type { RequestSetVerifierCertificateMnemonic } from "@core/domains/mnemonics/types"
 import type { Account, Mnemonic } from "@talismn/keyring"
 
@@ -45,6 +47,18 @@ export const api = {
   popupOpen: (argument?: string) => send("pri(app.popupOpen)", argument),
   promptLogin: () => send("pri(app.promptLogin)"),
   resetWallet: () => send("pri(app.resetWallet)"),
+
+  // dApp connection (WALLET-DAPP-API.md)
+  dappRequestsSubscribe: (cb: (requests: DappRequestView[]) => void) =>
+    messageService.subscribe("pri(dapp.requests.subscribe)", null, cb),
+  dappShown: (id: string) => send("pri(dapp.shown)", { id }),
+  dappApproveConnect: (id: string, accounts: string[]) =>
+    send("pri(dapp.connect.approve)", { id, accounts }),
+  dappReject: (id: string, error: DappError) => send("pri(dapp.reject)", { id, error }),
+  dappStatus: (id: string, status: TxStatus) => send("pri(dapp.status)", { id, status }),
+  dappSitesSubscribe: (cb: (sites: Sites) => void) =>
+    messageService.subscribe("pri(dapp.sites.subscribe)", null, cb),
+  dappRevoke: (origin: string) => send("pri(dapp.sites.revoke)", { origin }),
 
   // accounts
   accountsSubscribe: (cb: (accounts: Account[]) => void) =>

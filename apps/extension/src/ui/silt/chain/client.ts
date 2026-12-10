@@ -238,11 +238,12 @@ export class SiltClient {
   async submitAndWatch(
     xt: Uint8Array,
     xtHash: Uint8Array,
-    opts: { waitFinalized?: boolean; timeoutMs?: number } = {}
+    opts: { waitFinalized?: boolean; timeoutMs?: number; onSubmitted?: () => void } = {}
   ): Promise<TxOutcome> {
     const rt = await this.runtime()
     const hash = toHex(xtHash)
     const subId = await this.call<string>("author_submitAndWatchExtrinsic", [toHex(xt)])
+    opts.onSubmitted?.()
     const blockHash = await new Promise<`0x${string}`>((resolve, reject) => {
       const timer = setTimeout(
         () => reject(new Error("The transaction was not included in time")),

@@ -7,6 +7,8 @@ import { cryptoWaitReady } from "@polkadot/util-crypto"
 
 import { passwordStore } from "./domains/app/store.password"
 import { sessionStore } from "./domains/app/store.session"
+import { DAPP_PORT } from "@common/siltDapp"
+import { dappService } from "./domains/dapp/service"
 import talismanHandler from "./handlers"
 import { setWalletReady } from "./libs/isWalletReady"
 
@@ -40,8 +42,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === "wakeup") sendResponse({ status: "awake" })
 })
 
-// Only the wallet's own pages may talk to the background. Silt Wallet injects nothing into websites.
+// The wallet's own pages, and the dApp bridge on allowed sites (WALLET-DAPP-API.md). The dApp
+// service checks the site's origin itself and only ever answers with what that site may see.
 chrome.runtime.onConnect.addListener((_port): void => {
+  if (_port.name === DAPP_PORT) {
+    // Attach at once: a port drops messages that arrive before its listener.
+    dappService.handlePort(_port)
+    return
+  }
   assert(
     _port.name === PORT_EXTENSION &&
       _port.sender?.id === chrome.runtime.id &&

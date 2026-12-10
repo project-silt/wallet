@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config"
 
 export default defineConfig({
   test: {
-    include: ["src/core/silt/**/*.test.ts", "src/ui/silt/**/*.test.ts"],
+    include: ["src/core/silt/**/*.test.ts", "src/ui/silt/**/*.test.ts", "src/common/silt*.test.ts"],
     environment: "node",
   },
 })

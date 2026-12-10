@@ -7,6 +7,7 @@ import { useAccounts, useAuth, useOnboarded } from "./hooks"
 import { About } from "./screens/About"
 import { AccountAdd, Accounts } from "./screens/Accounts"
 import { AddressBook } from "./screens/AddressBook"
+import { ConnectedSites, DappRequests } from "./screens/Dapp"
 import { Activity } from "./screens/Activity"
 import { Onboarding, Unlock } from "./screens/Onboarding"
 import { Portfolio } from "./screens/Portfolio"
@@ -36,6 +37,7 @@ const SIDE: [string, string][] = [
   ["/activity", "Activity"],
   ["/accounts", "Accounts"],
   ["/contacts", "Address book"],
+  ["/sites", "Connected sites"],
   ["/settings", "Settings"],
   ["/about", "About"],
 ]
@@ -151,6 +153,9 @@ export function SiltApp({ frame }: { frame: Frame }) {
     )
   }
 
+  // A website's request window: no navigation, just the request (after unlock, below).
+  const isRequest = location.pathname === "/dapp"
+
   if (auth !== "TRUE")
     return (
       <div
@@ -161,6 +166,14 @@ export function SiltApp({ frame }: { frame: Frame }) {
         }
       >
         <Unlock />
+      </div>
+    )
+
+  if (isRequest)
+    return (
+      <div className="flex h-full flex-col">
+        <KeepAlive />
+        <DappRequests />
       </div>
     )
 
@@ -177,6 +190,7 @@ export function SiltApp({ frame }: { frame: Frame }) {
         <Route path="/accounts" element={<Accounts />} />
         <Route path="/accounts/add" element={<AccountAdd />} />
         <Route path="/contacts" element={<AddressBook />} />
+        <Route path="/sites" element={<ConnectedSites />} />
         <Route path="/settings" element={<Settings frame={frame} />} />
         <Route path="/about" element={<About />} />
         <Route path="*" element={<Navigate to="/" replace />} />

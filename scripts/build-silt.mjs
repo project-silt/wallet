@@ -81,10 +81,24 @@ for (const name of [
   if (!existsSync(join(built, name))) throw new Error(`Missing upstream entrypoint: ${name}`)
 }
 const manifest = JSON.parse(readFileSync(join(built, "manifest.json"), "utf8"))
+// Website access is exactly the dApp bridge (WALLET-DAPP-API.md): two content scripts, on the
+// allowed sites only, one of them in the page's world. Anything more fails the build.
+const ALLOWED_MATCHES = [
+  "https://siltapp.io/*",
+  "https://testnet.siltapp.io/*",
+  "https://localnet.siltapp.io/*",
+  "http://127.0.0.1/*",
+  "http://localhost/*",
+]
+const scripts = manifest.content_scripts ?? []
+const sameSites = (m) =>
+  JSON.stringify([...(m ?? [])].sort()) === JSON.stringify([...ALLOWED_MATCHES].sort())
 if (
   manifest.name !== "Silt Wallet" ||
   manifest.background?.service_worker !== "background.js" ||
-  manifest.content_scripts ||
+  scripts.length !== 2 ||
+  !scripts.every((c) => sameSites(c.matches) && c.run_at === "document_start" && !c.all_frames) ||
+  scripts.filter((c) => c.world === "MAIN").length !== 1 ||
   manifest.web_accessible_resources ||
   manifest.key
 ) {
