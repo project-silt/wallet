@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Requests from websites (WALLET-DAPP-API.md, plan task D8), shown in a small wallet window after
 // unlock, one at a time; and the Connected sites page, where a site can be disconnected.
-import type { DappRequestView, Sites } from "@core/domains/dapp/types"
+
 import {
   type DappError,
   type ErrorCode,
@@ -9,6 +9,7 @@ import {
   toCodecArgs,
   toPageJson,
 } from "@common/siltDapp"
+import type { DappRequestView, Sites } from "@core/domains/dapp/types"
 import type { Account } from "@talismn/keyring"
 import { useEffect, useMemo, useState } from "react"
 import { api } from "../../api"

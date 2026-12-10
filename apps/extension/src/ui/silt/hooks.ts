@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import { api } from "../api"
 import { SiltClient } from "./chain/client"
 import * as reads from "./chain/reads"
+import * as staking from "./chain/staking"
 import { type Network, readNetwork, readSettings, type WalletSettings } from "./settings"
 
 /** Re-read a chrome.storage.local value whenever it changes. */
@@ -142,3 +143,27 @@ export const useLegacySigning = (address?: string, isLegacy = false) =>
     (c) => reads.legacySigning(c, address!),
     !!address && isLegacy
   )
+
+// ---- NPoS staking (D4) ----
+export const useStakingChain = () =>
+  useChainQuery("stakingChain", [], (c) => staking.stakingChain(c))
+export const useStakingAccount = (address?: string, era?: number) =>
+  useChainQuery(
+    "stakingAccount",
+    [address, era],
+    (c) => staking.stakingAccount(c, address!, era!),
+    !!address && era !== undefined
+  )
+export const useValidators = (era?: number) =>
+  useChainQuery("validators", [era], (c) => staking.validators(c, era!), era !== undefined)
+export const useEraRewards = (address?: string, check?: string[], era?: number) =>
+  useChainQuery(
+    "eraRewards",
+    [address, (check ?? []).join(","), era],
+    (c) => staking.eraRewards(c, address!, check!, era!),
+    !!address && !!check && era !== undefined
+  )
+export const useRegistrationCost = () =>
+  useChainQuery("registrationCost", [], (c) => reads.registrationCost(c))
+export const useAutoBuy = (address?: string) =>
+  useChainQuery("autoBuy", [address], (c) => staking.autoBuy(c, address!), !!address)

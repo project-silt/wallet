@@ -22,6 +22,8 @@ export type DescribeContext = {
   registrationBurn?: bigint
   /** the order book's refundable offer deposit, in grains of SILT */
   offerDeposit?: bigint
+  /** eras a validator waits to unstake (28 on mainnet) */
+  bondingDuration?: number
 }
 
 export type Description = {
@@ -240,7 +242,7 @@ export function describeCall(call: DecodedCall, ctx: DescribeContext = {}): Desc
         `Unstake ${silt(v)}`,
         [["Unstake", silt(v)]],
         [
-          "A nominator's SILT is free at once. A validator, or an account that validated in the last 28 eras, waits 28 eras.",
+          `A nominator's SILT is free at once. A validator, or an account that validated in the last ${ctx.bondingDuration ?? 28} eras, waits ${ctx.bondingDuration ?? 28} eras.`,
           "Unstaking during an era gives up this era's reward on the part unstaked.",
         ]
       )
@@ -294,7 +296,7 @@ export function describeCall(call: DecodedCall, ctx: DescribeContext = {}): Desc
           ["New nominations", prefs?.blocked ? "blocked" : "open"],
         ],
         [
-          "A validator's own stake can be slashed, and it waits 28 eras to unstake. Validators need a running node and session keys.",
+          `A validator's own stake can be slashed, and it waits ${ctx.bondingDuration ?? 28} eras to unstake. Validators need a running node and session keys.`,
         ]
       )
     }

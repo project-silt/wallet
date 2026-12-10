@@ -16,6 +16,8 @@ import {
   useLegacySigning,
   useMarketRules,
   useNetwork,
+  useRegistrationCost,
+  useStakingChain,
   useSubnets,
 } from "./hooks"
 import { type Review, review, signAndSubmit } from "./submit"
@@ -286,6 +288,8 @@ export function useDescribeContext(): DescribeContext {
   const subnets = useSubnets()
   const accounts = useAccounts()
   const rules = useMarketRules()
+  const chain = useStakingChain()
+  const burn = useRegistrationCost()
   return useMemo(() => {
     const symbols = new Map(subnets.data?.map((s) => [s.netuid, s.symbol]))
     const names = new Map(accounts?.map((a) => [a.address, a.name ?? ""]))
@@ -296,8 +300,10 @@ export function useDescribeContext(): DescribeContext {
       },
       nameOf: (a: string) => names.get(a) || undefined,
       offerDeposit: rules.data?.offerDeposit,
+      bondingDuration: chain.data?.bondingDuration,
+      registrationBurn: burn.data,
     }
-  }, [subnets.data, accounts, rules.data])
+  }, [subnets.data, accounts, rules.data, chain.data, burn.data])
 }
 
 export type ActionDraft = {

@@ -190,3 +190,10 @@ export async function legacySigning(client: SiltClient, address: string): Promis
   if (enabled !== true) return "disabled"
   return record?.startsWith("0x020b") ? "ready" : "not-migrated"
 }
+
+/** The SILT burned to register a subnet now (it doubles on use and decays). */
+export async function registrationCost(client: SiltClient): Promise<bigint> {
+  return toBig(
+    await client.runtimeApi("SubnetRegistrationRuntimeApi", "get_network_registration_cost", [])
+  )
+}

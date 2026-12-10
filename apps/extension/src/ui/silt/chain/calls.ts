@@ -55,3 +55,63 @@ export const cancelOffer = (offerId: bigint): SiltCall => ({
   name: "cancel_offer",
   params: { offer_id: offerId },
 })
+
+// ---- NPoS staking (silt/NPOS.md): nominators are never slashed and unstake at once ----
+
+export type PayeeChoice = "Staked" | "Stash" | { Account: string }
+
+export const bond = (value: bigint, payee: PayeeChoice): SiltCall => ({
+  pallet: "Staking",
+  name: "bond",
+  params: { value, payee },
+})
+
+export const bondExtra = (value: bigint): SiltCall => ({
+  pallet: "Staking",
+  name: "bond_extra",
+  params: { max_additional: value },
+})
+
+export const unbond = (value: bigint): SiltCall => ({
+  pallet: "Staking",
+  name: "unbond",
+  params: { value },
+})
+
+export const withdrawUnbonded = (): SiltCall => ({
+  pallet: "Staking",
+  name: "withdraw_unbonded",
+  params: { num_slashing_spans: 0 },
+})
+
+export const nominate = (targets: string[]): SiltCall => ({
+  pallet: "Staking",
+  name: "nominate",
+  params: { targets },
+})
+
+export const chill = (): SiltCall => ({ pallet: "Staking", name: "chill", params: {} })
+
+export const setPayee = (payee: PayeeChoice): SiltCall => ({
+  pallet: "Staking",
+  name: "set_payee",
+  params: { payee },
+})
+
+export const payoutStakers = (validator: string, era: number, page?: number): SiltCall =>
+  page === undefined || page === 0
+    ? { pallet: "Staking", name: "payout_stakers", params: { validator_stash: validator, era } }
+    : {
+        pallet: "Staking",
+        name: "payout_stakers_by_page",
+        params: { validator_stash: validator, era, page },
+      }
+
+// ---- staker auto-buy (silt/NPOS.md 8) ----
+
+/** Up to 8 (subnet, percent) pairs, 100% at most in total. An empty plan turns auto-buy off. */
+export const setAutoBuyPlan = (plan: [number, number][]): SiltCall => ({
+  pallet: "AutoBuy",
+  name: "set_plan",
+  params: { plan },
+})

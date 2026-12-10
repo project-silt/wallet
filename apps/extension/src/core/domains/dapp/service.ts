@@ -8,10 +8,10 @@
 //   finality. The background never signs for a site without the user approving in that window.
 import { log } from "@common/log"
 import {
+  DAPP_PORT,
   type DappAccount,
   type DappError,
   type DappNetwork,
-  DAPP_PORT,
   type ErrorCode,
   isAllowedOrigin,
   isDappCall,

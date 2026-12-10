@@ -21,8 +21,9 @@ import {
   shorten,
   Tabs,
 } from "../ui"
+import { SiltStaking } from "./Staking"
 
-export function Stake() {
+export function AlphaStake() {
   const account = useCurrentAccount()
   const positions = usePositions(account?.address)
   const subnets = useSubnets()
@@ -59,18 +60,16 @@ export function Stake() {
   if (!account) return null
   if (draft)
     return (
-      <Screen title={mode === "stake" ? "Stake" : "Unstake"} back="/stake">
-        <ReviewPanel
-          account={account}
-          draft={draft}
-          onClose={() => setDraft(undefined)}
-          onDone={() => setAmount("")}
-        />
-      </Screen>
+      <ReviewPanel
+        account={account}
+        draft={draft}
+        onClose={() => setDraft(undefined)}
+        onDone={() => setAmount("")}
+      />
     )
 
   return (
-    <Screen title="Stake">
+    <>
       <Tabs
         value={mode}
         onChange={setMode}
@@ -207,6 +206,24 @@ export function Stake() {
           )}
         </>
       )}
+    </>
+  )
+}
+
+/** Stake: SILT by nominating validators (D4), or subnet alpha to a subnet validator (D6). */
+export function Stake() {
+  const [kind, setKind] = useState<"silt" | "alpha">("silt")
+  return (
+    <Screen title="Stake">
+      <Tabs
+        value={kind}
+        onChange={setKind}
+        options={[
+          ["silt", "SILT"],
+          ["alpha", "Alpha"],
+        ]}
+      />
+      {kind === "silt" ? <SiltStaking /> : <AlphaStake />}
     </Screen>
   )
 }
