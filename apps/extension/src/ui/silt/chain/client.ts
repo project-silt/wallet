@@ -175,6 +175,28 @@ export class SiltClient {
     return rt.decode(entry.valueType, fromHex(raw)) as T
   }
 
+  /**
+   * Read one storage value the way the runtime does: an empty key of a `ValueQuery` item
+   * (metadata modifier "Default") is its default value, not null. Genesis leaves many such
+   * items unwritten, for example `AdminUtils.HashedAccountsEnabled`, which defaults to true.
+   */
+  async storageOrDefault<T = unknown>(
+    pallet: string,
+    item: string,
+    params: unknown[] = []
+  ): Promise<T | null> {
+    const value = await this.storage<T>(pallet, item, params)
+    if (value !== null) return value
+    const rt = await this.runtime()
+    const entry = rt.storageEntry(pallet, item) as {
+      valueType: string
+      modifier?: string
+      defaultBytes?: Record<string, number> | number[]
+    }
+    if (entry.modifier !== "Default" || !entry.defaultBytes) return null
+    return rt.decode(entry.valueType, Uint8Array.from(Object.values(entry.defaultBytes))) as T
+  }
+
   /** All entries of a map under a partial key, as [keyParams, value] pairs. */
   async storageMap<T = unknown>(
     pallet: string,

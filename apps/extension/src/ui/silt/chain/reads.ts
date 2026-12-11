@@ -200,7 +200,7 @@ export type LegacySigning = "ready" | "disabled" | "not-migrated"
 export async function legacySigning(client: SiltClient, address: string): Promise<LegacySigning> {
   const rt = await client.runtime()
   const [enabled, record] = await Promise.all([
-    client.storage<boolean>("AdminUtils", "HashedAccountsEnabled").catch(() => null),
+    client.storageOrDefault<boolean>("AdminUtils", "HashedAccountsEnabled").catch(() => null),
     client.call<string | null>("state_getStorage", [
       toHex(rt.storageKey("HashedAccounts", "MlDsaAccounts", [address])),
     ]),
