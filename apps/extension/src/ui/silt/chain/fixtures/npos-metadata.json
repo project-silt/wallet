@@ -2,6 +2,6 @@
   "specVersion": 500,
   "transactionVersion": 3,
   "specName": "node-subtensor",
-  "genesis": "0xde80c6c4dae893a8fdb5db7b3a89515774d5bd1bb46ab8c5f14d6f3594fad7f8",
-  "source": "silt-npos-single dev chain (silt/npos rc4, e8d2fb773: PQ-only signers), Dec 10 2026; Option<OpaqueMetadata> from Metadata_metadata_at_version(15)"
+  "genesis": "0x0aa65d94aa1c63627aa88d2cc5510230ba8b373367052c543260b814f2ad97df",
+  "source": "silt-npos-single dev chain (silt/npos rc5-dev, f4c9e71e4: PQ-only signers, metadata hash SILT, no AutoBuy), Dec 11 2026; Option<OpaqueMetadata> from Metadata_metadata_at_version(15)"
 }

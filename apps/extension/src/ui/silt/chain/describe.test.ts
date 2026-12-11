@@ -67,7 +67,12 @@ describe("plain-word previews", () => {
   })
 
   test("auto-buy is not a wallet call (removed from Silt v2)", () => {
-    const d = say("AutoBuy", "set_plan", { plan: [] })
+    // The pallet is gone from the runtime, so hand the wallet the decoded shape directly.
+    const d = describeCall({
+      call_module: "AutoBuy",
+      call_function: "set_plan",
+      call_args: [{ name: "plan", value: [] }],
+    } as unknown as DecodedCall)
     expect(d.known).toBe(false)
   })
 

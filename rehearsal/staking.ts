@@ -192,7 +192,8 @@ await shot(tab, "staking-summary")
 
 // ---- rewards: wait for two era changes (fast runtime: 30 s eras) ----
 const startEra = chain.activeEra
-for (let i = 0; i < 40 && (await stakingChain(client)).activeEra < startEra + 2; i++)
+// Up to 15 minutes: silt-npos-single eras are about 6 minutes.
+for (let i = 0; i < 300 && (await stakingChain(client)).activeEra < startEra + 2; i++)
   await sleep(3000)
 await tab.reload()
 await tab.getByRole("tab", { name: "Rewards" }).click()
