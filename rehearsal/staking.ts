@@ -165,6 +165,7 @@ const confirm = async (page: Page, title: string | RegExp) => {
       warn ? "a never-signed SS58 recipient is warned about" : "a recipient that has signed is not",
       (await tab.getByText("has never sent a transaction").count()) > 0 === warn
     )
+    await tab.getByRole("button", { name: "Cancel" }).click()
   }
 }
 
