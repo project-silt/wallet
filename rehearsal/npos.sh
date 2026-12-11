@@ -27,7 +27,7 @@ JS
 
 docker rm -f silt-w3-dev >/dev/null 2>&1 || true
 docker volume rm silt-w3-data silt-w3-keys >/dev/null 2>&1 || true
-docker run -d --name silt-w3-dev -m 2g --cpus 1 -p "127.0.0.1:$PORT:9944" \
+docker run -d --name silt-w3-dev -m "${MEM:-2g}" --cpus 1 -p "127.0.0.1:$PORT:9944" \
   -v "$BIN_VOL":/bin2:ro -v silt-w3-data:/data -v silt-w3-keys:/keys \
   --entrypoint sh silt-subtensor-toolchain:1.89 -c '/bin2/node-subtensor seat-key insert-dev --seat-keystore-path /keys --name One >/dev/null; exec /bin2/node-subtensor --chain silt-npos-single --base-path /data --validator --name w3 --node-key 0000000000000000000000000000000000000000000000000000000000000051 --seat-keystore-path /keys --rpc-external --rpc-methods unsafe --rpc-cors all --trie-cache-size 67108864 --db-cache 64 --no-telemetry --no-mdns' >/dev/null
 for i in $(seq 1 90); do
