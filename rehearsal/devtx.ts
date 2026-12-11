@@ -17,6 +17,17 @@ export const alice = Keypair.fromSeed(Buffer.from(ALICE_SEED, "hex"), CryptoType
 if (alice.ss58Address !== ALICE_ADDRESS)
   throw new Error(`dev //Alice derived as ${alice.ss58Address}, expected ${ALICE_ADDRESS}`)
 
+/**
+ * Who pays the test wallet: //Alice on dev chains, or FUNDER_SEED (hex master seed of a fixed
+ * ML-DSA-65 account) on a public test network, where the dev keys hold nothing.
+ */
+export const funder = process.env.FUNDER_SEED
+  ? Keypair.fromSeed(
+      Buffer.from(process.env.FUNDER_SEED.replace(/^0x/, ""), "hex"),
+      CryptoType.MlDsa65Fixed
+    )
+  : alice
+
 /** Sign as the wallet does (5,367-byte ML-DSA envelope, signature_version 8) and submit. */
 export async function devSend(kp: any, call: SiltCall) {
   const tx = await prepareTx(client, kp.ss58Address, call)

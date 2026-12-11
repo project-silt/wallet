@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, rmSync } from "node:fs"
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { type BrowserContext, chromium, type Page } from "../node_modules/playwright-core/index.mjs"
-import { alice, client, devSend } from "./devtx.ts"
+import { alice, client, devSend, funder } from "./devtx.ts"
 import { transferSilt } from "./lib/calls.ts"
 import { siltBalance } from "./lib/reads.ts"
 import { stakingAccount, stakingChain } from "./lib/staking.ts"
@@ -87,8 +87,8 @@ await tab.getByRole("button", { name: "Save network" }).click()
 await settle(tab, /spec \d+/)
 await tab.goto(url("dashboard.html#/receive"))
 const address = (await tab.getByTestId("address").innerText()).trim()
-const r0 = await devSend(alice, transferSilt(address, 100n * G))
-check("funded the account from //Alice", r0.ok, r0.error)
+const r0 = await devSend(funder, transferSilt(address, 100n * G))
+check(`funded the account from ${funder === alice ? "//Alice" : "FUNDER_SEED"}`, r0.ok, r0.error)
 
 const onFatal = async (e: unknown) => {
   console.log("FAIL ", String(e).split("\n")[0])
@@ -205,18 +205,22 @@ check(
 )
 
 // ---- a subnet with a book, for auto-buy and the order ----
-const reg = await devSend(alice, {
-  pallet: "SubtensorModule",
-  name: "register_network",
-  params: { hotkey: alice.ss58Address },
-})
-check("//Alice registered a subnet", reg.ok, reg.error)
-const added = reg.events.find((e) => e.name === "NetworkAdded")?.fields as
-  | unknown[]
-  | Record<string, unknown>
-  | undefined
-const netuid = Number(Array.isArray(added) ? added[0] : Object.values(added ?? {})[0])
-await devSend(alice, { pallet: "SubtensorModule", name: "start_call", params: { netuid } })
+// On a public test network, NETUID names an existing subnet instead (no sudo there).
+let netuid = Number(process.env.NETUID ?? Number.NaN)
+if (Number.isNaN(netuid)) {
+  const reg = await devSend(alice, {
+    pallet: "SubtensorModule",
+    name: "register_network",
+    params: { hotkey: alice.ss58Address },
+  })
+  check("//Alice registered a subnet", reg.ok, reg.error)
+  const added = reg.events.find((e) => e.name === "NetworkAdded")?.fields as
+    | unknown[]
+    | Record<string, unknown>
+    | undefined
+  netuid = Number(Array.isArray(added) ? added[0] : Object.values(added ?? {})[0])
+  await devSend(alice, { pallet: "SubtensorModule", name: "start_call", params: { netuid } })
+}
 
 // ---- auto-buy plan ----
 const auto = tab.getByRole("tab", { name: "Auto-buy" })
