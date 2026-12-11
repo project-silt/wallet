@@ -87,8 +87,8 @@ const ALLOWED_MATCHES = [
   "https://siltapp.io/*",
   "https://testnet.siltapp.io/*",
   "https://localnet.siltapp.io/*",
-  "http://127.0.0.1/*",
-  "http://localhost/*",
+  // Local development sites only in a developer build (audit W-M2).
+  ...(process.env.WXT_SILT_LOCAL_SITES === "1" ? ["http://127.0.0.1/*", "http://localhost/*"] : []),
 ]
 const scripts = manifest.content_scripts ?? []
 const sameSites = (m) =>

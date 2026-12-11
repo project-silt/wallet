@@ -38,6 +38,7 @@ const env = {
   NOBROWSER: "1",
   BUILD_TYPE: "silt-release",
   SILT_BUILD_DIR: out,
+  WXT_SILT_LOCAL_SITES: "",
   SENTRY_AUTH_TOKEN: "",
   SENTRY_DSN: "",
   POSTHOG_AUTH_TOKEN: "",
@@ -54,9 +55,8 @@ execFileSync("node", [join(root, "scripts/build-silt.mjs")], { cwd: root, stdio:
 wxt("zip", "-b", "chrome")
 wxt("zip", "-b", "firefox")
 
+// Store builds: siltapp sites only, never local pages (audit W-M2).
 const ALLOWED_MATCHES = [
-  "http://127.0.0.1/*",
-  "http://localhost/*",
   "https://localnet.siltapp.io/*",
   "https://siltapp.io/*",
   "https://testnet.siltapp.io/*",
