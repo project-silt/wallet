@@ -21,6 +21,7 @@ import {
 } from "@common/siltDapp"
 import type { Account } from "@talismn/keyring"
 import { BehaviorSubject } from "rxjs"
+import { readNetwork } from "../../../ui/silt/settings"
 import { windowManager } from "../../libs/WindowManager"
 import { keyringStore } from "../keyring/store"
 
@@ -34,7 +35,6 @@ export type DappRequestView =
 
 const SITES_KEY = "siltSites"
 const NETWORK_KEY = "siltNetwork"
-const MAINNET_NAME = "Silt mainnet (v2)"
 
 const fail = (code: ErrorCode, message: string): DappError => ({ code, message })
 
@@ -107,15 +107,13 @@ function rpc<T>(endpoint: string, method: string, params: unknown[] = []): Promi
   })
 }
 
+/** The wallet page's network choice, resolved the same way the page resolves it. */
 async function readNetworkSetting(): Promise<{
   name: string
   endpoint: string
   genesis: string | null
 }> {
-  const n = (await chrome.storage.local.get(NETWORK_KEY))[NETWORK_KEY] as
-    | { name: string; endpoint: string; genesis: string | null }
-    | undefined
-  return n ?? { name: MAINNET_NAME, endpoint: "", genesis: null }
+  return readNetwork()
 }
 
 export async function networkInfo(): Promise<DappNetwork> {

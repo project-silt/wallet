@@ -228,7 +228,7 @@ export function SiltStaking() {
   if (!account) return null
   if (account.type !== "keypair")
     return <Banner kind="info">This address is watch-only. Add its key to stake.</Banner>
-  if (chain.isError)
+  if (chain.isError && !chain.data)
     return (
       <Banner kind="warn">
         This node has no NPoS staking. Staking SILT starts with Silt v2 at block 400,001.
@@ -331,6 +331,8 @@ export function SiltStaking() {
         <h2 className="font-semibold text-sm">Validators ({targets.length} of up to 16)</h2>
         {validators.data ? (
           <ValidatorPicker validators={validators.data} picked={targets} onChange={setPicked} />
+        ) : validators.error ? (
+          <Banner kind="error">Can't read the validators: {validators.error.message}</Banner>
         ) : (
           <Spinner />
         )}
@@ -413,6 +415,8 @@ export function SiltStaking() {
         <>
           {validators.data ? (
             <ValidatorPicker validators={validators.data} picked={targets} onChange={setPicked} />
+          ) : validators.error ? (
+            <Banner kind="error">Can't read the validators: {validators.error.message}</Banner>
           ) : (
             <Spinner />
           )}

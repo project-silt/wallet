@@ -16,6 +16,9 @@ function NetworkCard() {
     if (network && !draft) setDraft(network)
   }, [network, draft])
   if (!draft) return null
+  // Changing a preset's node or genesis makes it a custom node, so a later version can update
+  // the presets without overwriting the user's own choice.
+  const custom = draft.id === "custom" ? {} : { id: "custom" as const, name: "Custom node" }
   const set = (change: Partial<Network>) => {
     setSaved(false)
     setDraft({ ...draft, ...change })
@@ -31,11 +34,18 @@ function NetworkCard() {
             set(preset ?? { id: "custom", name: "Custom node" })
           }}
         >
-          {PRESETS.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
+          {PRESETS.map((p) =>
+            p.endpoint ? (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ) : (
+              // Mainnet has no public node until the v2 genesis is published.
+              <option key={p.id} value={p.id} disabled>
+                {p.name}: from launch day
+              </option>
+            )
+          )}
           <option value="custom">Custom node</option>
         </Select>
       </Field>
@@ -44,14 +54,12 @@ function NetworkCard() {
         hint={
           draft.id === "mainnet" && !draft.endpoint
             ? "The public Silt v2 node is published with the v2 genesis. Enter a node you trust meanwhile."
-            : draft.id === "testnet" && !draft.endpoint
-              ? "The public testnet node is being set up. Enter a testnet node address meanwhile."
-              : undefined
+            : undefined
         }
       >
         <Input
           value={draft.endpoint}
-          onChange={(e) => set({ endpoint: e.target.value })}
+          onChange={(e) => set({ endpoint: e.target.value, ...custom })}
           placeholder="wss://…"
           className="font-mono text-xs"
         />
@@ -62,7 +70,7 @@ function NetworkCard() {
       >
         <Input
           value={draft.genesis ?? ""}
-          onChange={(e) => set({ genesis: e.target.value.trim() || null })}
+          onChange={(e) => set({ genesis: e.target.value.trim() || null, ...custom })}
           placeholder="0x…"
           className="font-mono text-xs"
         />

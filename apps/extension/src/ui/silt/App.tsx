@@ -16,7 +16,7 @@ import { Send } from "./screens/Send"
 import { Settings } from "./screens/Settings"
 import { Stake } from "./screens/Stake"
 import { Trade } from "./screens/Trade"
-import { cx, Spinner } from "./ui"
+import { cx, NeedsChain, Spinner } from "./ui"
 
 export type Frame = "popup" | "dashboard" | "onboarding"
 
@@ -182,10 +182,31 @@ export function SiltApp({ frame }: { frame: Frame }) {
       <KeepAlive />
       <Routes location={location}>
         <Route path="/" element={<Portfolio frame={frame} />} />
-        <Route path="/send" element={<Send />} />
+        <Route
+          path="/send"
+          element={
+            <NeedsChain title="Send">
+              <Send />
+            </NeedsChain>
+          }
+        />
         <Route path="/receive" element={<Receive />} />
-        <Route path="/stake" element={<Stake />} />
-        <Route path="/trade" element={<Trade />} />
+        <Route
+          path="/stake"
+          element={
+            <NeedsChain title="Stake">
+              <Stake />
+            </NeedsChain>
+          }
+        />
+        <Route
+          path="/trade"
+          element={
+            <NeedsChain title="Trade">
+              <Trade />
+            </NeedsChain>
+          }
+        />
         <Route path="/activity" element={<Activity />} />
         <Route path="/accounts" element={<Accounts />} />
         <Route path="/accounts/add" element={<AccountAdd />} />

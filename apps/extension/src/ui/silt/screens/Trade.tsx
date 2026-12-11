@@ -128,7 +128,9 @@ export function Trade() {
     if (!stakeTo && hotkeys.data?.length) setStakeTo(hotkeys.data[0].hotkey)
   }, [hotkeys.data, stakeTo])
 
-  const symbol = subnets.data?.find((s) => s.netuid === netuid)?.symbol ?? `SN${netuid}`
+  const symbol =
+    subnets.data?.find((s) => s.netuid === netuid)?.symbol ??
+    (netuid === undefined ? "alpha" : `SN${netuid}`)
   const position = positions.data?.find((p) => p.netuid === netuid)
   const sellFrom = fromHotkey
     ? (position?.staked.find((s) => s.hotkey === fromHotkey)?.amount ?? 0n)
@@ -168,6 +170,18 @@ export function Trade() {
     )
 
   const tooSmall = parsed && rules.data && parsed < rules.data.minOffer
+  if (netuid === undefined)
+    return (
+      <Screen title="Trade">
+        {subnets.error ? (
+          <Banner kind="error">Can't read the markets: {subnets.error.message}</Banner>
+        ) : subnets.data ? (
+          <Empty>No markets yet. Each subnet gets a market once it is registered.</Empty>
+        ) : (
+          <span className="text-sm text-sub">Loading the markets…</span>
+        )}
+      </Screen>
+    )
   return (
     <Screen title="Trade">
       <Field label="Market">
@@ -179,7 +193,6 @@ export function Trade() {
           ))}
         </Select>
       </Field>
-      {subnets.data?.length === 0 && <Empty>No subnets yet.</Empty>}
       <div className="flex items-center justify-between text-xs">
         <span className="text-sub">Last trade</span>
         <span className="font-semibold">

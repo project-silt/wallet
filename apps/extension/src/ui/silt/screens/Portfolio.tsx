@@ -3,22 +3,21 @@
 // price (on-chain), never a third-party price feed.
 import type { Account } from "@talismn/keyring"
 import { useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { useNavigate } from "react-router-dom"
 import { formatAmount, formatPrice } from "../chain/units"
 import {
   useAccounts,
   useBalance,
   useChainInfo,
-  useClient,
+  useConnection,
   useCurrentAccount,
   useLastPrices,
-  useNetwork,
   usePositions,
   useSettings,
   useSubnets,
 } from "../hooks"
 import { updateSettings } from "../settings"
-import { Amount, Banner, Card, cx, Empty, Identicon, Spinner, shorten } from "../ui"
+import { Amount, Card, cx, Empty, Identicon, NotConnected, Spinner, shorten } from "../ui"
 import { StartEarning } from "./Staking"
 
 export function AccountSwitcher() {
@@ -91,22 +90,13 @@ export function AccountKind({ account }: { account: Account }) {
 }
 
 function ChainStatus() {
-  const network = useNetwork()
-  const client = useClient()
+  const connection = useConnection()
   const info = useChainInfo()
-  if (client.error)
-    return (
-      <Banner kind="warn">
-        {client.error.message}.{" "}
-        <Link className="underline" to="/settings">
-          Settings
-        </Link>
-      </Banner>
-    )
+  if (connection.state !== "connected") return <NotConnected compact />
   return (
-    <div className="flex items-center gap-2 text-[11px] text-sub">
-      <span className={cx("h-2 w-2 rounded-full", info.data ? "bg-bid" : "bg-line")} />
-      {network?.name}
+    <div className="flex items-center gap-2 text-[11px] text-sub" data-testid="chain-status">
+      <span className="h-2 w-2 rounded-full bg-bid" />
+      {connection.network.name}
       {info.data && (
         <>
           {" "}
@@ -127,6 +117,7 @@ export function Portfolio({ frame }: { frame: string }) {
   const prices = useLastPrices((positions.data ?? []).map((p) => p.netuid))
   const navigate = useNavigate()
   const hide = !!settings?.hideBalances
+  const offline = useConnection().state !== "connected"
 
   if (!account) return <Empty>No accounts yet.</Empty>
   const symbol = (n: number) => subnets.data?.find((s) => s.netuid === n)?.symbol ?? `SN${n}`
@@ -159,7 +150,7 @@ export function Portfolio({ frame }: { frame: string }) {
       <Card className="flex flex-col gap-1">
         <span className="text-sub text-xs">Total value</span>
         <span className="font-semibold text-3xl tabular-nums" data-testid="total">
-          {balance.data ? (hide ? "•••" : formatAmount(total)) : "…"}{" "}
+          {balance.data ? (hide ? "•••" : formatAmount(total)) : offline ? "–" : "…"}{" "}
           <span className="text-lg text-sub">SILT</span>
         </span>
         <button
@@ -211,6 +202,10 @@ export function Portfolio({ frame }: { frame: string }) {
               <Amount grains={balance.data.free} unit="" hide={hide} />
             </span>
           </div>
+        ) : offline ? (
+          <span className="text-sm text-sub">
+            Not connected. The balance shows once it reconnects.
+          </span>
         ) : balance.error ? (
           <span className="text-sm text-sub">Can't read the balance: {balance.error.message}</span>
         ) : (

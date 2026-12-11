@@ -14,7 +14,7 @@ import type { Account } from "@talismn/keyring"
 import { useEffect, useMemo, useState } from "react"
 import { api } from "../../api"
 import type { DecodedCall } from "../chain/describe"
-import { useAccounts, useClient, useCurrentAccount } from "../hooks"
+import { useAccounts, useClient, useConnection, useCurrentAccount } from "../hooks"
 import {
   type ActionDraft,
   Banner,
@@ -23,6 +23,7 @@ import {
   Empty,
   errorText,
   Identicon,
+  NotConnected,
   ReviewPanel,
   Row,
   Screen,
@@ -143,6 +144,7 @@ function SubmitRequestView({
   onDone: () => void
 }) {
   const { data: client } = useClient()
+  const connection = useConnection()
   const accounts = useAccounts()
   const account = accounts?.find((a) => a.address === request.request.address) as
     | Account
@@ -184,7 +186,26 @@ function SubmitRequestView({
         <Button onClick={onDone}>Close</Button>
       </Screen>
     )
-  if (!account || !draft) return <Spinner />
+  if (!account || !draft)
+    return connection.state === "connected" || connection.state === "connecting" ? (
+      <Spinner />
+    ) : (
+      <Screen title="Review a request">
+        <SiteHeader origin={request.origin} />
+        <NotConnected />
+        <Button
+          kind="secondary"
+          onClick={() => {
+            api
+              .dappReject(request.id, err("Rejected", "Silt Wallet isn't connected to the chain."))
+              .catch(() => {})
+            onDone()
+          }}
+        >
+          Reject the request
+        </Button>
+      </Screen>
+    )
 
   // Audit W-M1: a site asking to pay staking rewards to an account that isn't one of yours.
   const elsewhere = rewardsElsewhere(pallet, method, args, accounts ?? [], client?.core)

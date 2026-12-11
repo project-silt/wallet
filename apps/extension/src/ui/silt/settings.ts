@@ -47,9 +47,30 @@ export const PRESETS: Network[] = [
 const NETWORK_KEY = "siltNetwork"
 const ACTIVITY_KEY = "siltActivity"
 
+/**
+ * The network a new wallet uses. Testnet until the signed v2 genesis is published; the launch
+ * version fills in the mainnet preset and switches this to "mainnet".
+ */
+export const DEFAULT_NETWORK: Network["id"] = "testnet"
+
+export const presetOf = (id: Network["id"]) => PRESETS.find((p) => p.id === id)
+
+/** The network the wallet uses: the saved choice, else the default. */
+export function resolveNetwork(stored: Network | undefined): Network {
+  const fallback = presetOf(DEFAULT_NETWORK) ?? PRESETS[0]
+  if (!stored) return fallback
+  // Earlier versions saved the mainnet preset with no node (mainnet isn't live yet), and the
+  // preset of a testnet that has since been re-created. Both now mean today's preset.
+  const preset = presetOf(stored.id)
+  if (stored.id === "mainnet" && !stored.endpoint) return preset?.endpoint ? preset : fallback
+  if (stored.id === "testnet" && preset && stored.genesis !== preset.genesis) return preset
+  return stored
+}
+
 export async function readNetwork(): Promise<Network> {
-  const stored = (await chrome.storage.local.get(NETWORK_KEY))[NETWORK_KEY] as Network | undefined
-  return stored ?? PRESETS[0]
+  return resolveNetwork(
+    (await chrome.storage.local.get(NETWORK_KEY))[NETWORK_KEY] as Network | undefined
+  )
 }
 
 export async function writeNetwork(network: Network) {

@@ -56,6 +56,11 @@ export function useCurrentAccount(): Account | undefined {
   return own.find((a) => a.address === settings?.selectedAccount) ?? own[0]
 }
 
+/** How long the first answer from a node may take before the wallet says it isn't connected. */
+const CONNECT_TIMEOUT = 12_000
+/** How often the wallet tries again after a failed connection. */
+const RECONNECT = 10_000
+
 const clients = new Map<string, Promise<SiltClient>>()
 
 /** One connection per node address, checked against the pinned genesis hash if any. */
@@ -66,7 +71,16 @@ export function getClient(network: Network): Promise<SiltClient> {
     p = (async () => {
       if (!network.endpoint) throw new Error("Choose a Silt node in Settings")
       const client = new SiltClient(network.endpoint, await loadSiltCore())
-      const genesis = await client.genesisHash()
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const genesis = await Promise.race([
+        client.genesisHash(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            client.close()
+            reject(new Error(`No answer from ${network.endpoint}`))
+          }, CONNECT_TIMEOUT)
+        }),
+      ]).finally(() => clearTimeout(timer))
       if (network.genesis && genesis.toLowerCase() !== network.genesis.toLowerCase()) {
         client.close()
         throw new Error(`This node is on another chain (genesis ${genesis.slice(0, 10)}…)`)
@@ -87,7 +101,31 @@ export function useClient() {
     queryFn: () => getClient(network!),
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
+    // Keep trying after a failure, so the wallet reconnects on its own once the node is back.
+    refetchInterval: (q) => (q.state.status === "error" ? RECONNECT : false),
   })
+}
+
+export type Connection =
+  | { state: "no-node"; network?: Network }
+  | { state: "connecting"; network?: Network }
+  | { state: "connected"; network: Network }
+  | { state: "offline"; network: Network; reason: string }
+
+/**
+ * Whether the wallet can read the chain right now. "offline" covers a node that can't be reached,
+ * one on another chain, and a connection that dropped (the block poll fails).
+ */
+export function useConnection(): Connection {
+  const network = useNetwork()
+  const client = useClient()
+  const info = useChainInfo()
+  if (!network) return { state: "connecting" }
+  if (!network.endpoint) return { state: "no-node", network }
+  if (client.error) return { state: "offline", network, reason: client.error.message }
+  if (info.error) return { state: "offline", network, reason: info.error.message }
+  if (!client.data || !info.data) return { state: "connecting", network }
+  return { state: "connected", network }
 }
 
 const POLL = 6_000

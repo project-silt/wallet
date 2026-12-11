@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Small building blocks for Silt Wallet screens.
 import type { Account } from "@talismn/keyring"
+import { useQueryClient } from "@tanstack/react-query"
 import qrcode from "qrcode-generator"
 import { type ReactNode, useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
@@ -13,6 +14,7 @@ import {
   useAccounts,
   useBalance,
   useClient,
+  useConnection,
   useLegacySigning,
   useMarketRules,
   useNetwork,
@@ -519,5 +521,96 @@ export function Spinner() {
       role="status"
       aria-label="Loading"
     />
+  )
+}
+
+/**
+ * What the wallet shows instead of chain data when it can't read the chain: which network,
+ * why, and what to do. "Connecting" is bounded by the connection timeout, so it never spins
+ * for long; after a failure the wallet keeps trying on its own.
+ */
+export function NotConnected({ compact }: { compact?: boolean }) {
+  const connection = useConnection()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  if (connection.state === "connected") return null
+  const name = connection.network?.name ?? "Silt"
+  if (connection.state === "connecting")
+    return (
+      <div
+        className="flex items-center gap-2 text-[11px] text-sub"
+        role="status"
+        data-testid="connecting"
+      >
+        <span className="h-2 w-2 animate-pulse rounded-full bg-line" />
+        Connecting to {name}…
+      </div>
+    )
+  const why =
+    connection.state === "no-node"
+      ? "No Silt node is set for this network. Choose one in Settings."
+      : `${connection.reason.replace(/\.$/, "")}. The wallet keeps trying every few seconds.`
+  return (
+    <div
+      className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4"
+      role="alert"
+      data-testid="not-connected"
+    >
+      <div className="flex items-center gap-2">
+        <span className="h-2 w-2 rounded-full bg-ask" />
+        <span className="font-semibold text-sm">Not connected to {name}</span>
+      </div>
+      <p className="text-sub text-xs leading-snug [overflow-wrap:anywhere]">{why}</p>
+      {!compact && (
+        <p className="text-sub text-xs leading-snug">
+          Your accounts and keys are safe in the wallet. Balances and actions come back once it
+          reconnects.
+        </p>
+      )}
+      <div className="flex gap-2">
+        {connection.state === "offline" && (
+          <Button
+            kind="secondary"
+            className="h-8 px-3 text-xs"
+            onClick={() => queryClient.invalidateQueries()}
+          >
+            Try again
+          </Button>
+        )}
+        <Button kind="secondary" className="h-8 px-3 text-xs" onClick={() => navigate("/settings")}>
+          Network settings
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Shows its children once the wallet can read the chain; until then, the reason. If the
+ * connection drops later, the screen stays (a form or a review in progress isn't lost) with
+ * the notice above it.
+ */
+export function NeedsChain({ title, children }: { title: string; children: ReactNode }) {
+  const connection = useConnection()
+  const [seen, setSeen] = useState(false)
+  const connected = connection.state === "connected"
+  useEffect(() => {
+    if (connected) setSeen(true)
+  }, [connected])
+  if (connected || seen)
+    return (
+      <>
+        {!connected && (
+          <div className="px-4 pt-3">
+            <NotConnected compact />
+          </div>
+        )}
+        {children}
+      </>
+    )
+  return (
+    <Screen title={title}>
+      <NotConnected />
+    </Screen>
   )
 }
