@@ -28,9 +28,9 @@ export const PRESETS: Network[] = [
   {
     id: "testnet",
     name: "Silt testnet (v2)",
-    // Filled in when the public testnet RPC is published (plan task B4/B7).
-    endpoint: "",
-    genesis: null,
+    endpoint: "wss://testnet-rpc.siltnetwork.org",
+    // The testnet re-created on Dec 11 2026; the wallet refuses a node on another chain.
+    genesis: "0x7e6233535948db78e956e2ff6954a51198e17a98a03eed03629d764c7962a534",
     history: "https://rpc.siltnetwork.org/history/v1",
     explorer: "https://testnet.siltapp.io",
   },
