@@ -3,14 +3,23 @@ const core = await import(
 )
 
 import { SiltClient } from "./lib/client.ts"
-import { assembleTx, prepareTx, SIGNATURE_VERSION_SR25519, type SiltCall } from "./lib/tx.ts"
+import { assembleTx, prepareTx, type SiltCall } from "./lib/tx.ts"
 export const { Keypair, CryptoType } = core as any
 export const client = new SiltClient(process.env.EP ?? "ws://127.0.0.1:39944", core as any)
-export const alice = Keypair.fromUri("//Alice", CryptoType.Sr25519)
+
+// Silt v2 refuses sr25519, ed25519 and ecdsa signers from genesis (Custom(28)). The dev chains'
+// sudo //Alice is a fixed ML-DSA-65 key whose public test seed is
+// blake2_256("silt/dev-uri/v1" ‖ "//Alice") (silt/npos silt/localnet/PQ-SIGNING.md,
+// node/src/chain_spec/dev_accounts.json). Dev only: anyone can recompute it.
+const ALICE_SEED = "94712f2c732e47a066fde7840afd33cf016fe1c926d1273a930a7690170a73bf"
+export const ALICE_ADDRESS = "5DG1LcPnLdeyj9gxZCjJ2jry97vFEXru152QffKfmRoTMJD2"
+export const alice = Keypair.fromSeed(Buffer.from(ALICE_SEED, "hex"), CryptoType.MlDsa65Fixed)
+if (alice.ss58Address !== ALICE_ADDRESS)
+  throw new Error(`dev //Alice derived as ${alice.ss58Address}, expected ${ALICE_ADDRESS}`)
+
+/** Sign as the wallet does (5,367-byte ML-DSA envelope, signature_version 8) and submit. */
 export async function devSend(kp: any, call: SiltCall) {
   const tx = await prepareTx(client, kp.ss58Address, call)
-  const [xt, h] = await assembleTx(client, tx, kp.sign(tx.payload), SIGNATURE_VERSION_SR25519)
-  const r = await client.submitAndWatch(xt, h)
-
-  return r
+  const [xt, h] = await assembleTx(client, tx, kp.signHashed(tx.payload))
+  return client.submitAndWatch(xt, h)
 }

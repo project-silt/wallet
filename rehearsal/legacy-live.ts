@@ -1,8 +1,9 @@
 // The wallet's own Silt v1 (legacy, profile 11) signer against a real Silt v2 node: the public
 // v1 test account (seed 0x01..0x20, funded by every localnet dev spec) sends 1 SILT to //Alice.
+// It also checks that the chain refuses a classical (sr25519) signer.
 // It also checks that a signature made with the pre-Dec-10 "bittensor/ms/v2/…" domains is refused.
 //
-//   BIN_VOL=silt-a13-bin-fast ./npos.sh && EP=ws://127.0.0.1:29981 node legacy-live.ts
+//   BIN_VOL=silt-a13-bin-rc4 ./npos.sh && EP=ws://127.0.0.1:29981 node legacy-live.ts
 import { ml_dsa65 } from "../apps/extension/node_modules/@noble/post-quantum/ml-dsa.js"
 import {
   LEGACY_V2_CONTEXT,
@@ -10,10 +11,10 @@ import {
   legacyHeader,
   legacySignTransaction,
 } from "../apps/extension/src/core/silt/legacy.ts"
-import { alice, client } from "./devtx.ts"
+import { alice, CryptoType, client, Keypair } from "./devtx.ts"
 import { transferSilt } from "./lib/calls.ts"
 import { siltBalance } from "./lib/reads.ts"
-import { assembleLegacyTx, prepareTx } from "./lib/tx.ts"
+import { assembleLegacyTx, assembleTx, prepareTx } from "./lib/tx.ts"
 
 const seed = Uint8Array.from({ length: 32 }, (_, i) => i + 1)
 const address = legacyAddress(seed)
@@ -47,6 +48,26 @@ check("the dev spec funds it", before > 0n, before)
     refused = true
   }
   check("a signature over the old bittensor/ domain is refused", refused)
+}
+
+// A classical signer: the old sr25519 //Alice, MultiSignature::Sr25519 (version 1). Refused
+// from genesis with Custom(28) ClassicalSignerRefused.
+{
+  const sr = Keypair.fromUri("//Alice", CryptoType.Sr25519)
+  let refused = false
+  let detail = ""
+  try {
+    const tx = await prepareTx(client, sr.ss58Address, transferSilt(alice.ss58Address, 1n))
+    const [xt, hash] = await assembleTx(client, tx, sr.sign(tx.payload), 1)
+    const r = await client.submitAndWatch(xt, hash)
+    refused = !r.ok
+    detail = String(r.error)
+  } catch (e) {
+    refused = true
+    detail = String((e as Error).message ?? e)
+  }
+  console.log(`      sr25519 refusal: ${detail}`)
+  check("an sr25519 signer is refused", refused, detail)
 }
 
 // The wallet's signer.

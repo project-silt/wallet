@@ -1,25 +1,11 @@
-const core = await import(
-  `${process.env.SILT_CORE_NODE ?? new URL("./.core-node", import.meta.url).pathname}/bittensor_core_wasm.js`
-)
+// Checks the dev chain is ready for the wallet: post-quantum accounts on and classical signers
+// refused. Both are genesis defaults on Silt v2 (silt/npos e8d2fb773), so nothing is sent.
+import { client } from "./devtx.ts"
 
-import { SiltClient, toHex } from "./lib/client.ts"
-import { assembleTx, prepareTx, SIGNATURE_VERSION_SR25519 } from "./lib/tx.ts"
-
-const { Keypair, CryptoType } = core as any
-const c = new SiltClient(process.env.EP ?? "ws://127.0.0.1:39944", core as any)
-const rt = await c.runtime()
-const alice = Keypair.fromUri("//Alice", CryptoType.Sr25519)
-const inner = rt.composeCall("AdminUtils", "sudo_set_hashed_accounts_enabled", { enabled: true })
-const decoded = rt.decodeCall(inner)
-let call
-for (const v of [decoded, toHex(inner), inner]) {
-  try {
-    rt.composeCall("Sudo", "sudo", { call: v })
-    call = v
-    break
-  } catch (_e) {}
-}
-const tx = await prepareTx(c, alice.ss58Address, { pallet: "Sudo", name: "sudo", params: { call } })
-const [xt, h] = await assembleTx(c, tx, alice.sign(tx.payload), SIGNATURE_VERSION_SR25519)
-const _r = await c.submitAndWatch(xt, h)
-c.close()
+const enabled = await client.storageOrDefault<boolean>("AdminUtils", "HashedAccountsEnabled")
+const classical = await client
+  .constant<boolean>("HashedAccounts", "ClassicalSignersAllowed")
+  .catch(() => "absent (pre-rc4 runtime)")
+console.log(`HashedAccountsEnabled=${enabled} ClassicalSignersAllowed=${classical}`)
+client.close()
+if (enabled !== true) process.exit(1)

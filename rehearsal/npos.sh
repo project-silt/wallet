@@ -1,14 +1,16 @@
 #!/bin/bash
-# A short-lived Silt v2 NPoS dev chain for the wallet tests (D11), from W6's copy of W1's build
-# (Docker volume silt-tn-bin, a fast runtime: 250 ms blocks, 30 s eras). //Alice, //Bob and
-# //Charlie hold 1,000,000 SILT each; //Alice is sudo; //One is the genesis validator.
+# A short-lived Silt v2 NPoS dev chain for the wallet tests (D11), from W1's rc4 build (Docker
+# volume silt-a13-bin-rc4, silt/npos e8d2fb773). Silt v2 refuses classical signers, so the dev
+# keys are fixed ML-DSA-65: //Alice, //Bob and //Charlie hold 1,000,000 SILT each; //Alice is
+# sudo; //One is the genesis validator (see devtx.ts).
 # Start it only while no heavy Rust build is running on this Mac. Stop it with:
 #   docker rm -f silt-w3-dev && docker volume rm silt-w3-data silt-w3-keys
 set -e
 cd "$(dirname "$0")"
 PORT="${PORT:-29981}"
-# Binary volume: W6's silt-tn-bin by default; BIN_VOL=silt-a13-bin-fast for W1's Dec 10 build.
-BIN_VOL="${BIN_VOL:-silt-tn-bin}"
+# Binary volume: W1's rc4 by default. Builds before rc4 fund an sr25519 //Alice, which devtx.ts
+# no longer signs with.
+BIN_VOL="${BIN_VOL:-silt-a13-bin-rc4}"
 
 # The wallet chain client, with explicit .ts imports so Node can run it.
 mkdir -p lib && cp ../apps/extension/src/ui/silt/chain/*.ts lib/ && rm -f lib/*.test.ts
