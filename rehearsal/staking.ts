@@ -197,6 +197,15 @@ const startEra = chain.activeEra
 for (let i = 0; i < 300 && (await stakingChain(client)).activeEra < startEra + 2; i++)
   await sleep(3000)
 await tab.reload()
+// A long wait (testnet eras) outlasts the auto-lock: unlock again.
+const unlock = tab.getByPlaceholder("Your wallet password")
+await Promise.race([unlock.waitFor({ timeout: 10_000 }), settle(tab, "Rewards", 10_000)]).catch(
+  () => {}
+)
+if (await unlock.count()) {
+  await unlock.fill(PASSWORD)
+  await tab.getByRole("button", { name: "Unlock" }).click()
+}
 await tab.getByRole("tab", { name: "Rewards" }).click()
 await settle(tab, /SILT/, 60_000)
 await shot(tab, "rewards")
