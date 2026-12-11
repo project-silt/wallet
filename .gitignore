@@ -81,3 +81,6 @@ rehearsal/screenshots-dapp
 release/
 rehearsal/.chrome-profile-staking
 rehearsal/screenshots-staking
+rehearsal/.chrome-profile-v1a
+rehearsal/.chrome-profile-v1b
+rehearsal/screenshots-v1-move

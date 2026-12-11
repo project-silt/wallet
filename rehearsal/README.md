@@ -18,6 +18,7 @@ docker rm -f silt-wallet-v2-devnode
 | `shots.ts` (needs `fresh.sh`'s seeded subnet 2, not yet ported to the NPoS chain) | setup, create account, network, funding from //Alice, buy, limit sell, cancel, unstake, stake, send SILT and alpha, legacy and watch accounts, activity, settings, lock and unlock; fails on any page error |
 | `npos.sh` | starts a short-lived Silt v2 NPoS dev chain (`silt-npos-single`) on 127.0.0.1:29981 from W1's rc4 build (`silt-a13-bin-rc4` volume); only while no heavy Rust build runs |
 | `staking.ts` | D11 on that chain: bond and nominate, rewards and payout, instant unstake, no auto-buy tab, and a siltapp-style order through the dApp API to final |
+| `v1-move.ts` | the Silt Wallet 3 → 4 move: the welcome screen's Silt Wallet 3 option with a real 3.x phrase and a real 3.x backup file (exported by Silt Wallet 3.7.9), same address and balance, the Start earning card dismissed, then staking through it (pre-filled amount, validator ticked, two-step review) |
 | `legacy-live.ts` | the wallet's Silt v1 signer on that chain: spends from the public v1 test account, an old-domain signature is refused, and so is an sr25519 signer (Custom 28) |
 | `dapp.ts` | the dApp connection from a test page: connect, accounts, network, every refusal code, a decoded review, InsufficientFee, revoke |
 | `devtx.ts`, `enable.ts`, `seed.ts`, `state.ts` | dev-only helpers: //Alice signing as a fixed ML-DSA-65 key (its public dev seed; the chain refuses sr25519), a read-only check that post-quantum accounts are on and classical signers off, chain state dump |

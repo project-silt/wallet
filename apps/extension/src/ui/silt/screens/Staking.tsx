@@ -614,28 +614,30 @@ export function StartEarning({ address }: { address: string }) {
   const dismiss = () =>
     updateSettings({ earnDismissed: [...(settings?.earnDismissed ?? []), address] })
   return (
-    <Card className="flex flex-col gap-2" data-testid="start-earning">
-      <span className="font-semibold text-sm">Start earning</span>
-      <p className="text-sm">
-        Stake <Amount grains={amount} unit="SILT" /> behind {shorten(validator.stash)}
-        {active.length > 1 ? ` and ${active.length - 1} more` : ""}. Your SILT stays in your
-        account, nominators are never slashed, and you can unstake at once. 0.1 SILT stays free for
-        fees.
-      </p>
-      <div className="flex gap-2">
-        <Button
-          onClick={() =>
-            navigate("/stake", {
-              state: { stakeAmount: formatAmount(amount, 9).replace(/,/g, "") },
-            })
-          }
-        >
-          Start earning
-        </Button>
-        <Button kind="ghost" onClick={dismiss}>
-          Not now
-        </Button>
-      </div>
-    </Card>
+    <div data-testid="start-earning">
+      <Card className="flex flex-col gap-2">
+        <span className="font-semibold text-sm">Start earning</span>
+        <p className="text-sm">
+          Stake <Amount grains={amount} unit="SILT" /> behind {shorten(validator.stash)}
+          {active.length > 1 ? ` and ${active.length - 1} more` : ""}. Your SILT stays in your
+          account, nominators are never slashed, and you can unstake at once. 0.1 SILT stays free
+          for fees.
+        </p>
+        <div className="flex gap-2">
+          <Button
+            onClick={() =>
+              navigate("/stake", {
+                state: { stakeAmount: formatAmount(amount, 9).replace(/,/g, "") },
+              })
+            }
+          >
+            Start earning
+          </Button>
+          <Button kind="ghost" onClick={dismiss}>
+            Not now
+          </Button>
+        </div>
+      </Card>
+    </div>
   )
 }
