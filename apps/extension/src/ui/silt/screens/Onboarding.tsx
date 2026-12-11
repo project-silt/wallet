@@ -55,7 +55,7 @@ export function Unlock() {
   )
 }
 
-type Intent = "create" | "import" | "watch"
+type Intent = "create" | "import" | "v1" | "watch"
 
 export function Onboarding({ hasPassword, done }: { hasPassword: boolean; done: boolean }) {
   const [intent, setIntent] = useState<Intent>()
@@ -81,8 +81,11 @@ export function Onboarding({ hasPassword, done }: { hasPassword: boolean; done: 
       <div className="flex flex-col gap-3 p-6">
         <Brand subtitle="Hold SILT and subnet alpha, stake, nominate validators and trade on the order book. Every account signs with ML-DSA-65." />
         <Button onClick={() => setIntent("create")}>Create a new account</Button>
+        <Button kind="secondary" onClick={() => setIntent("v1")}>
+          I have Silt Wallet 3 or a Silt v1 account
+        </Button>
         <Button kind="secondary" onClick={() => setIntent("import")}>
-          I already have a Silt account
+          I have a Silt v2 recovery phrase
         </Button>
         <Button kind="ghost" onClick={() => setIntent("watch")}>
           Watch an address
@@ -101,6 +104,7 @@ export function Onboarding({ hasPassword, done }: { hasPassword: boolean; done: 
     <div className="flex flex-col gap-3 p-6">
       {intent === "create" && <CreateAccount onDone={finish} />}
       {intent === "import" && <ImportAccount onDone={finish} />}
+      {intent === "v1" && <ImportAccount v1 onDone={finish} />}
       {intent === "watch" && <WatchAddress onDone={finish} />}
       <Button kind="ghost" onClick={() => setIntent(undefined)}>
         Back
@@ -269,8 +273,9 @@ export function CreateAccount({ onDone }: { onDone: () => void }) {
 
 type ImportKind = "v2" | "legacy-phrase" | "legacy-file"
 
-export function ImportAccount({ onDone }: { onDone: () => void }) {
-  const [kind, setKind] = useState<ImportKind>("v2")
+/** `v1`: the Silt Wallet 3 / Silt v1 path only (phrase or backup file), for the welcome screen. */
+export function ImportAccount({ onDone, v1 = false }: { onDone: () => void; v1?: boolean }) {
+  const [kind, setKind] = useState<ImportKind>(v1 ? "legacy-phrase" : "v2")
   const [phrase, setPhrase] = useState("")
   const [file, setFile] = useState<Record<string, unknown>>()
   const [filePassword, setFilePassword] = useState("")
@@ -298,15 +303,31 @@ export function ImportAccount({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="font-semibold text-lg">Import an account</h1>
+      <h1 className="font-semibold text-lg">
+        {v1 ? "Bring your Silt Wallet 3 account" : "Import an account"}
+      </h1>
+      {v1 && (
+        <Banner kind="info">
+          Same address, same balance. Your Silt v1 account carries over to Silt v2 as it is: there
+          is nothing to send or claim. Use the 24 words from Silt Wallet 3 or siltcli, or a backup
+          file Silt Wallet 3 exported.
+        </Banner>
+      )}
       <Tabs<ImportKind>
         value={kind}
         onChange={setKind}
-        options={[
-          ["v2", "Silt v2 phrase"],
-          ["legacy-phrase", "Silt v1 phrase"],
-          ["legacy-file", "3.x backup file"],
-        ]}
+        options={
+          v1
+            ? [
+                ["legacy-phrase", "Recovery phrase"],
+                ["legacy-file", "Backup file"],
+              ]
+            : [
+                ["v2", "Silt v2 phrase"],
+                ["legacy-phrase", "Silt v1 phrase"],
+                ["legacy-file", "3.x backup file"],
+              ]
+        }
       />
       <p className="text-sub text-xs">
         {kind === "v2" && "24 words from Silt Wallet v2 or siltcli v2."}

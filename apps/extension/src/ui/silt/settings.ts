@@ -99,6 +99,8 @@ export type WalletSettings = {
   selectedAccount?: string
   autoLockMinutes: number
   developerMode: boolean
+  /** accounts whose "Start earning" card was dismissed */
+  earnDismissed?: string[]
 }
 
 export async function readSettings(): Promise<WalletSettings> {

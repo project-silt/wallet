@@ -3,6 +3,7 @@
 // never slashed and unstake at once; rewards are paid per era (24 hours) from that era's snapshot;
 // SILT unstaked during an era earns nothing for that era.
 import { useMemo, useState } from "react"
+import { useLocation, useNavigate } from "react-router-dom"
 import {
   bond,
   bondExtra,
@@ -21,10 +22,12 @@ import {
   useBalance,
   useCurrentAccount,
   useEraRewards,
+  useSettings,
   useStakingAccount,
   useStakingChain,
   useValidators,
 } from "../hooks"
+import { updateSettings } from "../settings"
 import {
   type ActionDraft,
   Amount,
@@ -45,6 +48,11 @@ import {
 } from "../ui"
 
 const MAX_NOMINATIONS = 16
+/**
+ * SILT kept free when staking, so the account can still pay fees: the nominate step after a
+ * bond, and later an unstake. Fees are about 0.0003 SILT each; 0.1 SILT covers hundreds.
+ */
+export const STAKE_FEE_RESERVE = 100_000_000n
 const pct = (x: number) => `${(x * 100).toFixed(x * 100 < 10 ? 2 : 1).replace(/\.?0+$/, "")}%`
 
 function useNames() {
@@ -191,7 +199,9 @@ export function SiltStaking() {
   const balance = useBalance(account?.address)
   const name = useNames()
   const [tab, setTab] = useState<"validators" | "add" | "unstake" | "rewards">("validators")
-  const [amount, setAmount] = useState("")
+  // "Start earning" (Portfolio) opens this screen with the amount filled in.
+  const prefill = (useLocation().state as { stakeAmount?: string } | null)?.stakeAmount
+  const [amount, setAmount] = useState(prefill ?? "")
   const [payee, setPayeeChoice] = useState<"Staked" | "Stash">("Staked")
   const [picked, setPicked] = useState<string[]>()
   const [draft, setDraft] = useState<ActionDraft>()
@@ -211,6 +221,7 @@ export function SiltStaking() {
     era
   )
   const free = balance.data?.free ?? 0n
+  const stakeable = free > STAKE_FEE_RESERVE ? free - STAKE_FEE_RESERVE : 0n
   const min = chain.data?.minNominatorBond ?? 0n
   const value = parse(amount)
 
@@ -296,12 +307,13 @@ export function SiltStaking() {
           label="Amount to stake"
           value={amount}
           onChange={setAmount}
-          max={free}
+          max={stakeable}
+          hint="Available to stake (0.1 SILT stays free for fees)"
           error={
             value === null
               ? "Enter an amount such as 25"
-              : value !== undefined && value > free
-                ? "More than you have"
+              : value !== undefined && value > stakeable
+                ? "More than you can stake"
                 : value !== undefined && value < min
                   ? `At least ${formatAmount(min)} SILT`
                   : undefined
@@ -436,12 +448,13 @@ export function SiltStaking() {
             label="Add to stake"
             value={amount}
             onChange={setAmount}
-            max={free}
+            max={stakeable}
+            hint="Available to stake (0.1 SILT stays free for fees)"
             error={
               value === null
                 ? "Enter an amount"
-                : value !== undefined && value > free
-                  ? "More than you have"
+                : value !== undefined && value > stakeable
+                  ? "More than you can stake"
                   : undefined
             }
           />
@@ -572,5 +585,57 @@ export function SiltStaking() {
         </>
       )}
     </>
+  )
+}
+
+/**
+ * Portfolio's one-tap "Start earning" card: shown while the account holds enough free SILT to
+ * nominate and isn't staking yet, until dismissed. It opens the stake form with the amount (free
+ * SILT minus the fee reserve) filled in and the validator already ticked; the user then goes
+ * through the normal two-step review.
+ */
+export function StartEarning({ address }: { address: string }) {
+  const chain = useStakingChain()
+  const era = chain.data?.activeEra
+  const me = useStakingAccount(address, era)
+  const validators = useValidators(era)
+  const balance = useBalance(address)
+  const settings = useSettings()
+  const navigate = useNavigate()
+  const free = balance.data?.free
+  const min = chain.data?.minNominatorBond
+  if (free === undefined || min === undefined || me.data !== null || !validators.data?.length)
+    return null
+  if (settings?.earnDismissed?.includes(address)) return null
+  const amount = free > STAKE_FEE_RESERVE ? free - STAKE_FEE_RESERVE : 0n
+  if (amount < min || amount === 0n) return null
+  const active = validators.data.filter((v) => v.active)
+  const validator = (active.length ? active : validators.data)[0]
+  const dismiss = () =>
+    updateSettings({ earnDismissed: [...(settings?.earnDismissed ?? []), address] })
+  return (
+    <Card className="flex flex-col gap-2" data-testid="start-earning">
+      <span className="font-semibold text-sm">Start earning</span>
+      <p className="text-sm">
+        Stake <Amount grains={amount} unit="SILT" /> behind {shorten(validator.stash)}
+        {active.length > 1 ? ` and ${active.length - 1} more` : ""}. Your SILT stays in your
+        account, nominators are never slashed, and you can unstake at once. 0.1 SILT stays free for
+        fees.
+      </p>
+      <div className="flex gap-2">
+        <Button
+          onClick={() =>
+            navigate("/stake", {
+              state: { stakeAmount: formatAmount(amount, 9).replace(/,/g, "") },
+            })
+          }
+        >
+          Start earning
+        </Button>
+        <Button kind="ghost" onClick={dismiss}>
+          Not now
+        </Button>
+      </div>
+    </Card>
   )
 }

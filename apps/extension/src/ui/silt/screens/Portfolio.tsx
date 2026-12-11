@@ -19,6 +19,7 @@ import {
 } from "../hooks"
 import { updateSettings } from "../settings"
 import { Amount, Banner, Card, cx, Empty, Identicon, Spinner, shorten } from "../ui"
+import { StartEarning } from "./Staking"
 
 export function AccountSwitcher() {
   const accounts = (useAccounts() ?? []).filter((a) => a.type !== "contact")
@@ -154,6 +155,7 @@ export function Portfolio({ frame }: { frame: string }) {
         )}
       </div>
       <ChainStatus />
+      {account.type === "keypair" && <StartEarning address={account.address} />}
       <Card className="flex flex-col gap-1">
         <span className="text-sub text-xs">Total value</span>
         <span className="font-semibold text-3xl tabular-nums" data-testid="total">
