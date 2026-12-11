@@ -33,12 +33,14 @@ const out = join(root, "release", version)
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 
+// No WXT_SILT_LOCAL_SITES: a store build leaves it unset, exactly as AMO's reviewer builds
+// from the sources, so the Firefox package rebuilds byte-for-byte (and refuses local sites).
+const { WXT_SILT_LOCAL_SITES: _localSites, ...inherited } = process.env
 const env = {
-  ...process.env,
+  ...inherited,
   NOBROWSER: "1",
   BUILD_TYPE: "silt-release",
   SILT_BUILD_DIR: out,
-  WXT_SILT_LOCAL_SITES: "",
   SENTRY_AUTH_TOKEN: "",
   SENTRY_DSN: "",
   POSTHOG_AUTH_TOKEN: "",
@@ -51,7 +53,11 @@ const wxt = (...a) =>
   })
 
 // The Chrome build's manifest and notices are checked by build-silt.mjs first.
-execFileSync("node", [join(root, "scripts/build-silt.mjs")], { cwd: root, stdio: "inherit" })
+execFileSync("node", [join(root, "scripts/build-silt.mjs")], {
+  cwd: root,
+  stdio: "inherit",
+  env: inherited,
+})
 wxt("zip", "-b", "chrome")
 wxt("zip", "-b", "firefox")
 
