@@ -30,9 +30,12 @@ const check = (name: string, ok: boolean, detail: unknown = "") => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail)}`}`)
 }
 
-// The test site is served by the browser itself as https://localnet.siltapp.io, an allowed
-// origin, so this drives the store build unchanged (it refuses local http sites).
-const SITE = "https://localnet.siltapp.io"
+// The test page is served by the browser itself on an allowed origin (SITE: localnet.siltapp.io
+// by default, or https://testnet.siltapp.io), so this drives the store build unchanged (it
+// refuses local http sites). PRESET=testnet uses the wallet's built-in testnet entry, no EP.
+const ORIGIN = process.env.SITE ?? "https://localnet.siltapp.io"
+const SITE = `${ORIGIN}/wallet-rehearsal-page`
+const PRESET = process.env.PRESET
 
 const ctx: BrowserContext = await chromium.launchPersistentContext(PROFILE, {
   executablePath: process.env.CHROMIUM,
@@ -40,7 +43,7 @@ const ctx: BrowserContext = await chromium.launchPersistentContext(PROFILE, {
   args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   viewport: { width: 1180, height: 860 },
 })
-await ctx.route(`${SITE}/**`, (r) =>
+await ctx.route(SITE, (r) =>
   r.fulfill({
     contentType: "text/html",
     body: "<!doctype html><title>dapp test</title><h1>dApp test page</h1>",
@@ -78,8 +81,11 @@ await tab.getByLabel("Name").fill("Dapp tester")
 await tab.getByRole("button", { name: "Create account" }).click()
 await settle(tab, "Your wallet is ready")
 await tab.goto(url("dashboard.html#/settings"))
-await tab.getByLabel("Chain").selectOption("local")
-await tab.getByLabel("Node address").fill(NODE)
+if (PRESET) await tab.getByLabel("Chain").selectOption(PRESET)
+else {
+  await tab.getByLabel("Chain").selectOption("local")
+  await tab.getByLabel("Node address").fill(NODE)
+}
 await tab.getByRole("button", { name: "Save network" }).click()
 await settle(tab, /spec \d+/)
 await tab.goto(url("dashboard.html#/receive"))
@@ -95,6 +101,20 @@ const version = await site.evaluate(
     ]?.version
 )
 check("injectedWeb3['silt-wallet'] is defined", version === "1.0.0", version)
+if (process.env.SITE) {
+  // The real site on that origin (not served by the test) gets the wallet too.
+  const real = await ctx.newPage()
+  await real.goto(`${ORIGIN}/portal/`)
+  await real.waitForTimeout(2000)
+  const realVersion = await real.evaluate(
+    () =>
+      (window as unknown as { injectedWeb3?: Record<string, { version: string }> }).injectedWeb3?.[
+        "silt-wallet"
+      ]?.version
+  )
+  check(`the live ${ORIGIN}/portal/ gets the wallet`, realVersion === "1.0.0", realVersion)
+  await real.close()
+}
 
 // A local http page gets no wallet in a store build (audit W-M2).
 {
@@ -263,7 +283,7 @@ await site.evaluate(() => {
   w.injected.accounts.subscribe((a) => w.seen.push(a))
 })
 await tab.goto(url("dashboard.html#/sites"))
-await settle(tab, SITE)
+await settle(tab, ORIGIN)
 await shot(tab, "connected-sites")
 await tab.getByRole("button", { name: "Disconnect" }).click()
 await settle(tab, "No sites are connected")
