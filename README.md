@@ -21,7 +21,7 @@ Version 2 (package version 4.0) targets the Silt v2 chain, the Subtensor-based c
 
 ## Install
 
-Firefox 128 or newer, or Chrome 121 or newer (also Brave). Build it (below), then in Chrome or Brave open **Extensions**, turn on **Developer mode**, choose **Load unpacked** and pick `apps/extension/dist/chrome-mv3`. Setup opens in a tab: choose a password, then create, import or watch an account. In **Settings → Network**, enter a Silt v2 node. The public v2 node is published with the signed v2 genesis; pin that genesis hash so the wallet refuses any other chain.
+Firefox 128 or newer, or Chrome 121 or newer (also Brave). Build it (below), then in Chrome or Brave open **Extensions**, turn on **Developer mode**, choose **Load unpacked** and pick `apps/extension/dist/chrome-mv3`. Setup opens in a tab: choose a password, then create, import or watch an account. Until the Silt v2 mainnet launches, the wallet connects to the Silt testnet (`wss://testnet-rpc.siltnetwork.org`, genesis pinned) with no setup; mainnet becomes the default in the launch version. **Settings → Network** also takes a local or custom node. If the wallet can't reach its node, every screen that needs the chain says so, with the reason, and it reconnects on its own.
 
 ## Build
 
