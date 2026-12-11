@@ -3,7 +3,7 @@
 // taking the best asks, place a resting limit sell and cancel it, unstake and restake alpha, and send
 // free alpha. Checks the chain after each step; fails on any failed check or page error.
 //
-//   FUNDER_SEED=… [NETUID=n] EP=wss://… CHROMIUM=… node trade.ts
+//   FUNDER_SEED=… [NETUID=n] [FUND=20] EP=wss://… CHROMIUM=… node trade.ts
 import { mkdirSync, rmSync } from "node:fs"
 import { type BrowserContext, chromium, type Page } from "../node_modules/playwright-core/index.mjs"
 import { client, devSend, funder } from "./devtx.ts"
@@ -114,7 +114,7 @@ await tab.getByRole("button", { name: "Save network" }).click()
 await settle(tab, /spec \d+/)
 await tab.goto(url("dashboard.html#/receive"))
 const address = (await tab.getByTestId("address").innerText()).trim()
-const r0 = await devSend(funder, transferSilt(address, 20n * G))
+const r0 = await devSend(funder, transferSilt(address, BigInt(process.env.FUND ?? "20") * G))
 console.log(`account ${address}`)
 check("funded the account from FUNDER_SEED", r0.ok, r0.error)
 
