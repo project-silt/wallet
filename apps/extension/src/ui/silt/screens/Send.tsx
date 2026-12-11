@@ -5,8 +5,16 @@ import { loadSiltCore } from "@common/siltCore"
 import { useMemo, useState } from "react"
 import { type Payee, resolvePayee } from "../chain/address"
 import { transferAlpha, transferSilt } from "../chain/calls"
+import { neverSigned } from "../chain/reads"
 import { formatAmount, parseAmount } from "../chain/units"
-import { useAccounts, useBalance, useCurrentAccount, usePositions, useSubnets } from "../hooks"
+import {
+  useAccounts,
+  useBalance,
+  useClient,
+  useCurrentAccount,
+  usePositions,
+  useSubnets,
+} from "../hooks"
 import {
   type ActionDraft,
   Amount,
@@ -23,6 +31,7 @@ import { saveContact } from "./AddressBook"
 
 export function Send() {
   const account = useCurrentAccount()
+  const { data: client } = useClient()
   const balance = useBalance(account?.address)
   const positions = usePositions(account?.address)
   const subnets = useSubnets()
@@ -164,6 +173,16 @@ export function Send() {
             return
           }
           const value = parsed!
+          // W-M3: a plain SS58 address that has never signed here may belong to a key Silt
+          // v2 refuses. A silt_ address names a post-quantum key, and your own accounts are fine.
+          const mine = known.some((a) => a.type === "keypair" && a.address === dest)
+          let warning: string | undefined
+          if (!payee.receiving && !mine && client) {
+            const unused = await neverSigned(client, dest).catch(() => false)
+            if (unused)
+              warning =
+                "This address has never sent a transaction on Silt v2. If it came from a Bittensor, Polkadot or exchange wallet, it can never sign here and anything you send is lost. Ask the recipient for their silt_ address."
+          }
           setDraft(
             netuid === undefined
               ? {
@@ -171,11 +190,13 @@ export function Send() {
                   summary: `Send ${formatAmount(value)} SILT to ${shorten(dest)}`,
                   spendSilt: value,
                   receiving: payee.receiving,
+                  warning,
                 }
               : {
                   call: transferAlpha(dest, netuid, value),
                   summary: `Send ${formatAmount(value)} ${symbol} (SN${netuid}) to ${shorten(dest)}`,
                   receiving: payee.receiving,
+                  warning,
                 }
           )
         }}

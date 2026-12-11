@@ -36,7 +36,8 @@ window.injectedWeb3["silt-wallet"] = { version: "1.0.0", enable(originName) → 
   - `https://siltapp.io`
   - `https://testnet.siltapp.io`
   - `https://localnet.siltapp.io`
-  - `http://127.0.0.1:<any port>` and `http://localhost:<any port>`, for development.
+  - `http://127.0.0.1:<any port>` and `http://localhost:<any port>`, only in a developer build
+    made with `WXT_SILT_LOCAL_SITES=1`. Store builds refuse them.
 - Revoking a site in the wallet's **Connected sites** page makes every later call throw
   `Unauthorized`. It also fires `accounts.subscribe` with `[]`.
 - Locked wallet: `enable` and `submit` open the wallet's unlock prompt. The page never sees the

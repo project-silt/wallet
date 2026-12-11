@@ -4,8 +4,6 @@
 //
 //   ./npos.sh && EP=ws://127.0.0.1:29981 CHROMIUM=… node staking.ts
 import { mkdirSync, readFileSync, rmSync } from "node:fs"
-import { createServer } from "node:http"
-import type { AddressInfo } from "node:net"
 import { type BrowserContext, chromium, type Page } from "../node_modules/playwright-core/index.mjs"
 import { alice, client, devSend, funder } from "./devtx.ts"
 import { transferSilt } from "./lib/calls.ts"
@@ -129,6 +127,10 @@ const confirm = async (page: Page, title: string | RegExp) => {
     "the review shows the silt_ address beside its account",
     (await tab.getByText(RECEIVING).count()) > 0
   )
+  check(
+    "no never-signed warning for a silt_ address",
+    (await tab.getByText("has never sent a transaction").count()) === 0
+  )
   await shot(tab, "send-silt-address-review")
   await tab.getByRole("button", { name: "Confirm and sign" }).click()
   await settle(tab, "Done. The transaction is in a block.", 90_000)
@@ -147,6 +149,23 @@ const confirm = async (page: Page, title: string | RegExp) => {
     "a tao_ address is refused",
     (await tab.getByText("That is a Bittensor address").count()) > 0
   )
+  // W-M3: a plain SS58 that has never signed (here the sr25519 //Alice, refused on Silt v2)
+  // gets a warning in the review; one that has signed (the funder) does not.
+  for (const [who, warn] of [
+    ["5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY", true],
+    [funder.ss58Address, false],
+  ] as const) {
+    await tab.goto(url("dashboard.html#/send"))
+    await tab.getByLabel("To").fill(who)
+    await tab.getByLabel("Amount").fill("1")
+    await tab.getByRole("button", { name: "Review", exact: true }).click()
+    await settle(tab, "Network fee")
+    if (warn) await shot(tab, "send-never-signed-warning")
+    check(
+      warn ? "a never-signed SS58 recipient is warned about" : "a recipient that has signed is not",
+      (await tab.getByText("has never sent a transaction").count()) > 0 === warn
+    )
+  }
 }
 
 // ---- bond, then nominate ----
@@ -227,10 +246,12 @@ if (Number.isNaN(netuid)) {
 check("no auto-buy tab", (await tab.getByRole("tab", { name: "Auto-buy" }).count()) === 0)
 
 // ---- a siltapp-style buy order through the dApp API ----
-const server = createServer((_q, s) => s.end("<!doctype html><title>siltapp test</title>"))
-await new Promise<void>((r) => server.listen(0, "127.0.0.1", r))
+// Served by the browser as an allowed origin: the store build refuses local http sites.
+await ctx.route("https://localnet.siltapp.io/**", (r) =>
+  r.fulfill({ contentType: "text/html", body: "<!doctype html><title>siltapp test</title>" })
+)
 const site = await ctx.newPage()
-await site.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
+await site.goto("https://localnet.siltapp.io")
 await site.evaluate(
   `void (window.enabling = window.injectedWeb3["silt-wallet"].enable("siltapp test").then((i) => (window.injected = i)))`
 )
@@ -284,7 +305,6 @@ check(
 
 check("no page errors", errors.length === 0, errors)
 await ctx.close()
-server.close()
 client.close()
 const failed = results.filter(([, ok]) => !ok)
 console.log(`\n${results.length - failed.length}/${results.length} passed. Screenshots: ${OUT}`)

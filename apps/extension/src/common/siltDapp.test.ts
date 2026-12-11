@@ -8,8 +8,6 @@ describe("dApp protocol checks", () => {
       "https://siltapp.io",
       "https://testnet.siltapp.io",
       "https://localnet.siltapp.io",
-      "http://127.0.0.1:5173",
-      "http://localhost",
     ])
       expect(isAllowedOrigin(o), o).toBe(true)
     for (const o of [
@@ -20,6 +18,9 @@ describe("dApp protocol checks", () => {
       "http://127.0.0.1.evil.com",
       "http://localhost.evil.com:80",
       "https://localhost",
+      // local development sites: only in builds made with WXT_SILT_LOCAL_SITES=1 (audit W-M2)
+      "http://127.0.0.1:5173",
+      "http://localhost",
       "null",
       "",
     ])

@@ -15,18 +15,24 @@ export const ALLOWED_ORIGINS = [
   "https://localnet.siltapp.io",
 ]
 
+/**
+ * Local development sites (`http://127.0.0.1:<port>`, `http://localhost:<port>`) are allowed only
+ * in builds made with WXT_SILT_LOCAL_SITES=1. Store builds never trust them: any program on the
+ * computer could serve such a page and queue signing prompts (audit W-M2).
+ */
+export const LOCAL_SITES = import.meta.env?.WXT_SILT_LOCAL_SITES === "1"
+
 /** The same list as content-script match patterns. Match patterns ignore ports. */
 export const ALLOWED_MATCHES = [
   "https://siltapp.io/*",
   "https://testnet.siltapp.io/*",
   "https://localnet.siltapp.io/*",
-  "http://127.0.0.1/*",
-  "http://localhost/*",
+  ...(LOCAL_SITES ? ["http://127.0.0.1/*", "http://localhost/*"] : []),
 ]
 
 export function isAllowedOrigin(origin: string): boolean {
   if (ALLOWED_ORIGINS.includes(origin)) return true
-  return /^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/.test(origin)
+  return LOCAL_SITES && /^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/.test(origin)
 }
 
 export type ErrorCode =

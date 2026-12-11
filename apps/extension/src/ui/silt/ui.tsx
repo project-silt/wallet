@@ -317,6 +317,8 @@ export type ActionDraft = {
    * call pays (D3). The wallet's own input, never a site's.
    */
   receiving?: string
+  /** A caution from the wallet itself, shown above the details (for example W-M3). */
+  warning?: string
 }
 
 /**
@@ -403,6 +405,7 @@ export function ReviewPanel({
   return (
     <Card className="flex flex-col gap-2">
       <h2 className="font-semibold text-sm">{described ? described.title : "Review"}</h2>
+      {draft.warning && <Banner kind="warn">{draft.warning}</Banner>}
       {described ? (
         described.lines.map(([k, v]) => (
           <Row key={`${k}|${v}`} label={k}>

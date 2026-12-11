@@ -1,12 +1,10 @@
-// D8: drive the dApp connection (WALLET-DAPP-API.md) from a test page on 127.0.0.1 against a
+// D8: drive the dApp connection (WALLET-DAPP-API.md) from a test page served as localnet.siltapp.io against a
 // Silt v2 dev node, with a throwaway wallet. It reads the chain and never submits: the signing
 // and submitting path is the same review panel the wallet's own screens use (shots.ts).
 //
 //   node scripts/build-silt.mjs && cd rehearsal
 //   EP=ws://127.0.0.1:29971 CHROMIUM=… node dapp.ts
 import { mkdirSync, rmSync } from "node:fs"
-import { createServer } from "node:http"
-import type { AddressInfo } from "node:net"
 import { type BrowserContext, chromium, type Page } from "../node_modules/playwright-core/index.mjs"
 
 const EXT =
@@ -32,13 +30,9 @@ const check = (name: string, ok: boolean, detail: unknown = "") => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok ? "" : `  ${JSON.stringify(detail)}`}`)
 }
 
-// A test site on 127.0.0.1 (allowed for development).
-const server = createServer((_req, res) => {
-  res.writeHead(200, { "content-type": "text/html" })
-  res.end("<!doctype html><title>dapp test</title><h1>dApp test page</h1>")
-})
-await new Promise<void>((r) => server.listen(0, "127.0.0.1", r))
-const SITE = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+// The test site is served by the browser itself as https://localnet.siltapp.io, an allowed
+// origin, so this drives the store build unchanged (it refuses local http sites).
+const SITE = "https://localnet.siltapp.io"
 
 const ctx: BrowserContext = await chromium.launchPersistentContext(PROFILE, {
   executablePath: process.env.CHROMIUM,
@@ -46,6 +40,12 @@ const ctx: BrowserContext = await chromium.launchPersistentContext(PROFILE, {
   args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   viewport: { width: 1180, height: 860 },
 })
+await ctx.route(`${SITE}/**`, (r) =>
+  r.fulfill({
+    contentType: "text/html",
+    body: "<!doctype html><title>dapp test</title><h1>dApp test page</h1>",
+  })
+)
 let [sw] = ctx.serviceWorkers()
 sw ??= await ctx.waitForEvent("serviceworker")
 const id = new URL(sw.url()).host
@@ -95,6 +95,25 @@ const version = await site.evaluate(
     ]?.version
 )
 check("injectedWeb3['silt-wallet'] is defined", version === "1.0.0", version)
+
+// A local http page gets no wallet in a store build (audit W-M2).
+{
+  const LOCAL = "http://127.0.0.1:5173"
+  await ctx.route(`${LOCAL}/**`, (r) =>
+    r.fulfill({ contentType: "text/html", body: "<!doctype html><title>local</title>" })
+  )
+  const local = await ctx.newPage()
+  await local.goto(LOCAL)
+  await local.waitForTimeout(1000)
+  const injected = await local.evaluate(
+    () =>
+      !!(window as unknown as { injectedWeb3?: Record<string, unknown> }).injectedWeb3?.[
+        "silt-wallet"
+      ]
+  )
+  check("a local http site gets no wallet", !injected)
+  await local.close()
+}
 
 type W = { injectedWeb3: Record<string, { enable: (n: string) => Promise<unknown> }> }
 // Start enable() in the page and keep its promise on window.
@@ -217,6 +236,26 @@ r = (await site.evaluate("window.pendingBond")) as typeof r
 check("cancel while short of SILT → InsufficientFee", r.error?.code === "InsufficientFee", r)
 check("onStatus saw awaiting-approval first", statuses[0] === "awaiting-approval", statuses)
 
+// Audit W-M1: a site sending staking rewards to someone else's account gets a red warning.
+{
+  const OTHER = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+  const pending = submit({
+    ...base,
+    call: { pallet: "Staking", method: "set_payee", args: { payee: { Account: OTHER } } },
+  })
+  const w = await ctx.waitForEvent("page", { timeout: 15_000 })
+  await settle(w, "Review a request")
+  await settle(w, "not one of your accounts")
+  await shot(w, "payee-elsewhere")
+  check(
+    "rewards to another account carry a warning",
+    (await w.getByText(/send all your future staking rewards to 5Grwva/).count()) === 1
+  )
+  await w.getByRole("button", { name: "Cancel" }).click()
+  r = await pending
+  check("…and the user can decline it", !!r.error, r)
+}
+
 // Revoke: subscribe sees [] and later calls are Unauthorized.
 await site.evaluate(() => {
   const w = window as unknown as { injected: Inj; seen: unknown[][] }
@@ -240,7 +279,6 @@ check("after revoke, calls are Unauthorized", after === "Unauthorized", after)
 
 check("no page errors", errors.length === 0, errors)
 await ctx.close()
-server.close()
 const failed = results.filter(([, ok]) => !ok)
 console.log(`\n${results.length - failed.length}/${results.length} passed. Screenshots: ${OUT}`)
 process.exit(failed.length ? 1 : 0)

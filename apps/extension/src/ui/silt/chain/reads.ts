@@ -215,3 +215,21 @@ export async function registrationCost(client: SiltClient): Promise<bigint> {
     await client.runtimeApi("SubnetRegistrationRuntimeApi", "get_network_registration_cost", [])
   )
 }
+
+/**
+ * True when an SS58 address has never signed on this chain: nonce 0 and no post-quantum
+ * account record. Silt v2 refuses sr25519, ed25519 and ecdsa signers, and an SS58 address
+ * can't show which kind of key made it, so SILT sent to a Bittensor, Polkadot or exchange
+ * address may never move again (audit W-M3). A new Silt account that hasn't sent anything
+ * yet also matches, so this is a warning, not a refusal.
+ */
+export async function neverSigned(client: SiltClient, address: string): Promise<boolean> {
+  const rt = await client.runtime()
+  const [nonce, record] = await Promise.all([
+    client.nonce(address),
+    client.call<string | null>("state_getStorage", [
+      toHex(rt.storageKey("HashedAccounts", "MlDsaAccounts", [address])),
+    ]),
+  ])
+  return nonce === 0 && !record
+}

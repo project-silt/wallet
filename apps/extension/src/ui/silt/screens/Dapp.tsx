@@ -186,6 +186,9 @@ function SubmitRequestView({
     )
   if (!account || !draft) return <Spinner />
 
+  // Audit W-M1: a site asking to pay staking rewards to an account that isn't one of yours.
+  const elsewhere = rewardsElsewhere(pallet, method, args, accounts ?? [], client?.core)
+
   return (
     <Screen title="Review a request">
       <SiteHeader origin={request.origin} />
@@ -195,6 +198,12 @@ function SubmitRequestView({
             <span className="text-sub">{request.request.memo}</span>
           </Row>
         </Card>
+      )}
+      {elsewhere && (
+        <Banner kind="error">
+          This site asks to send all your future staking rewards to {elsewhere}, which is not one of
+          your accounts. Only approve if you meant to pay your rewards to someone else.
+        </Banner>
       )}
       <ReviewPanel
         account={account}
@@ -322,4 +331,29 @@ export function ConnectedSites() {
       </p>
     </Screen>
   )
+}
+
+/**
+ * The payee address when a staking call sends rewards to an account outside this wallet
+ * (`payee: {Account: x}` on `Staking.bond` or `Staking.set_payee`), else undefined.
+ */
+export function rewardsElsewhere(
+  pallet: string,
+  method: string,
+  args: Record<string, unknown> | undefined,
+  accounts: { address: string; type: string }[],
+  core?: { ss58Decode(a: string): Uint8Array; ss58Encode(k: Uint8Array, f?: number): string }
+): string | undefined {
+  if (pallet !== "Staking" || (method !== "bond" && method !== "set_payee")) return undefined
+  const payee = args?.payee
+  if (!payee || typeof payee !== "object" || !("Account" in payee)) return undefined
+  const raw = String((payee as { Account: unknown }).Account)
+  let target = raw
+  try {
+    if (core) target = core.ss58Encode(core.ss58Decode(raw), 42)
+  } catch {
+    return raw
+  }
+  const mine = accounts.some((a) => a.type === "keypair" && a.address === target)
+  return mine ? undefined : target
 }
