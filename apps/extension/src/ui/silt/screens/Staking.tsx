@@ -18,7 +18,6 @@ import type { StakingAccount, ValidatorInfo } from "../chain/staking"
 import { formatAmount, parseAmount } from "../chain/units"
 import {
   useAccounts,
-  useAutoBuy,
   useBalance,
   useCurrentAccount,
   useEraRewards,
@@ -44,7 +43,6 @@ import {
   shorten,
   Tabs,
 } from "../ui"
-import { AutoBuy } from "./AutoBuy"
 
 const MAX_NOMINATIONS = 16
 const pct = (x: number) => `${(x * 100).toFixed(x * 100 < 10 ? 2 : 1).replace(/\.?0+$/, "")}%`
@@ -192,9 +190,7 @@ export function SiltStaking() {
   const validators = useValidators(era)
   const balance = useBalance(account?.address)
   const name = useNames()
-  const [tab, setTab] = useState<"validators" | "add" | "unstake" | "rewards" | "autobuy">(
-    "validators"
-  )
+  const [tab, setTab] = useState<"validators" | "add" | "unstake" | "rewards">("validators")
   const [amount, setAmount] = useState("")
   const [payee, setPayeeChoice] = useState<"Staked" | "Stash">("Staked")
   const [picked, setPicked] = useState<string[]>()
@@ -214,7 +210,6 @@ export function SiltStaking() {
     s ? [...(s.targets ?? []), ...(s.validating ? [s.stash] : [])] : undefined,
     era
   )
-  const autoBuy = useAutoBuy(account?.address)
   const free = balance.data?.free ?? 0n
   const min = chain.data?.minNominatorBond ?? 0n
   const value = parse(amount)
@@ -399,7 +394,6 @@ export function SiltStaking() {
           ["add", "Add"],
           ["unstake", "Unstake"],
           ["rewards", "Rewards"],
-          ...(autoBuy.data?.available ? [["autobuy", "Auto-buy"] as ["autobuy", string]] : []),
         ]}
       />
 
@@ -577,8 +571,6 @@ export function SiltStaking() {
           </p>
         </>
       )}
-
-      {tab === "autobuy" && <AutoBuy />}
     </>
   )
 }

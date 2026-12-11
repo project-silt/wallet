@@ -106,12 +106,3 @@ export const payoutStakers = (validator: string, era: number, page?: number): Si
         name: "payout_stakers_by_page",
         params: { validator_stash: validator, era, page },
       }
-
-// ---- staker auto-buy (silt/NPOS.md 8) ----
-
-/** Up to 8 (subnet, percent) pairs, 100% at most in total. An empty plan turns auto-buy off. */
-export const setAutoBuyPlan = (plan: [number, number][]): SiltCall => ({
-  pallet: "AutoBuy",
-  name: "set_plan",
-  params: { plan },
-})

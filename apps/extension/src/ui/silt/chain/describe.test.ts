@@ -66,16 +66,9 @@ describe("plain-word previews", () => {
     )
   })
 
-  test("auto-buy", () => {
-    expect(
-      say("AutoBuy", "set_plan", {
-        plan: [
-          [2, 25],
-          [12, 10],
-        ],
-      }).title
-    ).toBe("Auto-buy: 25% ALPHA-2, 10% ALPHA-12")
-    expect(say("AutoBuy", "set_plan", { plan: [] }).title).toBe("Turn off auto-buy")
+  test("auto-buy is not a wallet call (removed from Silt v2)", () => {
+    const d = say("AutoBuy", "set_plan", { plan: [] })
+    expect(d.known).toBe(false)
   })
 
   test("large amounts keep every grain", () => {

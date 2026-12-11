@@ -296,32 +296,3 @@ export async function eraRewards(
   )
   return out.sort((a, b) => b.era - a.era)
 }
-
-export type AutoBuyState = {
-  /** false when the runtime has no AutoBuy pallet (cut from genesis, plan task A7) */
-  available: boolean
-  plan: [number, number][]
-  /** blocks each round spends over, and the price cap over the 24-hour average (0–1) */
-  window: number
-  maxPremium: number
-}
-
-export async function autoBuy(client: SiltClient, stash: string): Promise<AutoBuyState> {
-  const rt = await client.runtime()
-  try {
-    rt.storageEntry("AutoBuy", "Plans")
-  } catch {
-    return { available: false, plan: [], window: 0, maxPremium: 0 }
-  }
-  const [plan, window, premium] = await Promise.all([
-    client.storage<[unknown, unknown][]>("AutoBuy", "Plans", [stash]),
-    client.constant("AutoBuy", "BuyWindow"),
-    client.constant("AutoBuy", "MaxPremium"),
-  ])
-  return {
-    available: true,
-    plan: (plan ?? []).map(([n, p]) => [Number(n), Number(p)]),
-    window: Number(window),
-    maxPremium: Number(toBig(premium)) / Number(PERBILL),
-  }
-}

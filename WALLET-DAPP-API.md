@@ -125,7 +125,6 @@ TxStatus = {
 | `Staking.chill` | `{}` | stop nominating; the bond stays |
 | `Staking.set_payee` | `{payee}` | |
 | `Staking.payout_stakers` | `{validator_stash, era}` | anyone may call it |
-| `AutoBuy.set_plan` | `{plan: [[netuid, percent], …]}` | at most 8 entries, total ≤ 100, no repeats. `{plan: []}` turns auto-buy off. There is no `clear_plan`. |
 | `SubtensorModule.stake_alpha` | `{hotkey, netuid, amount}` | |
 | `SubtensorModule.unstake_alpha` | `{hotkey, netuid, amount}` | |
 | `SubtensorModule.register_network` | `{hotkey}` | the wallet shows the current burn |

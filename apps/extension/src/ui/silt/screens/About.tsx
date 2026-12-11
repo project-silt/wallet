@@ -31,8 +31,8 @@ export function About() {
         </p>
         <p className="text-sub">
           We kept Talisman's extension shell, encrypted vault and password handling, and removed
-          every other chain, NFTs, swaps and price feeds. Silt accounts, signing, staking, the order
-          book and auto-buy are new.
+          every other chain, NFTs, swaps and price feeds. Silt accounts, signing, staking and the
+          order book are new.
         </p>
       </Card>
       <Card className="flex flex-col gap-1 text-sm">

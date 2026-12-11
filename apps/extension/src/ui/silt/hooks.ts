@@ -165,5 +165,3 @@ export const useEraRewards = (address?: string, check?: string[], era?: number) 
   )
 export const useRegistrationCost = () =>
   useChainQuery("registrationCost", [], (c) => reads.registrationCost(c))
-export const useAutoBuy = (address?: string) =>
-  useChainQuery("autoBuy", [address], (c) => staking.autoBuy(c, address!), !!address)

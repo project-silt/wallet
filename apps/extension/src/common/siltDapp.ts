@@ -96,7 +96,6 @@ export const DAPP_CALLS: Record<string, string[]> = {
     "set_payee",
     "payout_stakers",
   ],
-  AutoBuy: ["set_plan"],
   SubtensorModule: ["stake_alpha", "unstake_alpha", "register_network"],
 }
 

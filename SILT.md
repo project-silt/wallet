@@ -12,7 +12,6 @@ For people and agents working on the wallet. The README covers what it does and 
   - The phrase import screen warns: “If you've used this phrase on any other chain (Bittensor, Polkadot, an exchange), create a new one for Silt instead.”
 - SILT and alpha: balances (free and staked alpha per subnet), send, receive, fee in SILT, address book.
 - Staking (NPoS): bond, nominate validators, instant unstake, rewards per era, validator details (commission, self-stake, total backing).
-- Auto-buy settings: hidden behind a flag until the chain ships `AutoBuy` (plan task A7).
 - Alpha: stake and unstake to a subnet validator; subnets held with ticker and netuid.
 - Order book: buy, sell, cancel.
 - Plain-word preview of every call before signing. Calls the wallet can't decode are not signed.
@@ -57,9 +56,8 @@ For people and agents working on the wallet. The README covers what it does and 
 | Validators to stake to | `SubtensorModule.TotalHotkeyAlpha(hotkey, netuid)` |
 | Book, last price, my offers | `OrderBookRuntimeApi.book / last_price / offers_of`; constants `OfferDeposit`, `MinOfferAmount` |
 | Staking | `Staking.Bonded`, `Ledger`, `Payee`, `Nominators`, `Validators`, `ActiveEra`, `ErasStakersOverview/Paged`, `ErasRewardPoints`, `ErasValidatorReward`, `ErasValidatorPrefs`, `ClaimedRewards`, Silt's `UnbondedInEra` and `ValidatorUnbondFrom`; `Session.Validators` |
-| Auto-buy | `AutoBuy.Plans`; constants `BuyWindow`, `MaxPremium`. The screen hides when the runtime has no `AutoBuy` |
 | Subnet burn | `SubnetRegistrationRuntimeApi.get_network_registration_cost` |
-| Calls | `Balances.transfer_keep_alive`, `SubtensorModule.transfer_alpha / stake_alpha / unstake_alpha`, `OrderBook.place_offer / cancel_offer`, `Staking.bond / bond_extra / nominate / unbond / withdraw_unbonded / chill / set_payee / payout_stakers(_by_page)`, `AutoBuy.set_plan` |
+| Calls | `Balances.transfer_keep_alive`, `SubtensorModule.transfer_alpha / stake_alpha / unstake_alpha`, `OrderBook.place_offer / cancel_offer`, `Staking.bond / bond_extra / nominate / unbond / withdraw_unbonded / chill / set_payee / payout_stakers(_by_page)` |
 
 Prices are exact fractions `n/d` (u32 each), SILT per alpha; both tokens have 9 decimals. A buy without a validator goes to the account's auto-stake hotkey, otherwise it stays free. An unfilled remainder rests on the book with a refundable deposit.
 

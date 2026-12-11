@@ -28,7 +28,7 @@ describe("dApp protocol checks", () => {
 
   test("call allow-list", () => {
     expect(isDappCall({ pallet: "Staking", method: "bond", args: {} })).toBe(true)
-    expect(isDappCall({ pallet: "AutoBuy", method: "set_plan", args: { plan: [] } })).toBe(true)
+    expect(isDappCall({ pallet: "AutoBuy", method: "set_plan", args: { plan: [] } })).toBe(false)
     expect(isDappCall({ pallet: "Balances", method: "transfer_keep_alive", args: {} })).toBe(false)
     expect(isDappCall({ pallet: "SubtensorModule", method: "transfer_alpha", args: {} })).toBe(
       false

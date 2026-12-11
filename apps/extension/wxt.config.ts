@@ -72,7 +72,7 @@ export default defineConfig({
 
   manifest: ({ browser }) => ({
     name: "Silt Wallet",
-    description: "Silt accounts: SILT and subnet alpha, staking, the order book and auto-buy.",
+    description: "Silt accounts: SILT and subnet alpha, staking and the order book.",
     author: "Silt contributors",
     permissions: ["storage", "alarms"],
     host_permissions: [...HISTORY_ORIGINS, "http://127.0.0.1/*", "http://localhost/*"],

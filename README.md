@@ -10,7 +10,6 @@ Version 2 (package version 4.0) targets the Silt v2 chain, the Subtensor-based c
 - **Portfolio.** SILT (free, and held by staking or open offers), and alpha per subnet split into staked and free. Alpha is valued at the order book's last trade price, read from the chain. There are no third-party price feeds.
 - **Send and receive.** Send SILT or free alpha. Receive with a QR code.
 - **Stake SILT.** Nominate up to 16 validators (commission, self-stake, total backing, active or waiting), add to your stake, change where rewards go, and unstake. Nominators are never slashed and unstake at once; SILT unstaked during an era earns nothing for that era. Rewards per era are shown as the chain pays them, with a Pay out button for unpaid eras.
-- **Auto-buy.** Turn part of each staking payout into subnet alpha (up to 8 subnets). Shown only when the chain has auto-buy.
 - **Stake alpha.** Stake free alpha to a subnet validator or unstake it back to free. Neither trades.
 - **Trade.** Silt's order book for each subnet: depth, last price, limit orders, "take best offers", your open orders and cancel. Buys are staked by default. There are no pools and no swaps. The book's design credits Stellar's DEX.
 - **Plain-word previews.** Before you sign, the wallet decodes the exact bytes it will sign and says what they do ("Place buy order: 120 SN12 at 0.05 SILT each, max 6 SILT"). It doesn't sign calls it can't describe.
@@ -44,7 +43,7 @@ Release packages (Chrome and Firefox zips, the sources zip, `SHA256SUMS`, `relea
 | Extension shell, vault, password, auto-lock | `apps/extension/src/core`, `packages/keyring` | From Talisman v3.7.1. Keys are encrypted at rest and never leave the background worker. |
 | Silt v2 signer | `apps/extension/src/core/silt/keys.ts` | bittensor-core (WebAssembly), ML-DSA-65 registration-free profile (`MlDsa65Fixed`, HashedAccounts profile 5). |
 | Legacy signer and 3.x backups | `apps/extension/src/core/silt/legacy.ts` | `@noble/post-quantum` ML-DSA-65; same addresses as Silt Wallet 3.x. |
-| Chain client | `apps/extension/src/ui/silt/chain` | JSON-RPC over WebSocket; SCALE and metadata through bittensor-core. Reads `System.Account`, `SubtensorModule.FreeAlpha`, `StakeInfoRuntimeApi`, `OrderBookRuntimeApi`, `Staking`, `Session`, `AutoBuy`. `describe.ts` turns decoded calls into plain words. |
+| Chain client | `apps/extension/src/ui/silt/chain` | JSON-RPC over WebSocket; SCALE and metadata through bittensor-core. Reads `System.Account`, `SubtensorModule.FreeAlpha`, `StakeInfoRuntimeApi`, `OrderBookRuntimeApi`, `Staking`, `Session`. `describe.ts` turns decoded calls into plain words. |
 | Screens | `apps/extension/src/ui/silt` | One React app for the popup, the full-tab dashboard, setup and site requests. |
 | dApp connection | `apps/extension/entrypoints/silt-*.content.ts`, `src/common/siltDapp.ts`, `src/core/domains/dapp` | Content scripts on the allowed sites only; the background checks each site's origin. |
 | bittensor-core WebAssembly | `apps/extension/src/vendor/bittensor-core`, `apps/extension/public/bittensor_core_wasm_bg.wasm` | Apache-2.0, built from the Silt Subtensor fork's SDK; see `BUILD.md` there. |
@@ -53,7 +52,7 @@ Pages build the exact bytes to sign; only the background holds keys and signs, a
 
 ## Tested
 
-`rehearsal/` drives the built extension in Chromium against a private Silt v2 dev node with throwaway wallets: setup, funding, buying alpha on the book, a resting limit order and its cancel, unstake, stake, sending SILT and alpha, importing a legacy phrase, watching an address, locking and unlocking. `rehearsal/staking.ts` runs nominating, rewards, instant unstake, auto-buy and a siltapp order on a Silt v2 NPoS dev chain; `rehearsal/dapp.ts` checks the site connection and every refusal. See `rehearsal/README.md`.
+`rehearsal/` drives the built extension in Chromium against a private Silt v2 dev node with throwaway wallets: setup, funding, buying alpha on the book, a resting limit order and its cancel, unstake, stake, sending SILT and alpha, importing a legacy phrase, watching an address, locking and unlocking. `rehearsal/staking.ts` runs nominating, rewards, instant unstake and a siltapp order on a Silt v2 NPoS dev chain; `rehearsal/dapp.ts` checks the site connection and every refusal. See `rehearsal/README.md`.
 
 ## Source and licence
 

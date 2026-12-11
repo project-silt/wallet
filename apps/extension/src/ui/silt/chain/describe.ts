@@ -59,8 +59,6 @@ const variant = (v: unknown): [string, unknown] => {
   return [String(v), undefined]
 }
 
-const percentOf = (v: unknown) => Number(toBig(v))
-
 /**
  * Describe a decoded call in plain words. Unknown calls come back with `known: false` and the
  * raw pallet, function and arguments, so the review can show them and refuse to sign.
@@ -297,31 +295,6 @@ export function describeCall(call: DecodedCall, ctx: DescribeContext = {}): Desc
         ],
         [
           `A validator's own stake can be slashed, and it waits ${ctx.bondingDuration ?? 28} eras to unstake. Validators need a running node and session keys.`,
-        ]
-      )
-    }
-
-    // ---- auto-buy ----
-    case "AutoBuy.set_plan": {
-      const plan = (a.plan as [unknown, unknown][]) ?? []
-      if (!plan.length)
-        return d(
-          "Turn off auto-buy",
-          [["Plan", "none"]],
-          ["From the next payout, all staking rewards are paid in SILT."]
-        )
-      const total = plan.reduce((s, [, p]) => s + percentOf(p), 0)
-      return d(
-        `Auto-buy: ${plan.map(([n, p]) => `${percentOf(p)}% ${sym(n)}`).join(", ")}`,
-        plan.map(
-          ([n, p], i) =>
-            [i === 0 ? "Buy with rewards" : "", `${percentOf(p)}% → ${sym(n)} (subnet ${n})`] as [
-              string,
-              string,
-            ]
-        ),
-        [
-          `From the next payout, ${total}% of your staking rewards buy alpha on the order book, pooled with other stakers and spread over 6 hours, never above 5% over the day's average price. The rest is paid in SILT.`,
         ]
       )
     }

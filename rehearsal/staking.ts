@@ -1,5 +1,5 @@
 // D11 on the Silt v2 NPoS dev chain (npos.sh): drives the built wallet through staking, rewards,
-// instant unstake, auto-buy and a siltapp-style order through the dApp API, with a throwaway
+// instant unstake, no auto-buy tab and a siltapp-style order through the dApp API, with a throwaway
 // wallet. Fails on any failed check or page error.
 //
 //   ./npos.sh && EP=ws://127.0.0.1:29981 CHROMIUM=… node staking.ts
@@ -204,7 +204,7 @@ check(
   me?.unbondedThisEra
 )
 
-// ---- a subnet with a book, for auto-buy and the order ----
+// ---- a subnet with a book, for the order ----
 // On a public test network, NETUID names an existing subnet instead (no sudo there).
 let netuid = Number(process.env.NETUID ?? Number.NaN)
 if (Number.isNaN(netuid)) {
@@ -222,21 +222,9 @@ if (Number.isNaN(netuid)) {
   await devSend(alice, { pallet: "SubtensorModule", name: "start_call", params: { netuid } })
 }
 
-// ---- auto-buy plan ----
-const auto = tab.getByRole("tab", { name: "Auto-buy" })
-if (await auto.count()) {
-  await auto.click()
-  await tab.getByRole("button", { name: /Add a subnet/ }).click()
-  await shot(tab, "autobuy-form")
-  await tab.getByRole("button", { name: "Save plan" }).click()
-  await tab.waitForTimeout(1500)
-  await shot(tab, "autobuy-review")
-  await confirm(tab, /^Auto-buy: 10%/)
-  await shot(tab, "autobuy-saved")
-  await tab.getByRole("button", { name: "Close" }).click()
-  const plan = await client.storage<unknown[]>("AutoBuy", "Plans", [address])
-  check("auto-buy plan stored on chain", (plan ?? []).length === 1, plan)
-} else check("auto-buy tab hidden (no AutoBuy pallet)", true)
+// ---- no auto-buy: removed from Silt v2 (Lee, Dec 10). Chains built before then still have
+// the pallet; the wallet must not offer it.
+check("no auto-buy tab", (await tab.getByRole("tab", { name: "Auto-buy" }).count()) === 0)
 
 // ---- a siltapp-style buy order through the dApp API ----
 const server = createServer((_q, s) => s.end("<!doctype html><title>siltapp test</title>"))
