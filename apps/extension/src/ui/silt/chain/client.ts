@@ -55,6 +55,8 @@ export class SiltClient {
   private pending = new Map<number, Pending>()
   private subscriptions = new Map<string, (value: unknown) => void>()
   private runtimeCache?: { spec: number; rt: Promise<Runtime> }
+  /** RFC-78 metadata digest per spec version, from the same bytes the Runtime decodes. */
+  private digests = new Map<number, Uint8Array>()
   private genesisCache?: `0x${string}`
 
   constructor(endpoint: string, core: SiltCore) {
@@ -128,11 +130,13 @@ export class SiltClient {
    * concurrent callers. An old Runtime is not freed: an in-flight call may still hold it.
    */
   async runtime(): Promise<Runtime> {
-    const version = await this.call<{ specVersion: number; transactionVersion: number }>(
-      "state_getRuntimeVersion"
-    )
+    const version = await this.call<{
+      specVersion: number
+      transactionVersion: number
+      specName: string
+    }>("state_getRuntimeVersion")
     if (this.runtimeCache?.spec !== version.specVersion) {
-      const rt = this.loadRuntime(version.specVersion, version.transactionVersion)
+      const rt = this.loadRuntime(version.specVersion, version.transactionVersion, version.specName)
       this.runtimeCache = { spec: version.specVersion, rt }
       rt.catch(() => {
         if (this.runtimeCache?.rt === rt) this.runtimeCache = undefined
@@ -141,13 +145,28 @@ export class SiltClient {
     return this.runtimeCache.rt
   }
 
-  private async loadRuntime(spec: number, txVersion: number): Promise<Runtime> {
+  /**
+   * The RFC-78 digest of the metadata this client decodes with, for the `CheckMetadataHash`
+   * extension (mode 1). The runtime compares it with the digest compiled into it, so a node
+   * that serves altered metadata (to make a preview lie) gets every transaction refused.
+   */
+  async metadataHash(): Promise<Uint8Array> {
+    await this.runtime()
+    const digest = this.digests.get(this.runtimeCache?.spec ?? -1)
+    if (!digest) throw new Error("No metadata digest for this runtime")
+    return digest
+  }
+
+  private async loadRuntime(spec: number, txVersion: number, specName: string): Promise<Runtime> {
     const raw = fromHex(
       await this.call<string>("state_call", ["Metadata_metadata_at_version", "0x0f000000"])
     )
     if (raw[0] !== 1) throw new Error("The node does not serve metadata v15")
     const [, skip] = compactLength(raw.subarray(1))
-    return new this.core.Runtime(raw.subarray(1 + skip), spec, txVersion, 42)
+    const metadata = raw.subarray(1 + skip)
+    // SS58 42, 9 decimals, SILT: the values the runtime build passes to enable_metadata_hash.
+    this.digests.set(spec, this.core.metadataDigest(metadata, spec, specName, 42, 9, "SILT"))
+    return new this.core.Runtime(metadata, spec, txVersion, 42)
   }
 
   async bestNumber(): Promise<number> {

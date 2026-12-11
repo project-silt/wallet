@@ -36,10 +36,11 @@ export async function prepareTx(
 ): Promise<PreparedTx> {
   const rt = await client.runtime()
   const call = rt.composeCall(c.pallet, c.name, c.params)
-  const [nonce, best, genesis] = await Promise.all([
+  const [nonce, best, genesis, metadataHash] = await Promise.all([
     client.nonce(signer),
     client.bestNumber(),
     client.genesisHash(),
+    client.metadataHash(),
   ])
   const era = { period: MORTAL_PERIOD, current: best }
   const birth = client.core.eraBirth(MORTAL_PERIOD, best)
@@ -51,7 +52,8 @@ export async function prepareTx(
     null,
     fromHex(genesis),
     fromHex(birthHash),
-    undefined
+    // CheckMetadataHash mode 1, always: no fallback to mode 0, which a lying node could ask for.
+    metadataHash
   ) as [Uint8Array, Uint8Array]
   const payload = concatBytes(call, extra, additional)
   const fee = await estimateFee(client, call)
@@ -96,7 +98,7 @@ export async function assembleTx(
     tx.nonce,
     0,
     null,
-    false
+    true
   ) as [Uint8Array, Uint8Array]
 }
 
