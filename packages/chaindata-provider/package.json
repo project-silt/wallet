@@ -1,0 +1,48 @@
+{
+  "name": "@talismn/chaindata-provider",
+  "version": "1.5.0",
+  "author": "Talisman",
+  "homepage": "https://talisman.xyz",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "directory": "packages/chaindata-provider",
+    "type": "git",
+    "url": "https://github.com/TalismanSociety/talisman.git"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "lodash-es": "4.18.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@talismn/tsconfig": "workspace:*",
+    "@types/lodash-es": "4.17.12",
+    "@types/node": "^24.5.1",
+    "typescript": "^6.0.3"
+  },
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "@talismn/source": "./src/index.ts",
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "private": true
+}
