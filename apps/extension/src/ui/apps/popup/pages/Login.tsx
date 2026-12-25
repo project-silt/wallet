@@ -1,0 +1,201 @@
+import { yupResolver } from "@hookform/resolvers/yup"
+import { EyeIcon, EyeOffIcon } from "@talismn/icons"
+import { api } from "@ui/api"
+import { LoginBackground } from "@ui/apps/popup/components/LoginBackground"
+import { Button } from "@ui/components/Button"
+import { CapsLockWarningIcon } from "@ui/components/CapsLockWarningIcon"
+import { FormFieldInputText } from "@ui/components/FormFieldInputText"
+import { SuspenseTracker } from "@ui/components/SuspenseTracker"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui/components/Tooltip"
+import { useFirstAccountColors } from "@ui/hooks/useFirstAccountColors"
+import { useSetting } from "@ui/state/settings"
+import { SiltMonoIcon } from "@ui/theme/logos"
+import { cn } from "@ui/util/cn"
+import { Suspense, useCallback, useEffect, useState } from "react"
+import { type SubmitHandler, useForm } from "react-hook-form"
+import { useTranslation } from "react-i18next"
+import * as yup from "yup"
+
+import { PopupContent, PopupFooter, PopupLayout } from "../Layout/PopupLayout"
+import { ResetWallet } from "./ResetWallet"
+
+const HideBalancesToggle = () => {
+  const { t } = useTranslation()
+  const [hideBalances, setHideBalances] = useSetting("hideBalances")
+
+  return (
+    <Tooltip placement="bottom-end">
+      <TooltipTrigger asChild>
+        <label
+          htmlFor="showBalances"
+          className={cn("absolute top-10 right-10 z-20", "inline-flex cursor-pointer items-center")}
+        >
+          <input
+            id="showBalances"
+            type="checkbox"
+            className="peer sr-only"
+            defaultChecked={!hideBalances}
+            onChange={(e) => setHideBalances(!e.target.checked)}
+          />
+          <div
+            className={cn(
+              "peer h-14 w-28 shrink-0 rounded-full bg-grey-600",
+              "peer-focus:outline-hidden peer-focus-visible:ring-2 peer-focus-visible:ring-body"
+            )}
+          ></div>
+          <div
+            className={cn(
+              "absolute top-1 left-1 flex h-12 w-12",
+              "rounded-full bg-grey-800",
+              "transition peer-checked:translate-x-14 peer-checked:bg-primary"
+            )}
+          >
+            <EyeIcon
+              className={cn(
+                "absolute top-2 left-2 h-8 w-8",
+                "text-body-black transition-opacity",
+                hideBalances ? "opacity-0" : "opacity-100"
+              )}
+            />
+            <EyeOffIcon
+              className={cn(
+                "absolute top-2 left-2 h-8 w-8",
+                "text-body transition-opacity",
+                !hideBalances ? "opacity-0" : "opacity-100"
+              )}
+            />
+          </div>
+        </label>
+      </TooltipTrigger>
+      <TooltipContent>
+        {hideBalances ? t("Balances: hidden") : t("Balances: visible")}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+type FormData = {
+  password: string
+}
+
+const schema = yup
+  .object({
+    password: yup.string().required(" "),
+  })
+  .required()
+
+const INPUT_CONTAINER_PROPS = { className: "bg-white/10" }
+
+const Background = () => {
+  const colors = useFirstAccountColors()
+
+  return <LoginBackground className="absolute top-0 left-0 h-full w-full" colors={colors} />
+}
+
+const Login = ({ setShowResetWallet }: { setShowResetWallet: () => void }) => {
+  const { t } = useTranslation()
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    setValue,
+    setFocus,
+    formState: { errors, isValid, isSubmitting },
+  } = useForm<FormData>({
+    mode: "onChange",
+    resolver: yupResolver(schema),
+  })
+
+  const submit = useCallback<SubmitHandler<FormData>>(
+    async ({ password }) => {
+      try {
+        const result = await api.authenticate(password)
+        if (result) {
+          const qs = new URLSearchParams(window.location.search)
+          if (qs.get("closeAfterLogin") === "true") window.close()
+        } else throw new Error(t("Silt Wallet access denied"))
+      } catch (err) {
+        setError("password", { message: (err as Error)?.message ?? t("Unknown error") })
+        setFocus("password", { shouldSelect: true })
+      }
+    },
+    [setError, setFocus, t]
+  )
+
+  useEffect(() => {
+    setFocus("password")
+  }, [setFocus])
+
+  useEffect(() => {
+    return () => {
+      setValue("password", "")
+    }
+  }, [setValue])
+
+  return (
+    <PopupLayout>
+      <Suspense fallback={<SuspenseTracker name="Background" />}>
+        <Background />
+        <HideBalancesToggle />
+        <VersionInfo />
+      </Suspense>
+      <PopupContent
+        className={cn("z-10 select-none pt-32 text-center", isSubmitting && "animate-pulse")}
+      >
+        <div className="mt-[60px]">
+          <SiltMonoIcon className="inline-block text-[64px]" />
+        </div>
+        <h1 className="mt-[34px] font-surtExpanded text-lg">{t("Unlock Silt Wallet")}</h1>
+        {errors.password?.message && (
+          <div className="mt-8 text-alert-warn">{errors.password?.message}</div>
+        )}
+      </PopupContent>
+      <PopupFooter className="z-10">
+        <form className="flex flex-col items-center gap-6" onSubmit={handleSubmit(submit)}>
+          <FormFieldInputText
+            {...register("password")}
+            type="password"
+            placeholder={t("Enter password")}
+            spellCheck={false}
+            autoComplete="off"
+            data-lpignore
+            containerProps={INPUT_CONTAINER_PROPS}
+            className="placeholder:text-grey-500"
+            after={<CapsLockWarningIcon />}
+          />
+          <Button
+            type="submit"
+            fullWidth
+            primary
+            disabled={!isValid}
+            processing={isSubmitting}
+            className={cn(!isValid && "bg-white/10")}
+          >
+            {t("Unlock")}
+          </Button>
+          <button
+            type="button"
+            className="mt-2 cursor-pointer text-body-disabled text-sm transition-colors hover:text-white"
+            onClick={setShowResetWallet}
+          >
+            {t("Forgot password?")}
+          </button>
+        </form>
+      </PopupFooter>
+    </PopupLayout>
+  )
+}
+
+export const LoginViewManager = () => {
+  const [showResetWallet, setShowResetWallet] = useState(false)
+
+  if (showResetWallet) return <ResetWallet closeResetWallet={() => setShowResetWallet(false)} />
+  return <Login setShowResetWallet={() => setShowResetWallet(true)} />
+}
+
+const VersionInfo = () => (
+  <div className="absolute top-10 left-10 z-20 flex h-14 select-none items-center justify-center rounded-full bg-primary/10 px-4 text-primary/80 text-sm">
+    v{process.env.VERSION}
+  </div>
+)
