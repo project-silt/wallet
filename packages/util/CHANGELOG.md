@@ -1,0 +1,230 @@
+# @talismn/util
+
+## 1.1.0
+
+### Minor Changes
+
+- c6ffb9c: add `stripHexPrefix` helper
+- 0a94c4b: bump dependencies
+- bbf4fca: bump dependencies
+
+### Patch Changes
+
+- 91cdabe: bump bignumber.js to 11.1.3
+- aa5e55b: fix unsafe instanceOf usage
+- 9aa9c72: build with typescript 6 (dev tooling). crypto/keyring type-compat fixes are byte-identical with no behaviour change
+
+## 1.0.1
+
+### Patch Changes
+
+- c83c063: fix: explicit vitest imports
+
+## 1.0.0
+
+### Major Changes
+
+- 19fd19d: remove classNames/cn utilities
+
+### Patch Changes
+
+- 51e0da6: bump tailwind-merge
+
+## 0.5.8
+
+### Patch Changes
+
+- e70d6e6: fix: negative values in formatDecimals
+- e70d6e6: fix: github url
+
+## 0.5.7
+
+### Patch Changes
+
+- 8faa23a: utilities for earn tab
+- dd51038: apply biome lint suggestions
+- bd74d55: github url in package.json
+- 1977d5d: fix typescript config for tests
+- 250839f: migration from preconstruct to tsup
+- 250839f: migrate eslint+prettier to biome
+
+## 0.5.6
+
+### Patch Changes
+
+- 05e1e30: fix: dont throw from formatDecimals when maximumSignificantDigits is too big
+
+## 0.5.5
+
+### Patch Changes
+
+- 1cb2c51: feat: comments for getQuery$
+
+## 0.5.4
+
+### Patch Changes
+
+- 72acc04: chore: tidied up tsconfig.json
+
+## 0.5.3
+
+### Patch Changes
+
+- f2d3cf5: getQuery$
+- f2d3cf5: pin @types/lodash-es version
+
+## 0.5.2
+
+### Patch Changes
+
+- e399b86: chore: bump min nodejs version to 20
+
+## 0.5.1
+
+### Patch Changes
+
+- dfe2992: getLoadable$
+- a922bed: feat: swappable chaindata storage
+- f0a103b: feat: updates for solana
+
+## 0.5.0
+
+### Minor Changes
+
+- a5a3595: shared utilities
+
+### Patch Changes
+
+- d2071a1: feat: isAbortError
+
+## 0.4.2
+
+### Patch Changes
+
+- 78f3616: bump pjs and papi deps
+
+## 0.4.1
+
+### Patch Changes
+
+- 68f807a: improved formatPrice
+
+## 0.4.0
+
+### Minor Changes
+
+- f33ab10: feat: format price signature
+
+## 0.3.2
+
+### Patch Changes
+
+- e704203: add: isNotNil and isTruthy utilities
+
+## 0.3.1
+
+### Patch Changes
+
+- 9c4a335: chore: updated readme
+
+## 0.3.0
+
+### Minor Changes
+
+- 68bf06a: feat: isBooleanTrue helper
+- 1e69fd7: bump deps
+- 89e4533: add isAscii method
+- 1eacbbc: feat: tapDebug
+- d11555c: refactor: core package
+- 84dd6ac: formatPrice utility
+
+### Patch Changes
+
+- d58d1a2: fetch miniMetadata only if necessary
+- 64e4344: bump deps
+- 5b747e8: fix: evm tx timeouts
+- e75f799: chore: upgrade polkadot-js dependencies
+- a25771e: prettier fix
+- 122f828: added formatTokenDecimals util fn
+- 372f995: replace ethers by viem
+- c4d5967: bump typescript version
+- e0eb84a: Error handling improvements
+- 620b7eb: Dependency updates
+- afb0284: feat: upgraded @talismn/balances-react to support new chaindata
+- d58d1a2: Update chaindata hydration, and minimetadata fetching, to be less blocking
+- 05ca588: feat: migrated to pnpm
+
+## 0.2.0
+
+### Minor Changes
+
+- b920ab98: Added GPL licence
+- 7573864f: chore: remove dead code
+
+### Patch Changes
+
+- 2d0ae30b: fix: non-conflict tw class merging for classNames via twMerge
+
+## 0.1.9
+
+### Patch Changes
+
+- f7aca48b: eslint rules
+- 01bf239b: feat: crowdloan and nom pool balances
+- 48f0222e: fix: removed some explicit `any`s
+- 01bf239b: fix: packages publishing with incorrect interdependency versions
+
+## 0.1.8
+
+### Patch Changes
+
+- 3068bd60: feat: stale balances and exponential rpc backoff
+
+## 0.1.7
+
+### Patch Changes
+
+- c651551c: build: move `@polkadot` dependencies to `peerDependencies`
+
+## 0.1.6
+
+### Patch Changes
+
+- 8adc7f06: feat: switched build tool to preconstruct
+
+## 0.1.5
+
+### Patch Changes
+
+- 4aa691d: feat: new balance modules
+- a63dbb3: feat: formatDecimal allow for BigNumber amount
+
+## 0.1.4
+
+### Patch Changes
+
+- fix: a variety of improvements from the wallet integration
+
+## 0.1.3
+
+### Patch Changes
+
+- 5af305c: switched build output from esm to commonjs for ecosystem compatibility
+
+## 0.1.2
+
+### Patch Changes
+
+- 2ccd51b: feat: implemented @talismn/balances-substrate-native
+
+## 0.1.1
+
+### Patch Changes
+
+- Fixed publish config
+
+## 0.1.0
+
+### Minor Changes
+
+- 43c1a3a: Initial release

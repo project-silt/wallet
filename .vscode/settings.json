@@ -1,0 +1,43 @@
+{
+  "githubPullRequests.ignoredPullRequestBranches": ["dev"],
+
+  // shows tailwind intellisense for attributes like `contentClassName`, `innerClassName`, `bodyClassName`, etc
+  "tailwindCSS.classAttributes": [
+    "class", // default value
+    "className", // default value
+    "ngClass", // default value
+    ".*ClassName" // NEW value (added by us)
+  ],
+
+  "biome.lsp.bin": "node_modules/.bin/biome",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.biome": "always"
+  },
+  "files.watcherExclude": {
+    "**/routeTree.gen.ts": true
+  },
+  "[javascript]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "[css]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "[json]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "[jsonc]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
+  "prettier.enable": false,
+  "eslint.format.enable": false,
+
+  // let taildwind css handle the validation of styles.css
+  "css.validate": false
+}

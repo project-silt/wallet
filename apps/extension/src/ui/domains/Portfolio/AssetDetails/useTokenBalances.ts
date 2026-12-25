@@ -1,0 +1,122 @@
+import type { Address } from "@core/types/base"
+import { type Balance, type Balances, getBalanceId } from "@talismn/balances"
+import type { TokenId } from "@talismn/chaindata-provider"
+import { useBalancesStatus } from "@ui/hooks/useBalancesStatus"
+import { useNetworkById, useToken } from "@ui/state/chaindata"
+import { useSelectedCurrency } from "@ui/state/settings"
+import { sortBigBy } from "@ui/util/bigHelper"
+import BigNumber from "bignumber.js"
+import { useMemo } from "react"
+import { useTranslation } from "react-i18next"
+
+import { usePortfolioNavigation } from "../usePortfolioNavigation"
+import { useTokenBalancesSummary } from "../useTokenBalancesSummary"
+
+export type BalanceDetailRow = {
+  key: string
+  title: string
+  description?: string
+  tokens: BigNumber
+  fiat: number | null
+  locked: boolean
+  address?: Address
+  // biome-ignore lint/suspicious/noExplicitAny: legacy
+  meta?: any
+  isLoading?: boolean
+  balance: Balance | null
+  /** a reserved part: what it is for ("staked", "orders") */
+  reserveLabel?: string
+}
+
+type TokenBalancesParams = {
+  tokenId: TokenId
+  balances: Balances
+}
+
+export const useTokenBalances = ({ tokenId, balances }: TokenBalancesParams) => {
+  const token = useToken(tokenId)
+  const network = useNetworkById(token?.networkId)
+
+  const { selectedAccount: account } = usePortfolioNavigation()
+  const { summary, tokenBalances } = useTokenBalancesSummary(balances)
+  const { t } = useTranslation()
+
+  const currency = useSelectedCurrency()
+
+  const detailRows = useMemo((): BalanceDetailRow[] => {
+    if (!summary) return []
+
+    // AVAILABLE
+    const available = account
+      ? [
+          {
+            key: "available",
+            title: t("Available"),
+            tokens: summary.availableTokens,
+            fiat: summary.availableFiat,
+            locked: false,
+            balance: tokenBalances.get(getBalanceId({ address: account.address, tokenId })),
+          },
+        ]
+      : tokenBalances.each.map((b) => ({
+          key: `${b.id}-available`,
+          title: t("Available"),
+          tokens: BigNumber(b.transferable.tokens),
+          fiat: b.transferable.fiat(currency),
+          locked: false,
+          address: b.address,
+          balance: b,
+        }))
+
+    // LOCKED
+    const locked = tokenBalances.each.flatMap((b) =>
+      b.locks.map((lock, index) => ({
+        key: `${b.id}-locked-${index}`,
+        title: t("Locked"),
+        tokens: BigNumber(lock.amount.tokens),
+        fiat: lock.amount.fiat(currency),
+        locked: true,
+        // only show address when we're viewing balances for all accounts
+        address: account ? undefined : b.address,
+        balance: b,
+      }))
+    )
+
+    // RESERVED
+    const reserved = tokenBalances.each.flatMap((b) =>
+      b.reserves.map((reserve, index) => ({
+        key: `${b.id}-reserved-${index}`,
+        title:
+          reserve.label === "staked"
+            ? t("Staked")
+            : reserve.label === "orders"
+              ? t("In open orders")
+              : t("Reserved"),
+        // biome-ignore lint/suspicious/noExplicitAny: legacy
+        description: (reserve.meta as any)?.description ?? undefined,
+        tokens: BigNumber(reserve.amount.tokens),
+        fiat: reserve.amount.fiat(currency),
+        locked: true,
+        // only show address when we're viewing balances for all accounts
+        address: account ? undefined : b.address,
+        meta: reserve.meta,
+        balance: b,
+        reserveLabel: reserve.label,
+      }))
+    )
+
+    return [...available, ...locked, ...reserved]
+      .filter((row) => row?.tokens.gt(0))
+      .sort(sortBigBy("tokens", true))
+  }, [summary, account, t, tokenBalances, tokenId, currency])
+
+  const status = useBalancesStatus(balances)
+
+  return {
+    summary,
+    token,
+    detailRows,
+    status,
+    network,
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "format": "silt-scp-linux-release-v1",
+  "genesis": "0x3ba972a4c718bbd1ee2fbd3470232011ded4b5b9fbc484777b23b0c534ac3b0b",
+  "mainnetBridgeHeight": 300000,
+  "lastPowHeight": 400000,
+  "firstScpHeight": 400001,
+  "foundingRosterCommitment": "4fe82bfd680711a886a33a1ab30a6e5fdac39498f714d8d5b088ab9b0658e084",
+  "successorRuntime": {
+    "specName": "silt-pq",
+    "specVersion": 47
+  },
+  "archive": {
+    "path": "operator.tar.gz",
+    "bytes": 64869123,
+    "sha256": "8910a23ecece7a415b81fb4fa214665330b5f8aa2c339040e662e5363f2b6f76"
+  },
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "executable": false
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 1669,
+      "sha256": "e6af7fed06f5914e960020d3694208cef0b5240a0f921c2bde6924b3fcacf1ef",
+      "executable": false
+    },
+    {
+      "path": "OPERATORS.md",
+      "bytes": 4630,
+      "sha256": "649ee8c872f0874bd838d1de0d0945d272b8ae1b93f7aa79f1fce105cedce7c7",
+      "executable": false
+    },
+    {
+      "path": "activation.json",
+      "bytes": 1085,
+      "sha256": "10d11110ec1d6c7945402eb7dc46fae601946e013ac81496260bbab8f5174d58",
+      "executable": false
+    },
+    {
+      "path": "bin/silt-sdk-node",
+      "bytes": 255,
+      "sha256": "28adef37a0d39732315d3149e4c12affb3a291fda0c53e5c8fece2290c6fbd5b",
+      "executable": true
+    },
+    {
+      "path": "bin/silt-validator",
+      "bytes": 256,
+      "sha256": "be9bf198063ddc73cf19b07b98edcc04dc3ceaf3b1a01132d78d25ae0ab56156",
+      "executable": true
+    },
+    {
+      "path": "bin/silt-wallet",
+      "bytes": 253,
+      "sha256": "2e3c56c286a22863b4df620f53357e81a20d98e61592e2edfb2857d8767d4d3b",
+      "executable": true
+    },
+    {
+      "path": "founder-public.json",
+      "bytes": 2666,
+      "sha256": "3b61dafd4dbfa78cfd16ef7d8f76be79f40788a3d92c20e301afb9f791cd245d",
+      "executable": false
+    },
+    {
+      "path": "launcher/activation.py",
+      "bytes": 5855,
+      "sha256": "c0284d4e52eb4f4435334f74aa6c447f11ac4a4554f9195119ed6f8196cb4fa1",
+      "executable": false
+    },
+    {
+      "path": "launcher/bonded_native_peer.py",
+      "bytes": 11328,
+      "sha256": "b278b051ef9fe0f76d074da11f2cef64f14a4af52f4c1683fa159c83e6230325",
+      "executable": false
+    },
+    {
+      "path": "launcher/bonded_wire.py",
+      "bytes": 754,
+      "sha256": "99104f74062e7d9883d259b4a57ecfc3dba2debb20f1777ee62ba92d271d2881",
+      "executable": false
+    },
+    {
+      "path": "launcher/founder_service.py",
+      "bytes": 8156,
+      "sha256": "e05b8a0b20c16ad2dec4c01a258e767f1f726eba4cef85dcc144dc0c8cfed42c",
+      "executable": false
+    },
+    {
+      "path": "launcher/mainnet_activation.py",
+      "bytes": 5804,
+      "sha256": "73905f6e71043c772fd1c3564cd4618b89494c6e7ee55e6ecb3fdbef7f780003",
+      "executable": false
+    },
+    {
+      "path": "launcher/roster_commitment.py",
+      "bytes": 2701,
+      "sha256": "a404f865cc99a8ee9507b87d3608905c31cab74a3dac3f44903b140a9b87e62d",
+      "executable": false
+    },
+    {
+      "path": "launcher/terminal_checkpoint.py",
+      "bytes": 3187,
+      "sha256": "95f1155922ca7ce44773bd4ede8c58fd0f28300bc41091b6c0c498f895ab3c3d",
+      "executable": false
+    },
+    {
+      "path": "launcher/validator_launcher.py",
+      "bytes": 8416,
+      "sha256": "d3bf67e82e00df2aab33f227726139896001695105cf143a9be6fbab24c728f4",
+      "executable": false
+    },
+    {
+      "path": "launcher/validator_service.py",
+      "bytes": 19249,
+      "sha256": "fa5135220fefde4a9beda0ca79859fa870e9c0fb0cd87ca2c9c00c3eefee7a9a",
+      "executable": false
+    },
+    {
+      "path": "libexec/silt-sdk-node-amd64",
+      "bytes": 75149944,
+      "sha256": "f378517f24e2585a584a431d6742ad5fd4c90c563416059f3e4f94dd2bce737c",
+      "executable": true
+    },
+    {
+      "path": "libexec/silt-sdk-node-arm64",
+      "bytes": 72073584,
+      "sha256": "21746e6ad98352625cbe9da4bdd815119a392b45a64c4f84e2d218caa5f545e0",
+      "executable": true
+    },
+    {
+      "path": "libexec/silt-validator-amd64",
+      "bytes": 6497544,
+      "sha256": "61af5e74aff8ae6c63f6bd6e84c9941c0c47db3f562a1e1108e02548f1353052",
+      "executable": true
+    },
+    {
+      "path": "libexec/silt-validator-arm64",
+      "bytes": 6123192,
+      "sha256": "6e00879ccc627d4d23df1a81ca8dcc6498b695ba284ba204e39f11098eb8979e",
+      "executable": true
+    },
+    {
+      "path": "libexec/silt-wallet-amd64",
+      "bytes": 4674200,
+      "sha256": "c8602512484d4fcffb932cf2c30a248cac7fd668566d93a468d4b2c0c76715fa",
+      "executable": true
+    },
+    {
+      "path": "libexec/silt-wallet-arm64",
+      "bytes": 4598448,
+      "sha256": "e14995b9f138fdeb3ba4754eb68db744fd9f4552130b667b066ea237be28722d",
+      "executable": true
+    },
+    {
+      "path": "licenses/bobg-scp.txt",
+      "bytes": 1071,
+      "sha256": "7e6a2e43abac6870119a0a72c42c310b4c9295f68457c4ca999977e4e8ba0ae6",
+      "executable": false
+    },
+    {
+      "path": "licenses/litep2p.txt",
+      "bytes": 1142,
+      "sha256": "6968733fa572385dc9d87f6bc988b5a8b84bc94e1645985554c38234b4905254",
+      "executable": false
+    },
+    {
+      "path": "rehearsal.json",
+      "bytes": 1264,
+      "sha256": "bdb312b8a120854c6c2295967745e370e91b9a260429cb7bf24aecfbbdd838d5",
+      "executable": false
+    },
+    {
+      "path": "run-scp-node.py",
+      "bytes": 2691,
+      "sha256": "30834e6960537473543f9ea74bcfac801f6cbc67b60a3817fad1daac2933ef4d",
+      "executable": false
+    },
+    {
+      "path": "runtime/bridge.wasm",
+      "bytes": 5332038,
+      "sha256": "8bec832d20f21246b90dd9887629d87c0983cb71e09241d0969fc51ce7d8d68f",
+      "executable": false
+    },
+    {
+      "path": "runtime/successor.wasm",
+      "bytes": 2804285,
+      "sha256": "5ddf05c9d188ce0fa3c90c4c06e2faaa6f573d64723bddafb4e04a4b465ba58d",
+      "executable": false
+    },
+    {
+      "path": "silt-mainnet.raw.json",
+      "bytes": 16908025,
+      "sha256": "5ab36df528129d67c6bb375710e6384d589ef48708f5d52ca031325235fb52fe",
+      "executable": false
+    },
+    {
+      "path": "verify-release.py",
+      "bytes": 4516,
+      "sha256": "31949ff297e6edca45283bd2e4ef2ddb8aa438160b16a95d653dd9e2291ac413",
+      "executable": false
+    }
+  ]
+}

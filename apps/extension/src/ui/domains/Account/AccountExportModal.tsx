@@ -1,0 +1,205 @@
+import type { Account } from "@core/domains/keyring/exports"
+import { isAccountOfType } from "@core/domains/keyring/exports"
+import { yupResolver } from "@hookform/resolvers/yup"
+import { bind } from "@react-rxjs/core"
+import { api } from "@ui/api"
+import { Button } from "@ui/components/Button"
+import { CapsLockWarningMessage } from "@ui/components/CapsLockWarningMessage"
+import { FormFieldContainer } from "@ui/components/FormFieldContainer"
+import { FormFieldInputText } from "@ui/components/FormFieldInputText"
+import { Modal } from "@ui/components/Modal"
+import { ModalDialog } from "@ui/components/ModalDialog"
+import { PasswordStrength } from "@ui/components/PasswordStrength"
+import { useGlobalOpenClose } from "@ui/hooks/useGlobalOpenClose"
+import downloadJson from "@ui/util/downloadJson"
+import { useCallback, useEffect, useMemo } from "react"
+import { useForm } from "react-hook-form"
+import { Trans, useTranslation } from "react-i18next"
+import { BehaviorSubject } from "rxjs"
+import * as yup from "yup"
+
+import { usePortfolioNavigation } from "../Portfolio/usePortfolioNavigation"
+import { PasswordUnlock, usePasswordUnlock } from "./PasswordUnlock"
+
+const localAccount$ = new BehaviorSubject<Account | null>(null)
+
+const setLocalAccount = (account: Account | null) => {
+  localAccount$.next(account)
+}
+
+const [useLocalAccount] = bind(localAccount$)
+
+const canExportAccountFunc = (account?: Account | null) =>
+  // the 3.x backup format holds legacy accounts only; others are backed up by their phrase
+  isAccountOfType(account, "keypair") && account.curve === "silt-legacy-mldsa65"
+
+export const useAccountExportModal = () => {
+  const { isOpen, open: innerOpen, close } = useGlobalOpenClose("accountExportModal")
+
+  const { selectedAccount } = usePortfolioNavigation()
+  const account = useLocalAccount() ?? selectedAccount
+
+  const open = useCallback(
+    (account?: Account) => {
+      setLocalAccount(account ?? null)
+      innerOpen()
+    },
+    [innerOpen]
+  )
+
+  const canExportAccount = useMemo(() => canExportAccountFunc(account), [account])
+
+  const exportAccount = useCallback(
+    async (password: string, newPw: string) => {
+      if (!account) return
+      const backup = await api.siltExportLegacy(account.address, password, newPw)
+      downloadJson(backup, account.name || "silt-wallet")
+    },
+    [account]
+  )
+
+  return { account, canExportAccountFunc, canExportAccount, exportAccount, isOpen, open, close }
+}
+
+type FormData = {
+  newPw: string
+  newPwConfirm: string
+}
+
+const ExportAccountForm = ({ onSuccess }: { onSuccess?: () => void }) => {
+  const { t } = useTranslation()
+  const { canExportAccount, exportAccount } = useAccountExportModal()
+  const { password } = usePasswordUnlock()
+
+  const schema = useMemo(
+    () =>
+      yup
+        .object({
+          newPw: yup
+            .string()
+            .required(" ")
+            .min(12, t("Password must be at least 12 characters long")),
+          newPwConfirm: yup
+            .string()
+            .required(" ")
+            .oneOf([yup.ref("newPw")], t("Passwords must match!")),
+        })
+        .required(),
+    [t]
+  )
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isValid, isSubmitting },
+    watch,
+    setError,
+    setValue,
+  } = useForm<FormData>({
+    mode: "onChange",
+    resolver: yupResolver(schema),
+  })
+
+  const newPwWatch = watch("newPw")
+
+  const submit = useCallback(
+    async ({ newPw }: FormData) => {
+      if (!password) return
+      try {
+        await exportAccount(password, newPw)
+        onSuccess?.()
+      } catch (err) {
+        setError("newPwConfirm", {
+          message: (err as Error)?.message ?? "",
+        })
+      }
+    },
+    [exportAccount, setError, onSuccess, password]
+  )
+
+  useEffect(() => {
+    return () => {
+      setValue("newPw", "")
+      setValue("newPwConfirm", "")
+    }
+  }, [setValue])
+
+  if (!canExportAccount || !password) return null
+  return (
+    <div>
+      <form onSubmit={handleSubmit(submit)}>
+        <p className="my-8 text-body-secondary text-sm">
+          <Trans t={t}>
+            Set a password for your JSON export. We strongly suggest using a{" "}
+            <span className="text-white">different password</span> from your Silt Wallet password.
+            This avoids exposing your Silt Wallet password to other wallets or applications.
+          </Trans>
+        </p>
+
+        <div className="mt-12">
+          <div className="mb-6 flex h-[1.2em] items-center justify-between text-sm">
+            <div className="text-body-disabled">
+              {t("Password strength:")} <PasswordStrength password={newPwWatch} />
+            </div>
+            <div>
+              <CapsLockWarningMessage />
+            </div>
+          </div>
+          <FormFieldContainer error={errors.newPw?.message}>
+            <FormFieldInputText
+              {...register("newPw")}
+              autoFocus
+              placeholder={t("Enter new password")}
+              spellCheck={false}
+              autoComplete="new-password"
+              data-lpignore
+              type="password"
+              tabIndex={0}
+            />
+          </FormFieldContainer>
+          <FormFieldContainer error={errors.newPwConfirm?.message}>
+            <FormFieldInputText
+              {...register("newPwConfirm")}
+              placeholder={t("Confirm new password")}
+              spellCheck={false}
+              autoComplete="off"
+              data-lpignore
+              type="password"
+              tabIndex={0}
+            />
+          </FormFieldContainer>
+        </div>
+        <Button
+          className="mt-12"
+          type="submit"
+          primary
+          fullWidth
+          disabled={!isValid}
+          processing={isSubmitting}
+        >
+          {t("Export")}
+        </Button>
+      </form>
+    </div>
+  )
+}
+
+export const AccountExportModal = () => {
+  const { t } = useTranslation()
+  const { isOpen, close } = useAccountExportModal()
+  return (
+    <Modal containerId="main" isOpen={isOpen} onDismiss={close}>
+      <ModalDialog title={t("Export account JSON")} className="w-125.75" onClose={close}>
+        <PasswordUnlock
+          title={
+            <div className="mb-8 text-body-secondary">
+              {t("Please confirm your password to export your account.")}
+            </div>
+          }
+        >
+          <ExportAccountForm onSuccess={close} />
+        </PasswordUnlock>
+      </ModalDialog>
+    </Modal>
+  )
+}

@@ -1,0 +1,149 @@
+import { CloseIcon, ExpandIcon, HistoryIcon, MenuIcon } from "@talismn/icons"
+import { api } from "@ui/api"
+import { useMnemonicsAllBackedUp } from "@ui/hooks/useMnemonicsAllBackedUp"
+import { usePopupNavOpenClose } from "@ui/hooks/usePopupNavOpenClose"
+import { SiltMonoIcon } from "@ui/theme/logos"
+import { cn } from "@ui/util/cn"
+import { type FC, type ReactNode, useCallback } from "react"
+import { useTranslation } from "react-i18next"
+import { useLocation, useMatch, useNavigate } from "react-router-dom"
+
+import {
+  QuickSettingsModal,
+  QuickSettingsOverlay,
+  useQuickSettingsOpenClose,
+} from "./QuickSettings"
+
+export const BottomNav = () => {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { open } = usePopupNavOpenClose()
+  const { close: closeQuickSettings, isOpen: isQuickSettingsOpen } = useQuickSettingsOpenClose()
+
+  const handleHomeClick = useCallback(() => {
+    navigate("/portfolio")
+    closeQuickSettings()
+  }, [closeQuickSettings, navigate])
+
+  const handleTxHistoryClick = useCallback(() => {
+    navigate("/tx-history")
+    closeQuickSettings()
+  }, [closeQuickSettings, navigate])
+
+  const handleExpandClick = useCallback(() => {
+    // assume paths are the same in dashboard
+    // portfolio pages supports account/folder query string arguments to stay in sync with popup
+    api.dashboardOpen(`${location.pathname}${location.search}`)
+    window.close()
+  }, [location.pathname, location.search])
+
+  const handleMoreClick = useCallback(() => {
+    open()
+  }, [open])
+
+  const allBackedUp = useMnemonicsAllBackedUp()
+
+  const { t } = useTranslation()
+
+  return (
+    <>
+      <QuickSettingsOverlay />
+
+      {/* below what scrolls, never on top of it */}
+      <div className="h-32 w-full shrink-0" />
+      {/* open, the Settings panel and nav sit above their dimming layer (z-20), not under it */}
+      <div
+        className={cn(
+          "absolute bottom-0 left-0 flex w-full flex-col justify-center gap-6 px-8 pb-6",
+          isQuickSettingsOpen ? "z-30" : "z-5"
+        )}
+      >
+        <QuickSettingsModal />
+        <div
+          className={cn(
+            "flex h-13 w-full items-center justify-between rounded border border-grey-800 bg-black/90 px-7 backdrop-blur-[2px]"
+          )}
+        >
+          <NavButton
+            label={t("Portfolio")}
+            icon={SiltMonoIcon}
+            onClick={handleHomeClick}
+            route="/portfolio/*"
+          />
+          <NavButton
+            label={t("History")}
+            icon={HistoryIcon}
+            onClick={handleTxHistoryClick}
+            route="/tx-history"
+          />
+          <NavButton label={t("Fullscreen")} icon={ExpandIcon} onClick={handleExpandClick} />
+          {isQuickSettingsOpen ? (
+            <NavButton
+              label={t("Close")}
+              icon={CloseIcon}
+              onClick={closeQuickSettings}
+              className="text-white!"
+            />
+          ) : (
+            <NavButton
+              label={t("More")}
+              icon={MenuIcon}
+              onClick={handleMoreClick}
+              withBadge={!allBackedUp}
+            />
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
+const NavButton: FC<{
+  label: ReactNode
+  icon: FC<{ className?: string }>
+  className?: string
+  withBadge?: boolean
+  route?: string
+  onClick: () => void
+}> = ({ label, icon: Icon, withBadge, route, className, onClick }) => {
+  const routeMatch = useMatch(route ?? "")
+
+  return (
+    <button
+      type="button"
+      className={cn(
+        "group",
+        "h-20 w-20 text-body-disabled",
+        "enabled:hover:text-body-secondary",
+        "enabled:focus-visible:border",
+        routeMatch && "text-body!",
+        className
+      )}
+      onClick={onClick}
+    >
+      <div
+        className={cn(
+          "flex w-full flex-col items-center justify-center gap-[0.0938rem] overflow-visible",
+          "translate-y-4 transition-transform group-hover:translate-y-0"
+        )}
+      >
+        {withBadge ? (
+          <div className="relative size-10 shrink-0">
+            <Icon className="size-10" />
+            <div className="absolute -top-1 -right-1 size-3 rounded-full bg-primary"></div>
+          </div>
+        ) : (
+          <Icon className="size-10 shrink-0" />
+        )}
+        <div
+          className={cn(
+            "text-tiny leading-paragraph",
+            "text-nowrap opacity-0 transition-opacity group-hover:opacity-100"
+          )}
+        >
+          {label}
+        </div>
+      </div>
+    </button>
+  )
+}

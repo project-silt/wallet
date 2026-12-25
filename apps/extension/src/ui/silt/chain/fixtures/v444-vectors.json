@@ -1,0 +1,351 @@
+{
+  "specVersions": [508, 510],
+  "genesis": "0xfc468354dc4680cb4ecac348c5dadda3c8c133d4972b614541efe25a02127ff2",
+  "siltcli": "2e36a896215a3bd21fe5103cc052fdb8c6a7fbd8",
+  "cases": [
+    {
+      "call": "OrderBook.place_offer",
+      "siltcli": {
+        "op": "market_buy",
+        "fields": {
+          "netuid": 8,
+          "amount_silt": "2",
+          "price": "0.05",
+          "rest": true
+        }
+      },
+      "params": {
+        "netuid": 8,
+        "side": "Buy",
+        "amount": 2000000000,
+        "price": {
+          "n": 1,
+          "d": 20
+        },
+        "stake_to": null,
+        "from_hotkey": null,
+        "on_limit": "Rest"
+      },
+      "bytes": {
+        "508": "0x220008000000943577000000000100000014000000000000",
+        "510": "0x220008000000943577000000000100000014000000000000"
+      }
+    },
+    {
+      "call": "OrderBook.place_offer",
+      "siltcli": {
+        "op": "market_sell",
+        "fields": {
+          "netuid": 8,
+          "amount_alpha": "3",
+          "price": "0.07",
+          "from_hotkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "rest": true
+        }
+      },
+      "params": {
+        "netuid": 8,
+        "side": "Sell",
+        "amount": 3000000000,
+        "price": {
+          "n": 7,
+          "d": 100
+        },
+        "stake_to": null,
+        "from_hotkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "on_limit": "Rest"
+      },
+      "bytes": {
+        "508": "0x2200080001005ed0b20000000007000000640000000001d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d00",
+        "510": "0x2200080001005ed0b20000000007000000640000000001d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d00"
+      }
+    },
+    {
+      "call": "OrderBook.update_offer",
+      "siltcli": {
+        "op": "update_offer",
+        "fields": {
+          "offer_id": 42,
+          "price": "0.06",
+          "amount": "1.5"
+        }
+      },
+      "params": {
+        "offer_id": 42,
+        "new_amount": 1500000000,
+        "new_price": {
+          "n": 3,
+          "d": 50
+        }
+      },
+      "bytes": {
+        "508": "0x22012a00000000000000002f6859000000000300000032000000",
+        "510": "0x22012a00000000000000002f6859000000000300000032000000"
+      }
+    },
+    {
+      "call": "OrderBook.update_offer",
+      "siltcli": {
+        "op": "update_offer",
+        "fields": {
+          "offer_id": 42,
+          "price": "0.06"
+        }
+      },
+      "params": {
+        "offer_id": 42,
+        "new_amount": 3000000000,
+        "new_price": {
+          "n": 3,
+          "d": 50
+        }
+      },
+      "bytes": {
+        "508": "0x22012a00000000000000005ed0b2000000000300000032000000",
+        "510": "0x22012a00000000000000005ed0b2000000000300000032000000"
+      }
+    },
+    {
+      "call": "OrderBook.cancel_offer",
+      "siltcli": {
+        "op": "cancel_offer",
+        "fields": {
+          "offer_id": 42
+        }
+      },
+      "params": {
+        "offer_id": 42
+      },
+      "bytes": {
+        "508": "0x22022a00000000000000",
+        "510": "0x22022a00000000000000"
+      }
+    },
+    {
+      "call": "Staking.bond",
+      "siltcli": {
+        "op": "bond",
+        "fields": {
+          "amount_silt": "10",
+          "payee": "Staked"
+        }
+      },
+      "params": {
+        "value": 10000000000,
+        "payee": "Staked"
+      },
+      "bytes": {
+        "508": "0x26000700e40b540200",
+        "510": "0x26000700e40b540200"
+      }
+    },
+    {
+      "call": "Staking.bond",
+      "siltcli": {
+        "op": "bond",
+        "fields": {
+          "amount_silt": "10",
+          "payee": "Stash"
+        }
+      },
+      "params": {
+        "value": 10000000000,
+        "payee": "Stash"
+      },
+      "bytes": {
+        "508": "0x26000700e40b540201",
+        "510": "0x26000700e40b540201"
+      }
+    },
+    {
+      "call": "Staking.bond_extra",
+      "siltcli": {
+        "op": "builder:bond_extra",
+        "fields": {
+          "max_additional": 2500000000
+        }
+      },
+      "params": {
+        "max_additional": 2500000000
+      },
+      "bytes": {
+        "508": "0x26010300f90295",
+        "510": "0x26010300f90295"
+      }
+    },
+    {
+      "call": "Staking.nominate",
+      "siltcli": {
+        "op": "nominate",
+        "fields": {
+          "validators": [
+            "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+            "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"
+          ]
+        }
+      },
+      "params": {
+        "targets": [
+          {
+            "Id": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+          },
+          {
+            "Id": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"
+          }
+        ]
+      },
+      "bytes": {
+        "508": "0x26050800d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d008eaf04151687736326c9fea17e25fc5287613693c912909cb226aa4794f26a48",
+        "510": "0x26050800d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d008eaf04151687736326c9fea17e25fc5287613693c912909cb226aa4794f26a48"
+      }
+    },
+    {
+      "call": "Staking.unbond",
+      "siltcli": {
+        "op": "unbond",
+        "fields": {
+          "amount_silt": "1.25"
+        }
+      },
+      "params": {
+        "value": 1250000000
+      },
+      "bytes": {
+        "508": "0x260203807c814a",
+        "510": "0x260203807c814a"
+      }
+    },
+    {
+      "call": "Staking.withdraw_unbonded",
+      "siltcli": {
+        "op": "withdraw_unbonded",
+        "fields": {}
+      },
+      "params": {
+        "num_slashing_spans": 0
+      },
+      "bytes": {
+        "508": "0x260300000000",
+        "510": "0x260300000000"
+      }
+    },
+    {
+      "call": "Staking.chill",
+      "siltcli": {
+        "op": "chill",
+        "fields": {}
+      },
+      "params": {},
+      "bytes": {
+        "508": "0x2606",
+        "510": "0x2606"
+      }
+    },
+    {
+      "call": "Staking.set_payee",
+      "siltcli": {
+        "op": "builder:set_payee",
+        "fields": {
+          "payee": "Staked"
+        }
+      },
+      "params": {
+        "payee": "Staked"
+      },
+      "bytes": {
+        "508": "0x260700",
+        "510": "0x260700"
+      }
+    },
+    {
+      "call": "Staking.set_payee",
+      "siltcli": {
+        "op": "builder:set_payee",
+        "fields": {
+          "payee": "Stash"
+        }
+      },
+      "params": {
+        "payee": "Stash"
+      },
+      "bytes": {
+        "508": "0x260701",
+        "510": "0x260701"
+      }
+    },
+    {
+      "call": "Staking.payout_stakers",
+      "siltcli": {
+        "op": "payout_stakers",
+        "fields": {
+          "validator_ss58": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+          "eras": [12]
+        }
+      },
+      "params": {
+        "validator_stash": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "era": 12
+      },
+      "bytes": {
+        "508": "0x2612d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d0c000000",
+        "510": "0x2612d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d0c000000"
+      }
+    },
+    {
+      "call": "SubtensorModule.stake_alpha",
+      "siltcli": {
+        "op": "stake_alpha",
+        "fields": {
+          "netuid": 8,
+          "amount_alpha": "0.5",
+          "hotkey_ss58": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+        }
+      },
+      "params": {
+        "hotkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "netuid": 8,
+        "amount": 500000000
+      },
+      "bytes": {
+        "508": "0x07b3d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d08000065cd1d00000000",
+        "510": "0x07b3d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d08000065cd1d00000000"
+      }
+    },
+    {
+      "call": "SubtensorModule.unstake_alpha",
+      "siltcli": {
+        "op": "unstake_alpha",
+        "fields": {
+          "netuid": 8,
+          "amount_alpha": "0.5",
+          "hotkey_ss58": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+        }
+      },
+      "params": {
+        "hotkey": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+        "netuid": 8,
+        "amount": 500000000
+      },
+      "bytes": {
+        "508": "0x07b4d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d08000065cd1d00000000",
+        "510": "0x07b4d43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d08000065cd1d00000000"
+      }
+    },
+    {
+      "call": "SubtensorModule.register_network",
+      "siltcli": {
+        "op": "register_subnet",
+        "fields": {
+          "hotkey_ss58": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"
+        }
+      },
+      "params": {
+        "hotkey": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"
+      },
+      "bytes": {
+        "508": "0x073b8eaf04151687736326c9fea17e25fc5287613693c912909cb226aa4794f26a48",
+        "510": "0x073b8eaf04151687736326c9fea17e25fc5287613693c912909cb226aa4794f26a48"
+      }
+    }
+  ]
+}

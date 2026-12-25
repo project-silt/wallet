@@ -1,0 +1,39 @@
+Silt Wallet
+Copyright 2026 Silt contributors
+
+This repository is a modified copy of Talisman Wallet v3.7.1 by the Talisman
+contributors, the last Talisman release under the GNU General Public License v3.
+The upstream commit is 125ff52b45a3be8d57707cf7980b4ac8f08866f5 (30 June 2026).
+https://github.com/TalismanSociety/talisman/tree/125ff52b45a3be8d57707cf7980b4ac8f08866f5
+Upstream source archive SHA-256:
+876a1f56580f434452f974b73c13492ea429c8a5333faf54d58b6c6c3a481984
+
+Silt Wallet 3.x (December 1, 2026) adapted the Chromium target, branding,
+onboarding, keyring and transaction review for Silt.
+
+Silt Wallet 4.0 (Silt v2, December 2026) removed every non-Silt chain and feature:
+Ethereum/EVM, Solana, Polkadot and other Substrate chains, NFTs, cross-chain swaps,
+third-party price feeds, Ledger and other hardware wallets, dapp connections,
+remote configuration, analytics and error reporting. It replaced the account
+screens with Silt v2 screens and added ML-DSA-65 signing through bittensor-core,
+the Silt v2 chain client, staking, the order book and seat bonding.
+
+Silt Wallet 4.2 (December 2026) brought back Talisman Wallet v3.7.1's interface,
+without the parts above, and connected it to Silt: its staking screens to SILT
+nominating and alpha staking, its swap screens to Silt's order book, its subnet
+dashboard to Silt's subnets. The translations were removed. Seats are gone.
+
+New files by Silt contributors say so in their headers; the rest is Talisman's,
+changed where needed. The repository's history has every change.
+
+The wallet is licensed under GPL-3.0-or-later. See LICENSE.
+
+Third-party components keep their licences:
+- bittensor-core WebAssembly (apps/extension/src/vendor/bittensor-core and
+  apps/extension/public/bittensor_core_wasm_bg.wasm): Apache-2.0, see
+  apps/extension/public/SILT-APACHE-2.0. Built from the Silt Subtensor fork's SDK,
+  itself derived from opentensor's Bittensor SDK; see BUILD.md and CHANGES.md there.
+- @noble/post-quantum, @noble/hashes, @scure/base, @scure/bip39: MIT.
+- Inter and Unbounded typefaces: SIL Open Font License 1.1, see SILT-OFL-1.1.
+THIRD-PARTY-LICENSES.json in the build records every bundled JavaScript package
+and its licence text.

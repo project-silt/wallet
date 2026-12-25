@@ -1,0 +1,51 @@
+{
+  "source": "W4, Dec 19 2026: siltapp launch/mainnet-config-draft ef58f03, Stake.tsx and format.ts formatDaily. Amounts in SILT. A shared file from siltapp can replace this one.",
+  "network": [
+    {
+      "rewardPerDay": "7200",
+      "totalStaked": "1000",
+      "commission": 0,
+      "shown": "≈ 720.00% a day",
+      "high": true
+    },
+    {
+      "rewardPerDay": "7200",
+      "totalStaked": "100000",
+      "commission": 0.05,
+      "shown": "≈ 6.84% a day",
+      "high": true
+    },
+    {
+      "rewardPerDay": "7200",
+      "totalStaked": "5000000",
+      "commission": 0.1,
+      "shown": "≈ 0.13% a day",
+      "high": false
+    },
+    {
+      "rewardPerDay": "7200",
+      "totalStaked": "1000000000",
+      "commission": 0,
+      "shown": "≈ 0.0007% a day",
+      "high": false
+    }
+  ],
+  "amount": [
+    {
+      "rewardPerDay": "7200",
+      "totalStaked": "100000",
+      "amount": "1000",
+      "commission": 0.05,
+      "perDay": "≈ 67.72 SILT a day now",
+      "daily": "≈ 6.77% a day"
+    },
+    {
+      "rewardPerDay": "7200",
+      "totalStaked": "5000000",
+      "amount": "0.5",
+      "commission": 0.1,
+      "perDay": "≈ 0.0006 SILT a day now",
+      "daily": "≈ 0.13% a day"
+    }
+  ]
+}

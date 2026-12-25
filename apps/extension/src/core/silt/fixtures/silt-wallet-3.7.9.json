@@ -1,0 +1,33 @@
+{
+  "keyring": {
+    "accounts": [
+      {
+        "address": "5EnNPLBmZ5sYXhMT6fiVYFJKGacCqya7TU2ivEPpVa4SUQVF",
+        "createdAt": 1797218237519,
+        "curve": "silt-ml-dsa-65",
+        "derivationPath": "",
+        "mnemonicId": "3tHNyFJToTXPMBYey5zJDxPMx9EAGYjvXLephVrveMUu",
+        "name": "From 3.7.9",
+        "secretKey": "q86YxUxKAG++2ll4JewKJdQ8WH++zmBW4rOrLtce4OYYcj+mtb0I2vybNi0otP1OhEaY68oD8dbx7CUriknojIYKTict2Ta+hoRfIg==",
+        "type": "keypair"
+      }
+    ],
+    "mnemonics": [
+      {
+        "confirmed": true,
+        "createdAt": 1797218237519,
+        "entropy": "hajvcHPzx/TSfd6PgobXpx3Ch8eaKwV8kL+roiIsmEE4jtEiydt2yJih6ZUTeSEQMqC+vnqhMXC/jjl+Pq/gc13eQ24a1Wou6oWlCg==",
+        "id": "3tHNyFJToTXPMBYey5zJDxPMx9EAGYjvXLephVrveMUu",
+        "name": "From 3.7.9"
+      }
+    ],
+    "passwordCheck": "7WO+Y/pYqqzQI+iceXDvmMohxYTYvdQ7UoGwna8o/F1eZDUzd3tNlNr23cNXPC7yv6oKZYIutVQlPyTUbYGdpvQ="
+  },
+  "password": {
+    "check": "{\"data\":\"y7TJEkZvldCHKm4mKENAajcTYfFYJpXrpCF7zJWvH3+JU+h1EjqImoqhAi/i1u/e/UF8LeXekqwraF9MvXNkSnQ=\",\"iv\":\"2YaxDE19JgR0MSO/NEwl/Q==\",\"keyMetadata\":{\"algorithm\":\"PBKDF2\",\"params\":{\"iterations\":900000}},\"salt\":\"VS1slPCVbURQ0LzApxtbWOW5vhHvZy3JHc5NQdTPCM4=\"}",
+    "isHashed": true,
+    "isTrimmed": false,
+    "salt": "$2b$13$h/e5fMM7hRotVsbna2fud.",
+    "secret": "14e46f35-f0ae-4047-a126-62603421bb86"
+  }
+}
